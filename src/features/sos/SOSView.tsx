@@ -13,7 +13,7 @@ import {
   VolumeX,
   X
 } from 'lucide-react';
-import { getRouteById, MOUNTAIN_ROUTES } from '../../data/routes';
+import { type MountainRoute } from '../../data/routes';
 import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
 import {
@@ -29,6 +29,7 @@ import { startSosWhistle, stopSosWhistle } from '../../utils/whistle';
 interface SOSViewProps {
   lang: Language;
   t: TranslationDict['sos'];
+  routes: MountainRoute[];
   routeId: string;
   gpsFix: LiveGpsFix | null;
   onExit: () => void;
@@ -36,8 +37,11 @@ interface SOSViewProps {
 
 type IssueCode = 'LOST' | 'INJURY' | 'ALTITUDE' | 'COLD';
 
-export function SOSView({ lang, t, routeId, gpsFix, onExit }: SOSViewProps) {
-  const route = useMemo(() => getRouteById(routeId), [routeId]);
+export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewProps) {
+  const route = useMemo(
+    () => routes.find((r) => r.id === routeId) ?? routes[0],
+    [routes, routeId]
+  );
   const [batteryPct, setBatteryPct] = useState<number | null>(null);
   const [issueCode, setIssueCode] = useState<IssueCode>('LOST');
   const [copied, setCopied] = useState(false);
@@ -139,14 +143,12 @@ export function SOSView({ lang, t, routeId, gpsFix, onExit }: SOSViewProps) {
   };
 
   const allSignals = useMemo(
-    () =>
-      MOUNTAIN_ROUTES.flatMap((r) => r.rescuePoints).filter((p) => p.type === 'signal'),
-    []
+    () => routes.flatMap((r) => r.rescuePoints).filter((p) => p.type === 'signal'),
+    [routes]
   );
   const allShelters = useMemo(
-    () =>
-      MOUNTAIN_ROUTES.flatMap((r) => r.rescuePoints).filter((p) => p.type === 'shelter'),
-    []
+    () => routes.flatMap((r) => r.rescuePoints).filter((p) => p.type === 'shelter'),
+    [routes]
   );
 
   const nearestSignal = findNearestPoint(effectiveCoord, allSignals);

@@ -6,14 +6,14 @@ import {
   ChevronDown,
   ChevronUp,
   Crosshair,
+  Download,
   Navigation,
   Play,
   Square,
   Trash2
 } from 'lucide-react';
 import {
-  getRouteById,
-  MOUNTAIN_ROUTES,
+  type MountainRoute,
   type RescuePointType
 } from '../../data/routes';
 import { db, type BreadcrumbRecord } from '../../db/database';
@@ -26,10 +26,12 @@ import {
   formatDistance,
   type Language
 } from '../../utils/geo';
+import { exportBreadcrumbsToGpx } from '../../utils/gpx';
 
 interface MapViewProps {
   lang: Language;
   t: TranslationDict['map'];
+  routes: MountainRoute[];
   selectedRouteId: string;
   onSelectRoute: (routeId: string) => void;
   gpsFix: LiveGpsFix | null;
@@ -52,6 +54,7 @@ const LAYER_COLORS: Record<RescuePointType, string> = {
 export function MapView({
   lang,
   t,
+  routes,
   selectedRouteId,
   onSelectRoute,
   gpsFix,
@@ -63,7 +66,10 @@ export function MapView({
   simFix,
   onSetSimFix
 }: MapViewProps) {
-  const route = useMemo(() => getRouteById(selectedRouteId), [selectedRouteId]);
+  const route = useMemo(
+    () => routes.find((r) => r.id === selectedRouteId) ?? routes[0],
+    [routes, selectedRouteId]
+  );
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [mapReady, setMapReady] = useState(false);
@@ -147,6 +153,35 @@ export function MapView({
           'line-color': '#38BDF8',
           'line-width': 4,
           'line-opacity': 0.9
+        }
+      });
+
+      map.addSource('route-endpoints-source', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] }
+      });
+      map.addLayer({
+        id: 'route-endpoints-circle',
+        type: 'circle',
+        source: 'route-endpoints-source',
+        paint: {
+          'circle-radius': 10,
+          'circle-color': ['get', 'color'],
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#FFFFFF'
+        }
+      });
+      map.addLayer({
+        id: 'route-endpoints-label',
+        type: 'symbol',
+        source: 'route-endpoints-source',
+        layout: {
+          'text-field': ['get', 'label'],
+          'text-size': 11,
+          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold']
+        },
+        paint: {
+          'text-color': '#FFFFFF'
         }
       });
 
@@ -264,6 +299,31 @@ export function MapView({
       }
     });
 
+    const endpointsSrc = map.getSource('route-endpoints-source') as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (route.polyline.length >= 2) {
+      const start = route.polyline[0];
+      const finish = route.polyline[route.polyline.length - 1];
+      endpointsSrc?.setData({
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            properties: { label: 'S', color: '#16A34A' },
+            geometry: { type: 'Point', coordinates: start }
+          },
+          {
+            type: 'Feature',
+            properties: { label: 'F', color: '#DC2626' },
+            geometry: { type: 'Point', coordinates: finish }
+          }
+        ]
+      });
+    } else {
+      endpointsSrc?.setData({ type: 'FeatureCollection', features: [] });
+    }
+
     map.fitBounds(
       [
         [route.bbox[0], route.bbox[1]],
@@ -372,6 +432,18 @@ export function MapView({
     setBreadcrumbs([]);
   };
 
+  const handleExportGpx = () => {
+    if (breadcrumbs.length < 2) return;
+    const xml = exportBreadcrumbsToGpx(breadcrumbs, `${route.name.en} — Track`);
+    const blob = new Blob([xml], { type: 'application/gpx+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `alatoo-${route.id}-track.gpx`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const centerOnUser = () => {
     const map = mapRef.current;
     if (!map) return;
@@ -438,7 +510,7 @@ export function MapView({
           aria-label={t.selectRoute}
           className="flex-1 min-w-[200px] min-h-11 rounded-xl bg-[#131A22] border border-slate-700 px-3 text-sm font-semibold text-white focus:outline-none focus:border-sky-500"
         >
-          {MOUNTAIN_ROUTES.map((r) => (
+          {routes.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name[lang]}
             </option>
@@ -563,6 +635,17 @@ export function MapView({
             <Trash2 className="w-4 h-4" />
             {t.clearTrack}
           </button>
+
+          {breadcrumbs.length >= 2 && (
+            <button
+              type="button"
+              onClick={handleExportGpx}
+              className="min-h-12 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 px-3 text-xs font-bold text-sky-300 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              {t.exportGpx}
+            </button>
+          )}
         </div>
 
         <label className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0F14] border border-slate-800 px-3 py-2.5 cursor-pointer">

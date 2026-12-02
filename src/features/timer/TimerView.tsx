@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   XCircle
 } from 'lucide-react';
-import { getRouteById, MOUNTAIN_ROUTES } from '../../data/routes';
+import { type MountainRoute } from '../../data/routes';
 import { db, type SafetyTimerRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import {
@@ -28,6 +28,7 @@ import type { Language } from '../../utils/geo';
 interface TimerViewProps {
   lang: Language;
   t: TranslationDict['timer'];
+  routes: MountainRoute[];
   selectedRouteId: string;
   onSelectRoute: (routeId: string) => void;
   gpsFix: LiveGpsFix | null;
@@ -84,11 +85,13 @@ function formatRemaining(ms: number): string {
 export function TimerView({
   lang,
   t,
+  routes,
   selectedRouteId,
   onSelectRoute,
   gpsFix,
   onOpenRescuePreview
 }: TimerViewProps) {
+  const findRoute = (id: string) => routes.find((r) => r.id === id) ?? routes[0];
   const [hikerName, setHikerName] = useState('');
   const [deadlineStr, setDeadlineStr] = useState(defaultDeadlineInput);
   const [contactName, setContactName] = useState('');
@@ -162,7 +165,7 @@ export function TimerView({
     e.preventDefault();
     if (!hikerName.trim() || !contactName.trim()) return;
 
-    const route = getRouteById(selectedRouteId);
+    const route = findRoute(selectedRouteId);
     const parsedDeadline = new Date(deadlineStr).getTime();
     const deadlineAt = Number.isFinite(parsedDeadline)
       ? parsedDeadline
@@ -232,7 +235,7 @@ export function TimerView({
   };
 
   const buildShareText = (timer: SafetyTimerRecord): string => {
-    const route = getRouteById(timer.routeId);
+    const route = findRoute(timer.routeId);
     const deadlineFmt = new Date(timer.deadlineAt).toLocaleString([], {
       day: '2-digit',
       month: '2-digit',
@@ -267,7 +270,7 @@ export function TimerView({
   if (activeTimer) {
     const remainingMs = activeTimer.deadlineAt - nowTick;
     const isOverdue = remainingMs <= 0;
-    const route = getRouteById(activeTimer.routeId);
+    const route = findRoute(activeTimer.routeId);
     const shareText = buildShareText(activeTimer);
     const botDeepLink = botUsername
       ? `https://t.me/${botUsername}?start=watch_${activeTimer.token}`
@@ -443,7 +446,7 @@ export function TimerView({
             onChange={(e) => onSelectRoute(e.target.value)}
             className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white"
           >
-            {MOUNTAIN_ROUTES.map((r) => (
+            {routes.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name[lang]}
               </option>
@@ -555,7 +558,7 @@ export function TimerView({
             {t.historyTitle}
           </h3>
           {history.map((item) => {
-            const route = getRouteById(item.routeId);
+            const route = findRoute(item.routeId);
             return (
               <div
                 key={item.id}

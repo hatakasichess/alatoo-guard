@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Clock, Map as MapIcon, Mountain, Wifi, WifiOff } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
-import { MOUNTAIN_ROUTES } from './data/routes';
+import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
 import { db } from './db/database';
 import { GuidesView } from './features/guides/GuidesView';
 import { MapView } from './features/map/MapView';
@@ -42,6 +42,7 @@ export function App() {
     () => localStorage.getItem(DISCLAIMER_KEY) === '1'
   );
   const [activeTab, setActiveTab] = useState<ActiveTab>('routes');
+  const [customRoutes, setCustomRoutes] = useState<MountainRoute[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string>(MOUNTAIN_ROUTES[0].id);
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [sosActive, setSosActive] = useState(false);
@@ -60,6 +61,36 @@ export function App() {
 
   const effectiveFix = simFix ?? realFix;
   const t = TRANSLATIONS[lang];
+  const allRoutes = useMemo(
+    () => [...customRoutes, ...MOUNTAIN_ROUTES],
+    [customRoutes]
+  );
+
+  useEffect(() => {
+    void db.customRoutes
+      .orderBy('createdAt')
+      .reverse()
+      .toArray()
+      .then((rows) => setCustomRoutes(rows.map((r) => r.route)));
+  }, []);
+
+  const handleImportCustomRoute = async (route: MountainRoute) => {
+    await db.customRoutes.put({
+      id: route.id,
+      createdAt: Date.now(),
+      route
+    });
+    setCustomRoutes((prev) => [route, ...prev.filter((r) => r.id !== route.id)]);
+    setSelectedRouteId(route.id);
+  };
+
+  const handleDeleteCustomRoute = async (id: string) => {
+    await db.customRoutes.delete(id);
+    setCustomRoutes((prev) => prev.filter((r) => r.id !== id));
+    if (selectedRouteId === id) {
+      setSelectedRouteId(MOUNTAIN_ROUTES[0].id);
+    }
+  };
 
   useEffect(() => {
     localStorage.setItem(LANG_KEY, lang);
@@ -184,6 +215,7 @@ export function App() {
       <RescueView
         lang={lang}
         t={t.rescue}
+        routes={allRoutes}
         token={rescueToken}
         onBack={() => {
           window.location.hash = '';
@@ -201,6 +233,7 @@ export function App() {
         <SOSView
           lang={lang}
           t={t.sos}
+          routes={allRoutes}
           routeId={selectedRouteId}
           gpsFix={effectiveFix}
           onExit={() => setSosActive(false)}
@@ -261,6 +294,7 @@ export function App() {
           <RoutesView
             lang={lang}
             t={t.routes}
+            routes={allRoutes}
             selectedRouteId={selectedRouteId}
             onSelectRouteAndOpenMap={(id) => {
               setSelectedRouteId(id);
@@ -270,6 +304,8 @@ export function App() {
               setSelectedRouteId(id);
               setActiveTab('timer');
             }}
+            onImportCustomRoute={handleImportCustomRoute}
+            onDeleteCustomRoute={handleDeleteCustomRoute}
           />
         )}
 
@@ -277,6 +313,7 @@ export function App() {
           <MapView
             lang={lang}
             t={t.map}
+            routes={allRoutes}
             selectedRouteId={selectedRouteId}
             onSelectRoute={setSelectedRouteId}
             gpsFix={effectiveFix}
@@ -300,6 +337,7 @@ export function App() {
           <TimerView
             lang={lang}
             t={t.timer}
+            routes={allRoutes}
             selectedRouteId={selectedRouteId}
             onSelectRoute={setSelectedRouteId}
             gpsFix={effectiveFix}

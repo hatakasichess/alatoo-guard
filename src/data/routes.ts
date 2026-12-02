@@ -1,6 +1,8 @@
 import type { Language } from '../utils/geo';
+import trailGeometriesRaw from './trailGeometries.json';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
+export type RegionCode = 'chuy' | 'issykkul' | 'naryn' | 'jalalabad' | 'custom';
 
 export interface RescuePoint {
   id: string;
@@ -15,6 +17,8 @@ export interface RescuePoint {
 export interface MountainRoute {
   id: string;
   smsCode: string;
+  regionCode: RegionCode;
+  isCustom?: boolean;
   region: Record<Language, string>;
   name: Record<Language, string>;
   summary: Record<Language, string>;
@@ -30,17 +34,38 @@ export interface MountainRoute {
   bbox: [number, number, number, number];
   /** [lon, lat] GeoJSON LineString order */
   polyline: Array<[number, number]>;
+  elevationProfile?: number[];
   rescuePoints: RescuePoint[];
 }
 
+interface TrailGeometryEntry {
+  distanceKm: number;
+  minElevationM: number;
+  maxElevationM: number;
+  trailhead: { lat: number; lon: number };
+  summit: { lat: number; lon: number };
+  bbox: [number, number, number, number];
+  elevationProfile: number[];
+  polyline: Array<[number, number]>;
+}
+
+const GEO = trailGeometriesRaw as unknown as Record<string, TrailGeometryEntry>;
+
+function midPointOf(id: string, ratio = 0.5): { lat: number; lon: number } {
+  const pts = GEO[id].polyline;
+  const idx = Math.min(pts.length - 1, Math.max(0, Math.round((pts.length - 1) * ratio)));
+  return { lat: pts[idx][1], lon: pts[idx][0] };
+}
+
 /**
- * Community baseline mountain routes in Kyrgyzstan.
- * Coordinates use WGS84 and represent key trail corridors and known waypoints.
+ * Community baseline mountain routes in Kyrgyzstan hydrated with real OpenStreetMap
+ * trail geometries and Open-Meteo DEM elevation profiles.
  */
 export const MOUNTAIN_ROUTES: MountainRoute[] = [
   {
     id: 'ala-archa-aksai',
     smsCode: 'ALA-AKSAI',
+    regionCode: 'chuy',
     region: {
       ky: 'Чүй облусу • Ала-Арча улуттук паркы',
       ru: 'Чуйская обл. • Нацпарк Ала-Арча',
@@ -53,40 +78,25 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     },
     summary: {
       ky: 'Эң популярдуу 1 күндүк маршрут. Кышында муз болот — кошка/муз тишсиз кооптуу.',
-      ru: 'Самый популярный однодневный маршрут. Зимой и весной ледяные участки — нужны кошки/ледоходы.',
+      ru: 'Самый популярный однодневный маршрут. Зимой и весной ледяные участки — нужны ледоходы.',
       en: 'Most popular day hike near Bishkek. Icy sections in winter/spring require microspikes.'
     },
     difficulty: 'moderate',
-    distanceKm: 7.6,
     estimatedHours: 4.5,
-    minElevationM: 2115,
-    maxElevationM: 2660,
-    trailhead: { lat: 42.5625, lon: 74.4822 },
-    summit: { lat: 42.5433, lon: 74.5138 },
-    bbox: [74.472, 42.536, 74.524, 42.569],
-    polyline: [
-      [74.4822, 42.5625],
-      [74.4871, 42.5594],
-      [74.4926, 42.5561],
-      [74.4985, 42.5522],
-      [74.5041, 42.5488],
-      [74.5094, 42.5457],
-      [74.5138, 42.5433]
-    ],
+    ...GEO['ala-archa-aksai'],
     rescuePoints: [
       {
         id: 'aksai-camp-signal',
         type: 'signal',
-        lat: 42.5622,
-        lon: 74.4826,
-        elevationM: 2115,
+        ...GEO['ala-archa-aksai'].trailhead,
+        elevationM: GEO['ala-archa-aksai'].minElevationM,
         name: {
           ky: 'Альплагерь (Туруктуу байланыш)',
           ru: 'Альплагерь Ала-Арча (Связь 4G)',
           en: 'Ala-Archa Alplager (4G Signal)'
         },
         note: {
-          ky: 'O!, Beeline, MegaCard бардык операторлор тартат. Куткаруу бекети жакын.',
+          ky: 'O!, Beeline, Mega бардык операторлор тартат. Куткаруу бекети жакын.',
           ru: 'Ловят O!, Beeline, Mega. База и пост спасения рядом.',
           en: 'O!, Beeline, Mega coverage. Base camp & park ranger post.'
         }
@@ -94,9 +104,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'aksai-ridge-signal',
         type: 'signal',
-        lat: 42.5495,
-        lon: 74.5028,
-        elevationM: 2450,
+        ...midPointOf('ala-archa-aksai', 0.65),
+        elevationM: 2510,
         name: {
           ky: 'Ачык кыр (Айрым байланыш)',
           ru: 'Открытый гребень (Ловит 2G/SMS)',
@@ -111,9 +120,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'aksai-broken-heart',
         type: 'shelter',
-        lat: 42.5561,
-        lon: 74.4926,
-        elevationM: 2290,
+        ...midPointOf('ala-archa-aksai', 0.38),
+        elevationM: 2320,
         name: {
           ky: '«Жарылган жүрөк» аянтчасы (Багыт)',
           ru: 'Поляна «Разбитое сердце» (Ориентир)',
@@ -128,9 +136,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'aksai-water',
         type: 'water',
-        lat: 42.5468,
-        lon: 74.5079,
-        elevationM: 2540,
+        ...midPointOf('ala-archa-aksai', 0.85),
+        elevationM: 2640,
         name: {
           ky: 'Ак-Сай булагы',
           ru: 'Родник перед водопадом',
@@ -145,9 +152,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'aksai-hazard',
         type: 'hazard',
-        lat: 42.5446,
-        lon: 74.5112,
-        elevationM: 2610,
+        ...GEO['ala-archa-aksai'].summit,
+        elevationM: GEO['ala-archa-aksai'].maxElevationM,
         name: {
           ky: 'Тайгак таштар жана муз',
           ru: 'Мокрые скалы и наледь у водопада',
@@ -164,15 +170,16 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
   {
     id: 'ala-archa-ratsek',
     smsCode: 'ALA-RATSEK',
+    regionCode: 'chuy',
     region: {
       ky: 'Чүй облусу • Ала-Арча',
       ru: 'Чуйская обл. • Ала-Арча',
       en: 'Chuy Region • Ala-Archa'
     },
     name: {
-      ky: 'Ала-Арча — Рацек үйү (3386 м)',
-      ru: 'Ала-Арча — Хижина Рацека (3386 м)',
-      en: 'Ala-Archa — Ratsek Hut (3386 m)'
+      ky: 'Ала-Арча — Рацек үйү (3369 м)',
+      ru: 'Ала-Арча — Хижина Рацека (3369 м)',
+      en: 'Ala-Archa — Ratsek Hut (3369 m)'
     },
     summary: {
       ky: 'Бийик тоолуу альпинисттик маршрут. Бийиктик оорусу жана суук шамал коркунучу жогору.',
@@ -180,29 +187,14 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       en: 'High-altitude alpine climb. Significant risk of altitude sickness and sudden freeze.'
     },
     difficulty: 'hard',
-    distanceKm: 11.2,
     estimatedHours: 7.5,
-    minElevationM: 2115,
-    maxElevationM: 3386,
-    trailhead: { lat: 42.5625, lon: 74.4822 },
-    summit: { lat: 42.5339, lon: 74.5308 },
-    bbox: [74.475, 42.526, 74.54, 42.568],
-    polyline: [
-      [74.4822, 42.5625],
-      [74.4926, 42.5561],
-      [74.5041, 42.5488],
-      [74.5138, 42.5433],
-      [74.5198, 42.5391],
-      [74.5256, 42.5364],
-      [74.5308, 42.5339]
-    ],
+    ...GEO['ala-archa-ratsek'],
     rescuePoints: [
       {
         id: 'ratsek-hut',
         type: 'shelter',
-        lat: 42.5339,
-        lon: 74.5308,
-        elevationM: 3386,
+        ...GEO['ala-archa-ratsek'].summit,
+        elevationM: GEO['ala-archa-ratsek'].maxElevationM,
         name: {
           ky: 'Рацек баш калка үйү',
           ru: 'Хижина Рацека (База альпинистов)',
@@ -217,16 +209,15 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'ratsek-signal',
         type: 'signal',
-        lat: 42.5345,
-        lon: 74.5295,
-        elevationM: 3360,
+        ...midPointOf('ala-archa-ratsek', 0.94),
+        elevationM: 3320,
         name: {
           ky: 'Рацек таш кыры (Байланыш)',
           ru: 'Камень связи у Хижины Рацека',
           en: 'Ratsek Signal Rock'
         },
         note: {
-          ky: 'Түндүк-батыш жакка караган дөңсөөдө SMS/O! тартат.',
+          ky: 'Дөңсөөдө мезгил-мезгили менен SMS/O! тартат.',
           ru: 'На выступе над лагерем периодически ловит связь.',
           en: 'Rocky outcrop above camp where SMS/voice occasionally connects.'
         }
@@ -234,9 +225,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'ratsek-water',
         type: 'water',
-        lat: 42.5342,
-        lon: 74.5301,
-        elevationM: 3375,
+        ...midPointOf('ala-archa-ratsek', 0.97),
+        elevationM: 3350,
         name: {
           ky: 'Мөңгү булагы',
           ru: 'Ледниковый ручей у хижины',
@@ -251,9 +241,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'ratsek-moraine-hazard',
         type: 'hazard',
-        lat: 42.5382,
-        lon: 74.5214,
-        elevationM: 3050,
+        ...midPointOf('ala-archa-ratsek', 0.78),
+        elevationM: 3040,
         name: {
           ky: 'Тик морена жана шагыл (Сыпуха)',
           ru: 'Крутая морена и сыпучий склон',
@@ -268,8 +257,82 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     ]
   },
   {
+    id: 'ala-archa-uchitel',
+    smsCode: 'ALA-UCHITEL',
+    regionCode: 'chuy',
+    region: {
+      ky: 'Чүй облусу • Ала-Арча',
+      ru: 'Чуйская обл. • Ала-Арча',
+      en: 'Chuy Region • Ala-Archa'
+    },
+    name: {
+      ky: 'Ала-Арча — Учитель чокусу (4504 м)',
+      ru: 'Ала-Арча — Пик Учитель (4504 м)',
+      en: 'Ala-Archa — Peak Uchitel (4504 m)'
+    },
+    summary: {
+      ky: 'Рацектен өйдө 4500 м бийиктикке чыгуу. Бийиктик оорусу, суук жана тик таштар кооптуу.',
+      ru: 'Восхождение выше хижины Рацека до 4500 м. Требует акклиматизации, тёплой одежды и раннего выхода.',
+      en: 'High-altitude 4500m summit push above Ratsek Hut. Requires acclimatization and early alpine start.'
+    },
+    difficulty: 'hard',
+    estimatedHours: 11.0,
+    ...GEO['ala-archa-uchitel'],
+    rescuePoints: [
+      {
+        id: 'uchitel-ratsek-shelter',
+        type: 'shelter',
+        ...midPointOf('ala-archa-uchitel', 0.65),
+        elevationM: 3369,
+        name: {
+          ky: 'Рацек үйү (Аралык база)',
+          ru: 'Хижина Рацека (База ночёвки)',
+          en: 'Ratsek Hut (Base Camp)'
+        },
+        note: {
+          ky: 'Бийиктик оорусу башталса — ушул жерге ылдый түшүңүз.',
+          ru: 'При первых признаках горняшки срочно спускайтесь сюда.',
+          en: 'Descend here immediately if severe AMS symptoms appear.'
+        }
+      },
+      {
+        id: 'uchitel-summit-signal',
+        type: 'signal',
+        ...GEO['ala-archa-uchitel'].summit,
+        elevationM: GEO['ala-archa-uchitel'].maxElevationM,
+        name: {
+          ky: 'Учитель чокусу (Ачык байланыш)',
+          ru: 'Вершина Пика Учитель (Связь)',
+          en: 'Peak Uchitel Summit (Signal)'
+        },
+        note: {
+          ky: 'Бийиктик ачык болгондуктан Бишкек тараптан сигнал тартат.',
+          ru: 'Прямая видимость на Бишкек, часто ловит 3G/4G и SMS.',
+          en: 'Line-of-sight to Bishkek often yields cellular coverage.'
+        }
+      },
+      {
+        id: 'uchitel-ridge-hazard',
+        type: 'hazard',
+        ...midPointOf('ala-archa-uchitel', 0.88),
+        elevationM: 4120,
+        name: {
+          ky: 'Кар-муз жана шагыл кыр',
+          ru: 'Фирновый склон и крупная осыпь',
+          en: 'Snow Slope & Loose Scree'
+        },
+        note: {
+          ky: 'Таш кулоо коркунучу жана түшкү булут/туман.',
+          ru: 'Риск камнепада и быстрой потери видимости после полудня.',
+          en: 'Rockfall hazard and afternoon whiteouts.'
+        }
+      }
+    ]
+  },
+  {
     id: 'alamedin-waterfall',
     smsCode: 'ALAMEDIN',
+    regionCode: 'chuy',
     region: {
       ky: 'Чүй облусу • Аламүдүн капчыгайы',
       ru: 'Чуйская обл. • Аламединское ущелье',
@@ -286,28 +349,14 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       en: 'Scenic pine gorge trail along the river. Watch river crossings during spring melt.'
     },
     difficulty: 'easy',
-    distanceKm: 8.4,
     estimatedHours: 3.5,
-    minElevationM: 1800,
-    maxElevationM: 2180,
-    trailhead: { lat: 42.6345, lon: 74.6612 },
-    summit: { lat: 42.5968, lon: 74.6685 },
-    bbox: [74.652, 42.591, 74.678, 42.64],
-    polyline: [
-      [74.6612, 42.6345],
-      [74.663, 42.6261],
-      [74.6648, 42.6174],
-      [74.6661, 42.6085],
-      [74.6674, 42.6022],
-      [74.6685, 42.5968]
-    ],
+    ...GEO['alamedin-waterfall'],
     rescuePoints: [
       {
         id: 'alamedin-sanatorium-signal',
         type: 'signal',
-        lat: 42.6342,
-        lon: 74.6614,
-        elevationM: 1805,
+        ...GEO['alamedin-waterfall'].trailhead,
+        elevationM: GEO['alamedin-waterfall'].minElevationM,
         name: {
           ky: '«Жылуу суу» курорту (Байланыш)',
           ru: 'Санаторий «Тёплые ключи» (Связь)',
@@ -322,9 +371,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'alamedin-shepherd-shelter',
         type: 'shelter',
-        lat: 42.6122,
-        lon: 74.6656,
-        elevationM: 2010,
+        ...midPointOf('alamedin-waterfall', 0.55),
+        elevationM: 1920,
         name: {
           ky: 'Койчу кошу / Чатыр жай',
           ru: 'Кошара чабана (летнее укрытие)',
@@ -339,9 +387,8 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'alamedin-bridge-hazard',
         type: 'hazard',
-        lat: 42.6022,
-        lon: 74.6674,
-        elevationM: 2110,
+        ...midPointOf('alamedin-waterfall', 0.85),
+        elevationM: 2050,
         name: {
           ky: 'Дарыя кечүү (Суу ташкыны)',
           ru: 'Брод/мост через Аламедин',
@@ -356,89 +403,131 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     ]
   },
   {
+    id: 'issyk-ata-waterfall',
+    smsCode: 'ISSYK-ATA',
+    regionCode: 'chuy',
+    region: {
+      ky: 'Чүй облусу • Ысык-Ата капчыгайы',
+      ru: 'Чуйская обл. • Ущелье Иссык-Ата',
+      en: 'Chuy Region • Issyk-Ata Gorge'
+    },
+    name: {
+      ky: 'Ысык-Ата — Мрамор шаркыратмасы',
+      ru: 'Иссык-Ата — Мраморный водопад',
+      en: 'Issyk-Ata — Marble Waterfall'
+    },
+    summary: {
+      ky: 'Үй-бүлөлүк жеңил маршрут. Курорттон башталат, жазында беттер тайгак болот.',
+      ru: 'Доступный маршрут от курорта Иссык-Ата к водопаду. Осторожнее на мокрых травяных склонах.',
+      en: 'Accessible day hike from Issyk-Ata hot springs resort. Watch slippery grass slopes when wet.'
+    },
+    difficulty: 'easy',
+    estimatedHours: 3.0,
+    ...GEO['issyk-ata-waterfall'],
+    rescuePoints: [
+      {
+        id: 'issykata-resort-signal',
+        type: 'signal',
+        ...GEO['issyk-ata-waterfall'].trailhead,
+        elevationM: GEO['issyk-ata-waterfall'].minElevationM,
+        name: {
+          ky: 'Ысык-Ата курорту (Туруктуу байланыш)',
+          ru: 'Курорт Иссык-Ата (Связь и медпункт)',
+          en: 'Issyk-Ata Resort (Signal & First Aid)'
+        },
+        note: {
+          ky: 'Туруктуу байланыш, дарыгерлер жана автожол.',
+          ru: 'Уверенный приём сети, медпункт курорта, асфальт.',
+          en: 'Full signal, resort clinic, paved road access.'
+        }
+      },
+      {
+        id: 'issykata-water',
+        type: 'water',
+        ...GEO['issyk-ata-waterfall'].summit,
+        elevationM: GEO['issyk-ata-waterfall'].maxElevationM,
+        name: {
+          ky: 'Мрамор шаркыратмасы (Суу)',
+          ru: 'Мраморный водопад (Вода)',
+          en: 'Marble Waterfall Stream'
+        },
+        note: {
+          ky: 'Тоо суусу. Жардын четине өтө жакын барбаңыз.',
+          ru: 'Горный поток; не подходите к мокрому краю скал.',
+          en: 'Mountain stream; stay back from wet cliff ledges.'
+        }
+      }
+    ]
+  },
+  {
     id: 'kegeti-koltor',
     smsCode: 'KEGETI-KT',
+    regionCode: 'chuy',
     region: {
       ky: 'Чүй облусу • Кегети капчыгайы',
       ru: 'Чуйская обл. • Ущелье Кегети',
       en: 'Chuy Region • Kegeti Gorge'
     },
     name: {
-      ky: 'Кегети — Көл-Төр көлү (2725 м)',
-      ru: 'Кегети — Озеро Кёль-Тор (2725 м)',
-      en: 'Kegeti — Kol-Tor Lake (2725 m)'
+      ky: 'Кегети капчыгайы — Көл-Төр багыты',
+      ru: 'Ущелье Кегети — Маршрут к Кёль-Тору',
+      en: 'Kegeti Gorge — Kol-Tor Approach'
     },
     summary: {
-      ky: 'Жашыл көлгө алып баруучу токой маршруту. Жолдо байланыш тез жоголот.',
-      ru: 'Живописный лесной подъём к бирюзовому озеру. Связь пропадает почти сразу за базой.',
-      en: 'Forested ascent to a turquoise alpine lake. Cell signal drops shortly after the base.'
+      ky: 'Карагай токойлуу тоо маршруту. Капчыгай ичинде байланыш тез жоголот.',
+      ru: 'Горный подъём по ущелью Кегети. Связь пропадает сразу за въездом в лес.',
+      en: 'Forested gorge climb in Kegeti valley. Mobile coverage disappears quickly beyond the entrance.'
     },
     difficulty: 'moderate',
-    distanceKm: 9.4,
     estimatedHours: 5.0,
-    minElevationM: 1850,
-    maxElevationM: 2725,
-    trailhead: { lat: 42.5738, lon: 75.0412 },
-    summit: { lat: 42.5486, lon: 75.0748 },
-    bbox: [75.034, 42.542, 75.083, 42.58],
-    polyline: [
-      [75.0412, 42.5738],
-      [75.0485, 42.5692],
-      [75.0558, 42.5635],
-      [75.0634, 42.5579],
-      [75.0695, 42.5531],
-      [75.0748, 42.5486]
-    ],
+    ...GEO['kegeti-koltor'],
     rescuePoints: [
       {
         id: 'kegeti-base-signal',
         type: 'signal',
-        lat: 42.574,
-        lon: 75.0415,
-        elevationM: 1850,
+        ...GEO['kegeti-koltor'].trailhead,
+        elevationM: GEO['kegeti-koltor'].minElevationM,
         name: {
-          ky: 'Кегети конок үйү (Байланыш)',
-          ru: 'Гостевой двор Кегети (Связь)',
-          en: 'Kegeti Guest Base (Signal)'
+          ky: 'Кегети кире бериши (Байланыш)',
+          ru: 'Вход в ущелье Кегети (Связь)',
+          en: 'Kegeti Entrance (Signal)'
         },
         note: {
-          ky: 'Маршрут алдындагы акыркы туруктуу байланыш чекити.',
-          ru: 'Последняя уверенная точка связи перед лесом.',
-          en: 'Last reliable cell reception before forest climb.'
+          ky: 'Токойго кирер алдындагы акыркы туруктуу байланыш чекити.',
+          ru: 'Последняя уверенная точка связи перед ущельем.',
+          en: 'Last reliable cell reception before entering the gorge.'
         }
       },
       {
         id: 'kegeti-forest-shelter',
         type: 'shelter',
-        lat: 42.5605,
-        lon: 75.0598,
-        elevationM: 2310,
+        ...midPointOf('kegeti-koltor', 0.52),
+        elevationM: 1690,
         name: {
-          ky: 'Карагайлуу боз үй / Беседка',
-          ru: 'Лесная поляна и навес',
-          en: 'Forest Clearing & Canopy'
+          ky: 'Карагайлуу конуш (Капчыгай)',
+          ru: 'Лесная поляна (Ориентир)',
+          en: 'Forest Clearing Landmark'
         },
         note: {
           ky: 'Жамгырдан коргонууга ыңгайлуу жай.',
-          ru: 'Укрытие от дождя и ветра на середине подъёма.',
-          en: 'Mid-ascent rain cover.'
+          ru: 'Укрытие от дождя и ветра на середине пути.',
+          en: 'Mid-route rain cover.'
         }
       },
       {
         id: 'kegeti-water',
         type: 'water',
-        lat: 42.554,
-        lon: 75.068,
-        elevationM: 2560,
+        ...midPointOf('kegeti-koltor', 0.8),
+        elevationM: 1810,
         name: {
-          ky: 'Тоо суусу',
-          ru: 'Ручей у тропы',
-          en: 'Trailside Stream'
+          ky: 'Кегети суусу',
+          ru: 'Горная река Кегети',
+          en: 'Kegeti River Stream'
         },
         note: {
-          ky: 'Ичүүгө жарактуу таза булак.',
-          ru: 'Чистая проточная вода.',
-          en: 'Clean mountain stream.'
+          ky: 'Агымы катуу — жээкте этият болуңуз.',
+          ru: 'Быстрое течение — соблюдайте осторожность у берега.',
+          en: 'Fast current — use caution near banks.'
         }
       }
     ]
@@ -446,44 +535,30 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
   {
     id: 'karakol-alakul',
     smsCode: 'ALAKUL',
+    regionCode: 'issykkul',
     region: {
       ky: 'Ысык-Көл облусу • Каракол',
       ru: 'Иссык-Кульская обл. • Каракол',
       en: 'Issyk-Kul Region • Karakol'
     },
     name: {
-      ky: 'Каракол — Ала-Көл көлү & Ашуусу (3910 м)',
-      ru: 'Каракол — Озеро Ала-Куль и перевал (3910 м)',
-      en: 'Karakol — Ala-Kul Lake & Pass (3910 m)'
+      ky: 'Каракол — Ала-Көл көлү (3638 м)',
+      ru: 'Каракол — Озеро Ала-Куль (3638 м)',
+      en: 'Karakol — Ala-Kul Lake (3638 m)'
     },
     summary: {
-      ky: 'Көп күндүк бийик тоо маршруту. Байланыш жок. Суук, туман жана ашуудагы шамал кооптуу.',
-      ru: 'Многодневный трек без связи. Высота 3910 м, резкие штормы и крутой спуск с перевала.',
-      en: 'Multi-day high-altitude trek with zero coverage. Pass at 3910 m has steep scree and sudden storms.'
+      ky: 'Көп күндүк бийик тоо маршруту. Байланыш жок. Суук, туман жана шагыл тик эңиш кооптуу.',
+      ru: 'Популярный многодневный трек без связи. Высота >3500 м, резкие штормы и крутая сыпуха.',
+      en: 'Multi-day high-altitude trek with zero coverage. Above 3500 m with steep scree and sudden storms.'
     },
     difficulty: 'hard',
-    distanceKm: 28.0,
-    estimatedHours: 14.0,
-    minElevationM: 2500,
-    maxElevationM: 3910,
-    trailhead: { lat: 42.3692, lon: 78.4865 },
-    summit: { lat: 42.3238, lon: 78.5284 },
-    bbox: [78.47, 42.312, 78.56, 42.38],
-    polyline: [
-      [78.4865, 42.3692],
-      [78.4945, 42.3578],
-      [78.5032, 42.3461],
-      [78.5125, 42.3345],
-      [78.521, 42.3282],
-      [78.5284, 42.3238],
-      [78.5415, 42.3218]
-    ],
+    estimatedHours: 13.0,
+    ...GEO['karakol-alakul'],
     rescuePoints: [
       {
         id: 'alakul-sirota-shelter',
         type: 'shelter',
-        lat: 42.3461,
-        lon: 78.5032,
+        ...midPointOf('karakol-alakul', 0.72),
         elevationM: 2850,
         name: {
           ky: '«Сирота» лагери / Жыгач үй',
@@ -499,35 +574,335 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       {
         id: 'alakul-pass-signal',
         type: 'signal',
-        lat: 42.3238,
-        lon: 78.5284,
-        elevationM: 3910,
+        ...GEO['karakol-alakul'].summit,
+        elevationM: GEO['karakol-alakul'].maxElevationM,
         name: {
-          ky: 'Ала-Көл ашуусу (Сейрек байланыш)',
-          ru: 'Перевал Ала-Куль (Иногда ловит 2G)',
-          en: 'Ala-Kul Pass (Occasional 2G)'
+          ky: 'Ала-Көл жээги / Кыр (Сейрек байланыш)',
+          ru: 'Гребень над Ала-Кулем (Иногда 2G)',
+          en: 'Ala-Kul Ridge (Occasional 2G)'
         },
         note: {
-          ky: 'Ашуунун эң бийик жеринде кээде SMS өтөт.',
-          ru: 'На самой верхней точке перевала иногда пробивается SMS.',
-          en: 'Highest ridge occasionally catches faint 2G for SMS.'
+          ky: 'Бийик кырдын үстүндө кээде SMS өтөт.',
+          ru: 'На высокой точке перевала/гребня иногда пробивается SMS.',
+          en: 'High ridge occasionally catches faint 2G for SMS.'
         }
       },
       {
         id: 'alakul-pass-hazard',
         type: 'hazard',
-        lat: 42.3228,
-        lon: 78.5325,
-        elevationM: 3820,
+        ...midPointOf('karakol-alakul', 0.9),
+        elevationM: 3420,
         name: {
-          ky: 'Келин-Тайгак (Тик шагыл түшүү)',
-          ru: 'Крутая сыпуха с перевала к Кельдике',
-          en: 'Steep Scree Descent Hazard'
+          ky: 'Тик шагыл жана кар (Сыпуха)',
+          ru: 'Крутая сыпуха перед озером',
+          en: 'Steep Scree Ascent/Descent'
         },
         note: {
-          ky: 'Таякчаларсыз (треккинг палка) түшүү кооптуу.',
+          ky: 'Треккинг таякчасысыз басуу кооптуу.',
           ru: 'Крутой осыпной склон, часты травмы голеностопа.',
-          en: 'Very steep loose gravel; high ankle injury risk.'
+          en: 'Steep loose gravel; high ankle injury risk.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'jeti-oguz-kokzhaiyk',
+    smsCode: 'JETI-OGUZ',
+    regionCode: 'issykkul',
+    region: {
+      ky: 'Ысык-Көл облусу • Жети-Өгүз',
+      ru: 'Иссык-Кульская обл. • Джети-Огуз',
+      en: 'Issyk-Kul Region • Jeti-Oguz'
+    },
+    name: {
+      ky: 'Жети-Өгүз — Көк-Жайык жайлоосу',
+      ru: 'Джети-Огуз — Долина Кок-Жайык',
+      en: 'Jeti-Oguz — Kok-Zhaiyk Valley'
+    },
+    summary: {
+      ky: 'Кызыл аскалардан Көк-Жайык жайлоосуна баруучу кооз жол. Шаркыратмага бет тик.',
+      ru: 'Живописная долина от курорта Джети-Огуз к пастбищу Кок-Жайык и водопаду «Девичьи косы».',
+      en: 'Scenic valley trek from red cliffs of Jeti-Oguz to Kok-Zhaiyk pasture and waterfall.'
+    },
+    difficulty: 'easy',
+    estimatedHours: 3.5,
+    ...GEO['jeti-oguz-kokzhaiyk'],
+    rescuePoints: [
+      {
+        id: 'jetioguz-resort-signal',
+        type: 'signal',
+        ...GEO['jeti-oguz-kokzhaiyk'].trailhead,
+        elevationM: GEO['jeti-oguz-kokzhaiyk'].minElevationM,
+        name: {
+          ky: 'Жети-Өгүз курорту (Байланыш)',
+          ru: 'Курорт Джети-Огуз (Связь 4G)',
+          en: 'Jeti-Oguz Resort (4G Signal)'
+        },
+        note: {
+          ky: 'Бардык операторлор тартат, унаа жолу бар.',
+          ru: 'Стабильная связь всех операторов и подъезд авто.',
+          en: 'Full cell coverage and vehicle access.'
+        }
+      },
+      {
+        id: 'kokzhaiyk-yurts',
+        type: 'shelter',
+        ...GEO['jeti-oguz-kokzhaiyk'].summit,
+        elevationM: GEO['jeti-oguz-kokzhaiyk'].maxElevationM,
+        name: {
+          ky: 'Көк-Жайык боз үй лагери',
+          ru: 'Юрточный лагерь Кок-Жайык',
+          en: 'Kok-Zhaiyk Yurt Camp'
+        },
+        note: {
+          ky: 'Май–сентябрь айларында боз үйлөр иштейт.',
+          ru: 'С мая по сентябрь стоят юрты, есть горячий чай и укрытие.',
+          en: 'Seasonal yurts May–September with shelter and local hosts.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'sonkul-kyzart',
+    smsCode: 'SONKUL-KYZ',
+    regionCode: 'naryn',
+    region: {
+      ky: 'Нарын облусу • Соң-Көл',
+      ru: 'Нарынская обл. • Сон-Кёль',
+      en: 'Naryn Region • Son-Kul'
+    },
+    name: {
+      ky: 'Кызарт — Соң-Көл (Түндүк жээги)',
+      ru: 'Кызарт — Озеро Сон-Кёль (Северный берег)',
+      en: 'Kyzart — Son-Kul North Shore'
+    },
+    summary: {
+      ky: '3000 м бийиктиктеги ачык жайлоо. Суук шамал, жамгыр жана байланыш жок.',
+      ru: 'Высокогорное плато >3000 м. Сильные ветры, резкое падение температуры ночью, нет связи.',
+      en: 'Open 3000m+ alpine plateau. Strong winds, freezing nights even in summer, no coverage.'
+    },
+    difficulty: 'hard',
+    estimatedHours: 9.0,
+    ...GEO['sonkul-kyzart'],
+    rescuePoints: [
+      {
+        id: 'kyzart-signal',
+        type: 'signal',
+        ...GEO['sonkul-kyzart'].trailhead,
+        elevationM: GEO['sonkul-kyzart'].minElevationM,
+        name: {
+          ky: 'Кызарт айылы (Акыркы байланыш)',
+          ru: 'Село Кызарт (Последняя связь)',
+          en: 'Kyzart Village (Last Signal)'
+        },
+        note: {
+          ky: 'Жолго чыгарда таймерди ушул жерден күйгүзүңүз.',
+          ru: 'Включите таймер безопасности перед выходом из села.',
+          en: 'Arm safety timer here before leaving cell coverage.'
+        }
+      },
+      {
+        id: 'sonkul-chaban-shelter',
+        type: 'shelter',
+        ...midPointOf('sonkul-kyzart', 0.55),
+        elevationM: 2980,
+        name: {
+          ky: 'Жайлоодогу боз үйлөр (Конуш)',
+          ru: 'Стойбище чабанов на перевале',
+          en: 'Shepherd Yurts En Route'
+        },
+        note: {
+          ky: 'Жайкысын атчандар жана чабандар болот.',
+          ru: 'Летом здесь стоят чабаны и конные гиды.',
+          en: 'Summer shepherd & horse-trekking camps.'
+        }
+      },
+      {
+        id: 'sonkul-shore-shelter',
+        type: 'shelter',
+        ...GEO['sonkul-kyzart'].summit,
+        elevationM: 3016,
+        name: {
+          ky: 'Соң-Көл боз үй лагерлери',
+          ru: 'Юрточные лагеря Соң-Кёль',
+          en: 'Son-Kul Yurt Camps'
+        },
+        note: {
+          ky: 'Айрым лагерлерде спутник/жогорку кырда алсыз байланыш бар.',
+          ru: 'Кемпинги у озера (май–сентябрь); холод до -5°C ночью.',
+          en: 'Lakeside yurt camps (May–Sep); night frosts common.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'naryn-kelsuu',
+    smsCode: 'KEL-SUU',
+    regionCode: 'naryn',
+    borderPermitRequired: true,
+    region: {
+      ky: 'Нарын облусу • Көк-Кыя өрөөнү',
+      ru: 'Нарынская обл. • Долина Кок-Кыя',
+      en: 'Naryn Region • Kok-Kiya Valley'
+    },
+    name: {
+      ky: 'Көк-Кыя — Көл-Суу көлү (3514 м)',
+      ru: 'Кок-Кыя — Озеро Кёль-Суу (3514 м)',
+      en: 'Kok-Kiya — Kel-Suu Lake (3514 m)'
+    },
+    summary: {
+      ky: 'Чек ара зонасы (уруксат керек)! Саздуу өрөөн, 4x4 унаа гана өтөт, байланыш такыр жок.',
+      ru: 'НУЖЕН ПОГРАНПРОПУСК! Заболоченная долина (только 4x4/пешком), связи нет, ночной мороз.',
+      en: 'BORDER PERMIT REQUIRED! Boggy valley (4x4 or foot only), zero coverage, sub-zero nights.'
+    },
+    difficulty: 'hard',
+    estimatedHours: 6.5,
+    ...GEO['naryn-kelsuu'],
+    rescuePoints: [
+      {
+        id: 'kelsuu-camp-shelter',
+        type: 'shelter',
+        ...GEO['naryn-kelsuu'].trailhead,
+        elevationM: GEO['naryn-kelsuu'].minElevationM,
+        name: {
+          ky: 'Көк-Кыя боз үй лагерлери',
+          ru: 'Юрточный лагерь в Кок-Кыя',
+          en: 'Kok-Kiya Yurt Camp'
+        },
+        note: {
+          ky: 'Чек ара постунан кийинки негизги түнөө жайы.',
+          ru: 'Базовый лагерь после погранпоста; радиосвязь у егерей.',
+          en: 'Base camp beyond border checkpoint; locals have 4x4 access.'
+        }
+      },
+      {
+        id: 'kelsuu-bog-hazard',
+        type: 'hazard',
+        ...midPointOf('naryn-kelsuu', 0.5),
+        elevationM: 3440,
+        name: {
+          ky: 'Саздуу өрөөн жана дарыя кечүү',
+          ru: 'Заболоченный брод (риск застрять)',
+          en: 'Boggy Valley & River Crossing'
+        },
+        note: {
+          ky: 'Жеңил унаа батып калат. Түштөн кийин суу көбөйөт.',
+          ru: 'Обычные авто застревают в болоте; брод глубже к вечеру.',
+          en: 'Sedans get stuck in mud; afternoon snowmelt swells crossings.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'jalalabad-sarychelek',
+    smsCode: 'SARY-CHELEK',
+    regionCode: 'jalalabad',
+    region: {
+      ky: 'Жалал-Абад облусу • Сары-Челек коругу',
+      ru: 'Джалал-Абадская обл. • Сары-Челек',
+      en: 'Jalal-Abad Region • Sary-Chelek Reserve'
+    },
+    name: {
+      ky: 'Сары-Челек — Корук көлү',
+      ru: 'Сары-Челек — Заповедное озеро',
+      en: 'Sary-Chelek — Biosphere Lake Trail'
+    },
+    summary: {
+      ky: 'Корук ичиндеги токой жолу. Корук кызматкерлеринен каттоодон өтүңүз.',
+      ru: 'Живописная тропа по заповеднику. На КПП Аркит оформите вход и отметьтесь у егерей.',
+      en: 'Protected biosphere reserve trail. Register at Arkyt checkpoint with park rangers.'
+    },
+    difficulty: 'easy',
+    estimatedHours: 4.0,
+    ...GEO['jalalabad-sarychelek'],
+    rescuePoints: [
+      {
+        id: 'sarychelek-gate-signal',
+        type: 'signal',
+        ...GEO['jalalabad-sarychelek'].trailhead,
+        elevationM: GEO['jalalabad-sarychelek'].minElevationM,
+        name: {
+          ky: 'Аркыт КПП (Корук бекети)',
+          ru: 'КПП заповедника (Егери и связь)',
+          en: 'Reserve Gate (Rangers & Signal)'
+        },
+        note: {
+          ky: 'Куткаруу жана кирүү посту.',
+          ru: 'Пост охраны заповедника, слабый мобильный сигнал.',
+          en: 'Park ranger station with intermittent mobile coverage.'
+        }
+      },
+      {
+        id: 'sarychelek-water',
+        type: 'water',
+        ...GEO['jalalabad-sarychelek'].summit,
+        elevationM: GEO['jalalabad-sarychelek'].maxElevationM,
+        name: {
+          ky: 'Сары-Челек жээги',
+          ru: 'Берег озера Сары-Челек',
+          en: 'Sary-Chelek Lakeside'
+        },
+        note: {
+          ky: 'Сууга түшүүгө тыюу салынат (корук эрежеси).',
+          ru: 'Купание запрещено правилами биосферного заповедника.',
+          en: 'Swimming prohibited inside the biosphere reserve.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'jalalabad-arslanbob',
+    smsCode: 'ARSLANBOB',
+    regionCode: 'jalalabad',
+    region: {
+      ky: 'Жалал-Абад облусу • Арстанбап',
+      ru: 'Джалал-Абадская обл. • Арсланбоб',
+      en: 'Jalal-Abad Region • Arslanbob'
+    },
+    name: {
+      ky: 'Арстанбап — Шаркыратма & Жаңгак токою',
+      ru: 'Арсланбоб — Водопад и ореховый лес',
+      en: 'Arslanbob — Waterfall & Walnut Forest'
+    },
+    summary: {
+      ky: 'Дүйнөдөгү эң чоң жаңгак токою. Токой ичиндеги чиеленишкен чыйырларда адашуу мүмкүн.',
+      ru: 'Крупнейший реликтовый ореховый лес. Множество развилок троп — держите запись обратного следа.',
+      en: 'World’s largest natural walnut forest. Many branching paths — keep backtrack recording enabled.'
+    },
+    difficulty: 'easy',
+    estimatedHours: 3.0,
+    ...GEO['jalalabad-arslanbob'],
+    rescuePoints: [
+      {
+        id: 'arslanbob-center-signal',
+        type: 'signal',
+        ...GEO['jalalabad-arslanbob'].trailhead,
+        elevationM: GEO['jalalabad-arslanbob'].minElevationM,
+        name: {
+          ky: 'Арстанбап борбору (Байланыш 4G)',
+          ru: 'Центр Арсланбоба (Связь 4G и CBT)',
+          en: 'Arslanbob Center (4G & CBT Office)'
+        },
+        note: {
+          ky: 'Туруктуу байланыш, гиддер жана тез жардам.',
+          ru: 'Устойчивая связь, офис CBT, местные гиды.',
+          en: 'Reliable cell service, CBT office, local guides.'
+        }
+      },
+      {
+        id: 'arslanbob-waterfall-hazard',
+        type: 'hazard',
+        ...GEO['jalalabad-arslanbob'].summit,
+        elevationM: GEO['jalalabad-arslanbob'].maxElevationM,
+        name: {
+          ky: 'Шаркыратма тепкичтери (Тайгак)',
+          ru: 'Мокрые ступени и камни у водопада',
+          en: 'Slippery Waterfall Steps'
+        },
+        note: {
+          ky: 'Таштар суудан тайгак болот.',
+          ru: 'Скользкие камни от водяной пыли.',
+          en: 'Rocks are slick from waterfall mist.'
         }
       }
     ]

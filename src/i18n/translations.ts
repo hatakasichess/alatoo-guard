@@ -44,6 +44,13 @@ export interface TranslationDict {
     weatherUnavailable: string;
     baselineNotice: string;
     borderPermit: string;
+    regions: Record<'all' | 'chuy' | 'issykkul' | 'naryn' | 'jalalabad' | 'custom', string>;
+    importGpx: string;
+    gpxImported: string;
+    gpxInvalid: string;
+    deleteCustom: string;
+    elevationProfile: string;
+    osmPointsBadge: string;
   };
   map: {
     title: string;
@@ -51,6 +58,7 @@ export interface TranslationDict {
     startTracking: string;
     stopTracking: string;
     clearTrack: string;
+    exportGpx: string;
     ecoMode: string;
     ecoDesc: string;
     layers: {
@@ -225,7 +233,21 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherUnavailable: 'Аба ырайы оффлайнда жеткиликсиз',
       baselineNotice:
         'Базалык чекиттер коомчулук маалыматына негизделген. Чыгарда ашуунун абалын тактаңыз.',
-      borderPermit: 'Чек ара уруксаты талап кылынат'
+      borderPermit: 'Чек ара уруксаты талап кылынат',
+      regions: {
+        all: 'Баары',
+        chuy: 'Чүй',
+        issykkul: 'Ысык-Көл',
+        naryn: 'Нарын',
+        jalalabad: 'Жалал-Абад',
+        custom: 'Менин GPX'
+      },
+      importGpx: 'GPX кошуу',
+      gpxImported: 'GPX маршрут кошулду!',
+      gpxInvalid: 'GPX файл туура эмес же бош.',
+      deleteCustom: 'Өчүрүү',
+      elevationProfile: 'Бийиктик профили',
+      osmPointsBadge: 'тчк'
     },
     map: {
       title: 'Оффлайн карта & Из',
@@ -233,6 +255,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       startTracking: 'Изди жазуу',
       stopTracking: 'Токтотуу',
       clearTrack: 'Тазалоо',
+      exportGpx: '.GPX экспорт',
       ecoMode: 'Эко батарея (30 сек)',
       ecoDesc: 'Суукта батареяны үнөмдөйт',
       layers: {
@@ -412,7 +435,21 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherUnavailable: 'Нет сохранённого прогноза оффлайн',
       baselineNotice:
         'Координаты точек основаны на базе сообщества. Перед выходом уточните состояние тропы.',
-      borderPermit: 'Нужен погранпропуск'
+      borderPermit: 'Нужен погранпропуск',
+      regions: {
+        all: 'Все',
+        chuy: 'Чуй',
+        issykkul: 'Иссык-Куль',
+        naryn: 'Нарын',
+        jalalabad: 'Джалал-Абад',
+        custom: 'Мои GPX'
+      },
+      importGpx: 'Импорт .GPX',
+      gpxImported: 'GPX-маршрут добавлен!',
+      gpxInvalid: 'Файл .GPX повреждён или не содержит координат.',
+      deleteCustom: 'Удалить',
+      elevationProfile: 'Профиль высот',
+      osmPointsBadge: 'тчк'
     },
     map: {
       title: 'Оффлайн-карта и след',
@@ -420,6 +457,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       startTracking: 'Писать трек',
       stopTracking: 'Стоп трек',
       clearTrack: 'Сброс',
+      exportGpx: 'Экспорт .GPX',
       ecoMode: 'Эко батарея (30с)',
       ecoDesc: 'Сберегает заряд на холоде',
       layers: {
@@ -599,7 +637,21 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherUnavailable: 'Weather unavailable offline',
       baselineNotice:
         'Baseline rescue points from community data. Verify trail conditions locally.',
-      borderPermit: 'Border permit required'
+      borderPermit: 'Border permit required',
+      regions: {
+        all: 'All',
+        chuy: 'Chuy',
+        issykkul: 'Issyk-Kul',
+        naryn: 'Naryn',
+        jalalabad: 'Jalal-Abad',
+        custom: 'My GPX'
+      },
+      importGpx: 'Import .GPX',
+      gpxImported: 'GPX trail imported!',
+      gpxInvalid: 'Invalid or empty .GPX file.',
+      deleteCustom: 'Delete',
+      elevationProfile: 'Elevation Profile',
+      osmPointsBadge: 'pts'
     },
     map: {
       title: 'Offline Map & Backtrack',
@@ -607,6 +659,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       startTracking: 'Record Trail',
       stopTracking: 'Stop',
       clearTrack: 'Clear',
+      exportGpx: 'Export .GPX',
       ecoMode: 'Eco Battery (30s)',
       ecoDesc: 'Saves battery in freezing cold',
       layers: {

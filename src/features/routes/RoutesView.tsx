@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
   CloudSun,
   Download,
+  FileUp,
   MapPin,
   Mountain,
   Shield,
   Sunset,
+  Trash2,
   Wind
 } from 'lucide-react';
-import { MOUNTAIN_ROUTES, type MountainRoute } from '../../data/routes';
+import { type MountainRoute, type RegionCode } from '../../data/routes';
 import { db, type OfflinePackRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { downloadRouteOfflinePack } from '../../services/offlinePack';
@@ -22,26 +24,79 @@ import {
   type WeatherResult
 } from '../../services/weather';
 import type { Language } from '../../utils/geo';
+import { parseGpxToRoute } from '../../utils/gpx';
 
 interface RoutesViewProps {
   lang: Language;
   t: TranslationDict['routes'];
+  routes: MountainRoute[];
   selectedRouteId: string;
   onSelectRouteAndOpenMap: (routeId: string) => void;
   onSelectRouteAndStartTimer: (routeId: string) => void;
+  onImportCustomRoute: (route: MountainRoute) => Promise<void>;
+  onDeleteCustomRoute: (id: string) => Promise<void>;
+}
+
+function ElevationSparkline({ profile }: { profile: number[] }) {
+  if (profile.length < 2) return null;
+  const min = Math.min(...profile);
+  const max = Math.max(...profile);
+  const span = Math.max(10, max - min);
+  const width = 220;
+  const height = 38;
+
+  const points = profile.map((val, idx) => {
+    const x = (idx / (profile.length - 1)) * width;
+    const y = height - 4 - ((val - min) / span) * (height - 8);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  const areaPoints = `0,${height} ${points.join(' ')} ${width},${height}`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-full h-10 overflow-visible"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <polygon points={areaPoints} fill="rgba(56, 189, 248, 0.16)" />
+      <polyline
+        fill="none"
+        stroke="#38BDF8"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points.join(' ')}
+      />
+    </svg>
+  );
 }
 
 export function RoutesView({
   lang,
   t,
+  routes,
   selectedRouteId,
   onSelectRouteAndOpenMap,
-  onSelectRouteAndStartTimer
+  onSelectRouteAndStartTimer,
+  onImportCustomRoute,
+  onDeleteCustomRoute
 }: RoutesViewProps) {
   const [packs, setPacks] = useState<Record<string, OfflinePackRecord>>({});
   const [weatherMap, setWeatherMap] = useState<Record<string, WeatherResult | null>>({});
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [regionFilter, setRegionFilter] = useState<'all' | RegionCode>('all');
+  const [gpxFeedback, setGpxFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const gpxInputRef = useRef<HTMLInputElement | null>(null);
+
+  const hasCustomRoutes = useMemo(() => routes.some((r) => r.isCustom), [routes]);
+
+  const filteredRoutes = useMemo(() => {
+    if (regionFilter === 'all') return routes;
+    return routes.filter((r) => r.regionCode === regionFilter);
+  }, [routes, regionFilter]);
 
   useEffect(() => {
     void (async () => {
@@ -57,23 +112,17 @@ export function RoutesView({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const entries = await Promise.all(
-        MOUNTAIN_ROUTES.map(async (route) => {
-          const w = await getMountainWeather(route);
-          return [route.id, w] as const;
-        })
-      );
-      if (cancelled) return;
-      const next: Record<string, WeatherResult | null> = {};
-      for (const [id, w] of entries) {
-        next[id] = w;
+      for (const route of routes) {
+        if (weatherMap[route.id] !== undefined) continue;
+        const w = await getMountainWeather(route);
+        if (cancelled) return;
+        setWeatherMap((prev) => ({ ...prev, [route.id]: w }));
       }
-      setWeatherMap(next);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [routes]);
 
   const handleDownload = async (route: MountainRoute) => {
     if (downloadingId) return;
@@ -91,17 +140,86 @@ export function RoutesView({
     }
   };
 
+  const handleGpxImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseGpxToRoute(text, file.name);
+      await onImportCustomRoute(parsed);
+      setRegionFilter('custom');
+      setGpxFeedback({ ok: true, msg: `${t.gpxImported} (${parsed.name[lang]})` });
+    } catch {
+      setGpxFeedback({ ok: false, msg: t.gpxInvalid });
+    } finally {
+      e.target.value = '';
+      window.setTimeout(() => setGpxFeedback(null), 4000);
+    }
+  };
+
   const difficultyStyles: Record<MountainRoute['difficulty'], string> = {
     easy: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
     moderate: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
     hard: 'bg-red-500/15 text-red-300 border-red-500/30'
   };
 
+  const filterKeys: Array<'all' | RegionCode> = hasCustomRoutes
+    ? ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad', 'custom']
+    : ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad'];
+
   return (
     <div className="space-y-4 pb-6">
-      <div>
-        <h2 className="text-xl font-bold text-white">{t.title}</h2>
-        <p className="text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-white">{t.title}</h2>
+          <p className="text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => gpxInputRef.current?.click()}
+          className="shrink-0 min-h-10 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 px-3 text-xs font-bold text-sky-300 flex items-center gap-1.5 cursor-pointer"
+        >
+          <FileUp className="w-4 h-4" />
+          {t.importGpx}
+        </button>
+        <input
+          ref={gpxInputRef}
+          type="file"
+          accept=".gpx,.xml,application/gpx+xml,text/xml"
+          onChange={(e) => void handleGpxImport(e)}
+          className="hidden"
+        />
+      </div>
+
+      {gpxFeedback && (
+        <div
+          className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+            gpxFeedback.ok
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+              : 'bg-red-500/15 border-red-500/40 text-red-200'
+          }`}
+        >
+          {gpxFeedback.msg}
+        </div>
+      )}
+
+      {/* Region Filter Pills */}
+      <div className="flex flex-wrap gap-1.5">
+        {filterKeys.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setRegionFilter(key)}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+              regionFilter === key
+                ? 'bg-sky-600 border-sky-500 text-white'
+                : 'bg-[#131A22] border-slate-800 text-slate-300 hover:border-slate-600'
+            }`}
+          >
+            {t.regions[key]}
+          </button>
+        ))}
       </div>
 
       <div className="rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 text-xs text-slate-300 flex items-start gap-2.5">
@@ -110,7 +228,7 @@ export function RoutesView({
       </div>
 
       <div className="space-y-4">
-        {MOUNTAIN_ROUTES.map((route) => {
+        {filteredRoutes.map((route) => {
           const pack = packs[route.id];
           const weather = weatherMap[route.id];
           const isDownloading = downloadingId === route.id;
@@ -133,13 +251,18 @@ export function RoutesView({
                     {route.name[lang]}
                   </h3>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                    difficultyStyles[route.difficulty]
-                  }`}
-                >
-                  {t.difficulty[route.difficulty]}
-                </span>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                      difficultyStyles[route.difficulty]
+                    }`}
+                  >
+                    {t.difficulty[route.difficulty]}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    {route.isCustom ? 'GPX' : 'OSM'} • {route.polyline.length} {t.osmPointsBadge}
+                  </span>
+                </div>
               </div>
 
               <p className="text-sm text-slate-300 mt-2 leading-relaxed">{route.summary[lang]}</p>
@@ -178,6 +301,19 @@ export function RoutesView({
                   </div>
                 </div>
               </div>
+
+              {/* SVG Elevation Profile Sparkline */}
+              {route.elevationProfile && route.elevationProfile.length >= 2 && (
+                <div className="mt-2.5 rounded-xl bg-[#0B0F14] border border-slate-800/80 px-3 py-2">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                    <span>{t.elevationProfile}</span>
+                    <span className="font-mono text-slate-300">
+                      {route.elevationProfile[0]} м → {route.elevationProfile[route.elevationProfile.length - 1]} м
+                    </span>
+                  </div>
+                  <ElevationSparkline profile={route.elevationProfile} />
+                </div>
+              )}
 
               {/* Summit weather block */}
               <div className="mt-3 rounded-xl bg-[#0B0F14] border border-slate-800 p-3">
@@ -295,11 +431,22 @@ export function RoutesView({
                 <button
                   type="button"
                   onClick={() => onSelectRouteAndStartTimer(route.id)}
-                  className="w-full sm:w-auto min-h-11 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold px-3 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="flex-1 sm:w-auto min-h-11 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold px-3 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Shield className="w-4 h-4" />
                   {t.startTimer}
                 </button>
+
+                {route.isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => void onDeleteCustomRoute(route.id)}
+                    aria-label={t.deleteCustom}
+                    className="min-h-11 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-500/40 text-red-300 text-xs font-bold px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           );

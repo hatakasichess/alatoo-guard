@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { MountainRoute } from '../data/routes';
 
 export interface BreadcrumbRecord {
   id?: number;
@@ -58,11 +59,18 @@ export interface WeatherCacheRecord {
   data: MountainWeatherData;
 }
 
+export interface CustomRouteRecord {
+  id: string;
+  createdAt: number;
+  route: MountainRoute;
+}
+
 class AlaTooGuardDB extends Dexie {
   breadcrumbs!: Table<BreadcrumbRecord, number>;
   safetyTimers!: Table<SafetyTimerRecord, string>;
   offlinePacks!: Table<OfflinePackRecord, string>;
   weatherCache!: Table<WeatherCacheRecord, string>;
+  customRoutes!: Table<CustomRouteRecord, string>;
 
   constructor() {
     super('alatoo-guard-db');
@@ -77,6 +85,13 @@ class AlaTooGuardDB extends Dexie {
       safetyTimers: 'id, token, routeId, status, deadlineAt, createdAt',
       offlinePacks: 'routeId, tileCount, downloadedAt',
       weatherCache: 'routeId, fetchedAt'
+    });
+    this.version(3).stores({
+      breadcrumbs: '++id, sessionId, timestamp, lat, lon, alt, accuracy',
+      safetyTimers: 'id, token, routeId, status, deadlineAt, createdAt',
+      offlinePacks: 'routeId, tileCount, downloadedAt',
+      weatherCache: 'routeId, fetchedAt',
+      customRoutes: 'id, createdAt'
     });
   }
 }

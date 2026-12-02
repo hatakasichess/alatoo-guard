@@ -4,9 +4,16 @@
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
   'ala-archa-ratsek': 'Ала-Арча — Хижина Рацека (3386 м)',
+  'ala-archa-uchitel': 'Ала-Арча — Пик Учитель (4527 м)',
   'alamedin-waterfall': 'Аламединское ущелье — Водопад',
-  'kegeti-koltor': 'Кегети — Озеро Кёль-Тор (2725 м)',
-  'karakol-alakul': 'Каракол — Озеро Ала-Куль (3910 м)'
+  'issyk-ata-waterfall': 'Иссык-Ата — Мраморный водопад',
+  'kegeti-koltor': 'Кегети — Озеро Кёль-Тор',
+  'karakol-alakul': 'Каракол — Озеро Ала-Куль',
+  'jeti-oguz-kokzhaiyk': 'Джети-Огуз — Долина Кок-Жайык',
+  'sonkul-kyzart': 'Кызарт — Озеро Сон-Кёль',
+  'naryn-kelsuu': 'Кок-Кыя — Озеро Кёль-Суу',
+  'jalalabad-sarychelek': 'Сары-Челек — Заповедное озеро',
+  'jalalabad-arslanbob': 'Арсланбоб — Водопады и ореховый лес'
 };
 
 function getAllowedOrigin(origin) {

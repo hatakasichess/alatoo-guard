@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   ShieldCheck
 } from 'lucide-react';
-import { getRouteById } from '../../data/routes';
+import { type MountainRoute } from '../../data/routes';
 import { db, type SafetyTimerStatus } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { getCloudRescueSession } from '../../services/cloudSync';
@@ -17,6 +17,7 @@ import type { Language } from '../../utils/geo';
 interface RescueViewProps {
   lang: Language;
   t: TranslationDict['rescue'];
+  routes: MountainRoute[];
   token: string;
   onBack: () => void;
 }
@@ -36,7 +37,7 @@ interface RescueDisplayData {
   fromCloud: boolean;
 }
 
-export function RescueView({ lang, t, token, onBack }: RescueViewProps) {
+export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) {
   const [record, setRecord] = useState<RescueDisplayData | null | undefined>(undefined);
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function RescueView({ lang, t, token, onBack }: RescueViewProps) {
     };
   }, [token]);
 
-  const route = record ? getRouteById(record.routeId) : null;
+  const route = record ? routes.find((r) => r.id === record.routeId) ?? routes[0] : null;
   const isOverdue =
     record &&
     (record.status === 'overdue' ||
