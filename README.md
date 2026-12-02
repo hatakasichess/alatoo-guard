@@ -1,5 +1,7 @@
 # AlaToo Guard 🏔️🛡️
 
+**Live PWA (HTTPS):** https://alatoo-guard.pages.dev
+
 **Offline-first mountain safety navigator, Dead Man’s Switch timer, and SOS beacon for hikers, tourists, and locals in Kyrgyzstan.**
 
 Built as an open-source public safety project for the mountains of Kyrgyzstan (Ala-Archa, Alamedin, Kegeti, Karakol / Ala-Kul, and beyond).

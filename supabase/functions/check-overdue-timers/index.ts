@@ -21,7 +21,7 @@ Deno.serve(async () => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
   const fallbackChatId = Deno.env.get('TELEGRAM_DEFAULT_ALERT_CHAT_ID') ?? '';
-  const appBaseUrl = Deno.env.get('APP_BASE_URL') ?? 'https://alatoo-guard.vercel.app';
+  const appBaseUrl = Deno.env.get('APP_BASE_URL') ?? 'https://alatoo-guard.pages.dev';
 
   const supabase = createClient(supabaseUrl, serviceKey);
   const nowIso = new Date().toISOString();
