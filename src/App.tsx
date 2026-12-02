@@ -3,7 +3,7 @@ import { BookOpen, Clock, Map as MapIcon, Mountain, Wifi, WifiOff } from 'lucide
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
-import { db } from './db/database';
+import { db, type CommunityReportRecord, type PendingReportRecord } from './db/database';
 import { GuidesView } from './features/guides/GuidesView';
 import { MapView } from './features/map/MapView';
 import { RoutesView } from './features/routes/RoutesView';
@@ -11,7 +11,13 @@ import { SOSView } from './features/sos/SOSView';
 import { RescueView } from './features/timer/RescueView';
 import { TimerView } from './features/timer/TimerView';
 import { TRANSLATIONS } from './i18n/translations';
-import { createCloudSession, patchCloudSession } from './services/cloudSync';
+import {
+  confirmCommunityReport,
+  createCloudSession,
+  fetchVerifiedReports,
+  patchCloudSession,
+  submitCommunityReport
+} from './services/cloudSync';
 import {
   isNativeApp,
   startNativeBackgroundGps,
@@ -19,6 +25,11 @@ import {
 } from './services/nativeGps';
 import type { LiveGpsFix } from './types/gps';
 import type { Language } from './utils/geo';
+import {
+  communityReportToRescuePoint,
+  filterUnsyncedOrUnverifiedPending,
+  isReportNearRoute
+} from './utils/reports';
 
 type ActiveTab = 'routes' | 'map' | 'timer' | 'guides';
 
@@ -48,6 +59,8 @@ export function App() {
   );
   const [activeTab, setActiveTab] = useState<ActiveTab>('routes');
   const [customRoutes, setCustomRoutes] = useState<MountainRoute[]>([]);
+  const [verifiedReports, setVerifiedReports] = useState<CommunityReportRecord[]>([]);
+  const [pendingReports, setPendingReports] = useState<PendingReportRecord[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string>(MOUNTAIN_ROUTES[0].id);
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [sosActive, setSosActive] = useState(false);
@@ -71,13 +84,120 @@ export function App() {
     [customRoutes]
   );
 
+  // Merge ONLY verified community reports into routes for RescueView & SOSView compass safety
+  const routesWithVerified = useMemo(() => {
+    if (verifiedReports.length === 0) return allRoutes;
+    return allRoutes.map((route) => {
+      const extraPoints = verifiedReports
+        .filter((rep) => isReportNearRoute(rep, route))
+        .map(communityReportToRescuePoint);
+      if (extraPoints.length === 0) return route;
+      return {
+        ...route,
+        rescuePoints: [...route.rescuePoints, ...extraPoints]
+      };
+    });
+  }, [allRoutes, verifiedReports]);
+
   useEffect(() => {
     void db.customRoutes
       .orderBy('createdAt')
       .reverse()
       .toArray()
       .then((rows) => setCustomRoutes(rows.map((r) => r.route)));
+
+    void db.verifiedReportsCache.toArray().then(setVerifiedReports);
+    void db.pendingReports
+      .orderBy('createdAt')
+      .reverse()
+      .toArray()
+      .then(setPendingReports);
   }, []);
+
+  // Sync offline pending reports & refresh verified community points whenever online
+  useEffect(() => {
+    if (!isOnline) return;
+    let cancelled = false;
+
+    const syncCommunityReports = async () => {
+      const unsynced = await db.pendingReports
+        .filter((r) => !r.syncedToCloud)
+        .toArray();
+
+      for (const report of unsynced) {
+        if (cancelled) return;
+        const res = await submitCommunityReport(report);
+        if (res.ok) {
+          await db.pendingReports.update(report.id, { syncedToCloud: true });
+        }
+      }
+
+      const freshVerified = await fetchVerifiedReports();
+      if (cancelled || !freshVerified) return;
+
+      await db.transaction('rw', db.verifiedReportsCache, db.pendingReports, async () => {
+        await db.verifiedReportsCache.clear();
+        if (freshVerified.length > 0) {
+          await db.verifiedReportsCache.bulkPut(freshVerified);
+          await db.pendingReports.bulkDelete(freshVerified.map((r) => r.id));
+        }
+      });
+
+      if (cancelled) return;
+      setVerifiedReports(freshVerified);
+      const remainingPending = await db.pendingReports
+        .orderBy('createdAt')
+        .reverse()
+        .toArray();
+      if (!cancelled) {
+        setPendingReports(filterUnsyncedOrUnverifiedPending(remainingPending, freshVerified));
+      }
+    };
+
+    void syncCommunityReports();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline]);
+
+  const handleCreateReport = async (
+    draft: Omit<PendingReportRecord, 'id' | 'routeId' | 'createdAt' | 'syncedToCloud'>
+  ): Promise<{ synced: boolean }> => {
+    const newRecord: PendingReportRecord = {
+      id: crypto.randomUUID(),
+      routeId: selectedRouteId,
+      createdAt: Date.now(),
+      syncedToCloud: false,
+      ...draft
+    };
+
+    await db.pendingReports.put(newRecord);
+    setPendingReports((prev) => [newRecord, ...prev]);
+
+    if (isOnline) {
+      const res = await submitCommunityReport(newRecord);
+      if (res.ok) {
+        await db.pendingReports.update(newRecord.id, { syncedToCloud: true });
+        setPendingReports((prev) =>
+          prev.map((p) => (p.id === newRecord.id ? { ...p, syncedToCloud: true } : p))
+        );
+        return { synced: true };
+      }
+    }
+
+    return { synced: false };
+  };
+
+  const handleConfirmReport = async (id: string): Promise<number | null> => {
+    const nextConfirmations = await confirmCommunityReport(id);
+    if (nextConfirmations !== null) {
+      await db.verifiedReportsCache.update(id, { confirmations: nextConfirmations });
+      setVerifiedReports((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, confirmations: nextConfirmations } : r))
+      );
+    }
+    return nextConfirmations;
+  };
 
   const handleImportCustomRoute = async (route: MountainRoute) => {
     await db.customRoutes.put({
@@ -260,7 +380,7 @@ export function App() {
       <RescueView
         lang={lang}
         t={t.rescue}
-        routes={allRoutes}
+        routes={routesWithVerified}
         token={rescueToken}
         onBack={() => {
           window.location.hash = '';
@@ -278,7 +398,7 @@ export function App() {
         <SOSView
           lang={lang}
           t={t.sos}
-          routes={allRoutes}
+          routes={routesWithVerified}
           routeId={selectedRouteId}
           gpsFix={effectiveFix}
           onExit={() => setSosActive(false)}
@@ -375,6 +495,10 @@ export function App() {
             onToggleEcoMode={() => setEcoMode((prev) => !prev)}
             simFix={simFix}
             onSetSimFix={setSimFix}
+            verifiedReports={verifiedReports}
+            pendingReports={pendingReports}
+            onCreateReport={handleCreateReport}
+            onConfirmReport={handleConfirmReport}
           />
         )}
 

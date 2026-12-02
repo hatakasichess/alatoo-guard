@@ -80,6 +80,41 @@ export interface TranslationDict {
     pointsRecorded: string;
     centerOnMe: string;
     bgGpsActiveBadge: string;
+    community: {
+      addPointBtn: string;
+      pickOnMapBtn: string;
+      useMyGpsBtn: string;
+      pickingBanner: string;
+      cancelPick: string;
+      modalTitle: string;
+      modalSafetyNote: string;
+      typeLabel: string;
+      titleLabel: string;
+      titlePlaceholders: {
+        signal: string;
+        shelter: string;
+        water: string;
+        hazard: string;
+      };
+      operatorLabel: string;
+      noteLabel: string;
+      notePlaceholder: string;
+      authorLabel: string;
+      authorPlaceholder: string;
+      elevationLabel: string;
+      coordsLabel: string;
+      submitBtn: string;
+      submittingBtn: string;
+      invalidCoordsError: string;
+      toastQueuedOffline: string;
+      toastSentModeration: string;
+      verifiedBadge: string;
+      pendingBadge: string;
+      offlinePendingBadge: string;
+      confirmBtn: string;
+      confirmedBtn: string;
+      communityCountLabel: string;
+    };
   };
   timer: {
     title: string;
@@ -280,7 +315,43 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simSummit: 'Чоку / Ашуу',
       pointsRecorded: 'Жазылган чекиттер',
       centerOnMe: 'Менин ордум',
-      bgGpsActiveBadge: 'Фондук GPS иштеп жатат (экранды өчүрсө болот)'
+      bgGpsActiveBadge: 'Фондук GPS иштеп жатат (экранды өчүрсө болот)',
+      community: {
+        addPointBtn: '+ Чекит / Коркунуч',
+        pickOnMapBtn: 'Картадан тандоо',
+        useMyGpsBtn: 'Менин GPS',
+        pickingBanner: 'Картадагы так жерди басыңыз',
+        cancelPick: 'Жокко чыгаруу',
+        modalTitle: 'Картага маанилүү чекит кошуу',
+        modalSafetyNote:
+          'Жалган маалымат болбошу үчүн жаңы чекиттер адегенде @AlaTooGuardBot модераторунан өтөт. Сиз аны дароо өз картаңызда көрөсүз.',
+        typeLabel: 'Чекиттин түрү',
+        titleLabel: 'Кыскача аталышы *',
+        titlePlaceholders: {
+          signal: 'Мисалы: Аскадагы 4G / SMS чекити',
+          shelter: 'Мисалы: Таш баш калка / чабан үйү',
+          water: 'Мисалы: Чыйыр боюндагы булак',
+          hazard: 'Мисалы: Көпүрөнү суу алып кетти / Көчкү'
+        },
+        operatorLabel: 'Оператор жана сигнал (эгер байланыш болсо)',
+        noteLabel: 'Сүрөттөмө (кошумча)',
+        notePlaceholder: 'Так белгилер, сезон же коркунучтун деңгээли...',
+        authorLabel: 'Атыңыз же гид аты (кошумча)',
+        authorPlaceholder: 'Мисалы: Азамат (гид)',
+        elevationLabel: 'Бийиктик (м)',
+        coordsLabel: 'Координаттар',
+        submitBtn: 'Текшерүүгө жөнөтүү',
+        submittingBtn: 'Сакталууда...',
+        invalidCoordsError: 'Координаттар Кыргызстандын аймагында болушу керек.',
+        toastQueuedOffline: 'Оффлайн сакталды — интернет чыкканда автоматтык жөнөтүлөт.',
+        toastSentModeration: '@AlaTooGuardBot модераторуна жөнөтүлдү! Өз картаңызда көрүнүп турат.',
+        verifiedBadge: 'Текшерилди',
+        pendingBadge: 'Модерацияда (сизге гана көрүнөт)',
+        offlinePendingBadge: 'Оффлайн кезекте',
+        confirmBtn: 'Ырастоо +1',
+        confirmedBtn: 'Ырасталды',
+        communityCountLabel: 'Коомчулук чекиттери'
+      }
     },
     timer: {
       title: '«Мен кайттым» таймери',
@@ -486,7 +557,43 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simSummit: 'Вершина / Перевал',
       pointsRecorded: 'Точек в следе',
       centerOnMe: 'Где я',
-      bgGpsActiveBadge: 'Фоновый GPS (экран можно выключить)'
+      bgGpsActiveBadge: 'Фоновый GPS (экран можно выключить)',
+      community: {
+        addPointBtn: '+ Точка / Опасность',
+        pickOnMapBtn: 'Указать на карте',
+        useMyGpsBtn: 'Мои GPS',
+        pickingBanner: 'Коснитесь карты, чтобы выбрать точку',
+        cancelPick: 'Отмена',
+        modalTitle: 'Сообщить точку связи или опасность',
+        modalSafetyNote:
+          'Чтобы на карте не было ложных укрытий, новые точки проверяет модератор через @AlaTooGuardBot. На вашей карте точка появится сразу.',
+        typeLabel: 'Тип точки',
+        titleLabel: 'Короткое название *',
+        titlePlaceholders: {
+          signal: 'Напр.: Выступ с сигналом O! / SMS',
+          shelter: 'Напр.: Кош пастухов / Каменный навес',
+          water: 'Напр.: Чистый родник у тропы',
+          hazard: 'Напр.: Смыло мостик / Камнепад'
+        },
+        operatorLabel: 'Оператор и сеть (для точек связи)',
+        noteLabel: 'Подробности (необязательно)',
+        notePlaceholder: 'Ориентиры, глубина снега, состояние моста...',
+        authorLabel: 'Ваше имя / гид (необязательно)',
+        authorPlaceholder: 'Напр.: Азамат (гид)',
+        elevationLabel: 'Высота (м)',
+        coordsLabel: 'Координаты',
+        submitBtn: 'Отправить на карту',
+        submittingBtn: 'Сохранение...',
+        invalidCoordsError: 'Координаты должны находиться в пределах Кыргызстана.',
+        toastQueuedOffline: 'Сохранено оффлайн — отправится автоматически при появлении сети.',
+        toastSentModeration: 'Отправлено модератору @AlaTooGuardBot! Точка уже видна на вашей карте.',
+        verifiedBadge: 'Проверено',
+        pendingBadge: 'На модерации (видите только вы)',
+        offlinePendingBadge: 'В очереди оффлайн',
+        confirmBtn: 'Подтверждаю +1',
+        confirmedBtn: 'Подтверждено',
+        communityCountLabel: 'Точек сообщества'
+      }
     },
     timer: {
       title: 'Таймер «Я вернулся»',
@@ -692,7 +799,43 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simSummit: 'Summit / Pass',
       pointsRecorded: 'Points logged',
       centerOnMe: 'Center',
-      bgGpsActiveBadge: 'Background GPS (safe to lock screen)'
+      bgGpsActiveBadge: 'Background GPS (safe to lock screen)',
+      community: {
+        addPointBtn: '+ Signal / Hazard',
+        pickOnMapBtn: 'Pick on map',
+        useMyGpsBtn: 'Use my GPS',
+        pickingBanner: 'Tap anywhere on the map to set location',
+        cancelPick: 'Cancel',
+        modalTitle: 'Report Signal Spot or Trail Hazard',
+        modalSafetyNote:
+          'To prevent false shelters or bad coordinates, new submissions are reviewed via @AlaTooGuardBot before appearing for others. Visible on your map right away.',
+        typeLabel: 'Point Type',
+        titleLabel: 'Short Title *',
+        titlePlaceholders: {
+          signal: 'e.g. Open ridge 4G / SMS spot',
+          shelter: 'e.g. Shepherd hut / Stone overhang',
+          water: 'e.g. Clear spring beside trail',
+          hazard: 'e.g. Washed-out bridge / Rockfall'
+        },
+        operatorLabel: 'Carriers / Signal (optional)',
+        noteLabel: 'Notes (optional)',
+        notePlaceholder: 'Landmarks, snow conditions, detour tips...',
+        authorLabel: 'Your Name / Guide (optional)',
+        authorPlaceholder: 'e.g. Azamat (Mountain Guide)',
+        elevationLabel: 'Elevation (m)',
+        coordsLabel: 'Coordinates',
+        submitBtn: 'Submit Report',
+        submittingBtn: 'Saving...',
+        invalidCoordsError: 'Coordinates must be inside Kyrgyzstan.',
+        toastQueuedOffline: 'Saved offline — will sync automatically when signal returns.',
+        toastSentModeration: 'Sent to @AlaTooGuardBot for moderation! Visible on your map now.',
+        verifiedBadge: 'Verified',
+        pendingBadge: 'Pending moderation (visible to you)',
+        offlinePendingBadge: 'Queued offline',
+        confirmBtn: 'Confirm +1',
+        confirmedBtn: 'Confirmed',
+        communityCountLabel: 'Community points'
+      }
     },
     timer: {
       title: 'Dead Man’s Switch Timer',

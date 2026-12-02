@@ -1,4 +1,8 @@
-import type { SafetyTimerRecord } from '../db/database';
+import type {
+  CommunityReportRecord,
+  PendingReportRecord,
+  SafetyTimerRecord
+} from '../db/database';
 
 export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
@@ -111,6 +115,65 @@ export async function getCloudRescueSession(token: string): Promise<CloudRescueS
     if (!res.ok) return null;
     const data = (await res.json()) as { ok?: boolean; session?: CloudRescueSession };
     return data.ok && data.session ? data.session : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchVerifiedReports(): Promise<CommunityReportRecord[] | null> {
+  if (!navigator.onLine) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/reports`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; reports?: CommunityReportRecord[] };
+    return data.ok && Array.isArray(data.reports) ? data.reports : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function submitCommunityReport(
+  report: PendingReportRecord
+): Promise<{ ok: boolean; error?: string }> {
+  if (!navigator.onLine) {
+    return { ok: false, error: 'Offline' };
+  }
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: report.id,
+        routeId: report.routeId,
+        type: report.type,
+        lat: report.lat,
+        lon: report.lon,
+        elevationM: report.elevationM,
+        title: report.title,
+        note: report.note,
+        operatorInfo: report.operatorInfo,
+        authorName: report.authorName
+      })
+    });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
+    return {
+      ok: res.ok && Boolean(data.ok),
+      error: data.error
+    };
+  } catch {
+    return { ok: false, error: 'Network error' };
+  }
+}
+
+export async function confirmCommunityReport(id: string): Promise<number | null> {
+  if (!navigator.onLine) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/reports/${encodeURIComponent(id)}/confirm`, {
+      method: 'POST'
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; confirmations?: number };
+    return data.ok && typeof data.confirmations === 'number' ? data.confirmations : null;
   } catch {
     return null;
   }

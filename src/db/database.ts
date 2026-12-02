@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { MountainRoute } from '../data/routes';
+import type { MountainRoute, RescuePointType } from '../data/routes';
 
 export interface BreadcrumbRecord {
   id?: number;
@@ -65,12 +65,45 @@ export interface CustomRouteRecord {
   route: MountainRoute;
 }
 
+export interface CommunityReportRecord {
+  id: string;
+  routeId: string;
+  type: RescuePointType;
+  lat: number;
+  lon: number;
+  elevationM: number;
+  title: string;
+  note: string;
+  operatorInfo: string;
+  authorName: string;
+  confirmations: number;
+  expiresAt: number | null;
+  createdAt: number;
+}
+
+export interface PendingReportRecord {
+  id: string;
+  routeId: string;
+  type: RescuePointType;
+  lat: number;
+  lon: number;
+  elevationM: number;
+  title: string;
+  note: string;
+  operatorInfo: string;
+  authorName: string;
+  createdAt: number;
+  syncedToCloud: boolean;
+}
+
 class AlaTooGuardDB extends Dexie {
   breadcrumbs!: Table<BreadcrumbRecord, number>;
   safetyTimers!: Table<SafetyTimerRecord, string>;
   offlinePacks!: Table<OfflinePackRecord, string>;
   weatherCache!: Table<WeatherCacheRecord, string>;
   customRoutes!: Table<CustomRouteRecord, string>;
+  pendingReports!: Table<PendingReportRecord, string>;
+  verifiedReportsCache!: Table<CommunityReportRecord, string>;
 
   constructor() {
     super('alatoo-guard-db');
@@ -92,6 +125,15 @@ class AlaTooGuardDB extends Dexie {
       offlinePacks: 'routeId, tileCount, downloadedAt',
       weatherCache: 'routeId, fetchedAt',
       customRoutes: 'id, createdAt'
+    });
+    this.version(4).stores({
+      breadcrumbs: '++id, sessionId, timestamp, lat, lon, alt, accuracy',
+      safetyTimers: 'id, token, routeId, status, deadlineAt, createdAt',
+      offlinePacks: 'routeId, tileCount, downloadedAt',
+      weatherCache: 'routeId, fetchedAt',
+      customRoutes: 'id, createdAt',
+      pendingReports: 'id, routeId, syncedToCloud, createdAt',
+      verifiedReportsCache: 'id, routeId, createdAt'
     });
   }
 }

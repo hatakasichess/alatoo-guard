@@ -7,16 +7,24 @@ import {
   ChevronUp,
   Crosshair,
   Download,
+  MapPinPlus,
   Navigation,
   Play,
   Square,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
+import { ReportPointModal, type ReportDraftPayload } from '../../components/ReportPointModal';
 import {
   type MountainRoute,
   type RescuePointType
 } from '../../data/routes';
-import { db, type BreadcrumbRecord } from '../../db/database';
+import {
+  db,
+  type BreadcrumbRecord,
+  type CommunityReportRecord,
+  type PendingReportRecord
+} from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { isNativeApp } from '../../services/nativeGps';
 import type { LiveGpsFix } from '../../types/gps';
@@ -28,6 +36,30 @@ import {
   type Language
 } from '../../utils/geo';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
+import { filterUnsyncedOrUnverifiedPending, isReportNearRoute } from '../../utils/reports';
+
+const CONFIRMED_REPORTS_KEY = 'alatoo_confirmed_reports_v1';
+
+function getConfirmedSet(): Set<string> {
+  try {
+    const raw = localStorage.getItem(CONFIRMED_REPORTS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function markConfirmedLocally(id: string): void {
+  const set = getConfirmedSet();
+  set.add(id);
+  try {
+    localStorage.setItem(CONFIRMED_REPORTS_KEY, JSON.stringify([...set]));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 interface MapViewProps {
   lang: Language;
@@ -43,6 +75,12 @@ interface MapViewProps {
   onToggleEcoMode: () => void;
   simFix: LiveGpsFix | null;
   onSetSimFix: (fix: LiveGpsFix | null) => void;
+  verifiedReports: CommunityReportRecord[];
+  pendingReports: PendingReportRecord[];
+  onCreateReport: (
+    draft: Omit<PendingReportRecord, 'id' | 'routeId' | 'createdAt' | 'syncedToCloud'>
+  ) => Promise<{ synced: boolean }>;
+  onConfirmReport: (id: string) => Promise<number | null>;
 }
 
 const LAYER_COLORS: Record<RescuePointType, string> = {
@@ -65,7 +103,11 @@ export function MapView({
   ecoMode,
   onToggleEcoMode,
   simFix,
-  onSetSimFix
+  onSetSimFix,
+  verifiedReports,
+  pendingReports,
+  onCreateReport,
+  onConfirmReport
 }: MapViewProps) {
   const route = useMemo(
     () => routes.find((r) => r.id === selectedRouteId) ?? routes[0],
@@ -83,6 +125,50 @@ export function MapView({
   });
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbRecord[]>([]);
   const [simOpen, setSimOpen] = useState(false);
+
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [pickMode, setPickMode] = useState(false);
+  const [draftCoords, setDraftCoords] = useState<{ lat: number; lon: number; elevationM: number }>(
+    () => ({
+      lat: route.trailhead.lat,
+      lon: route.trailhead.lon,
+      elevationM: route.minElevationM
+    })
+  );
+  const [modalDraft, setModalDraft] = useState<Partial<ReportDraftPayload> | undefined>(undefined);
+  const [reportToast, setReportToast] = useState<string | null>(null);
+
+  const pickModeRef = useRef(false);
+  const onConfirmRef = useRef(onConfirmReport);
+  const tRef = useRef(t);
+  const fallbackElevRef = useRef(route.minElevationM);
+
+  pickModeRef.current = pickMode;
+  onConfirmRef.current = onConfirmReport;
+  tRef.current = t;
+  fallbackElevRef.current =
+    gpsFix?.altitudeM !== null && gpsFix?.altitudeM !== undefined
+      ? Math.round(gpsFix.altitudeM)
+      : route.minElevationM;
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    map.getCanvas().style.cursor = pickMode ? 'crosshair' : '';
+  }, [pickMode, mapReady]);
+
+  const nearbyVerified = useMemo(
+    () => verifiedReports.filter((rep) => isReportNearRoute(rep, route)),
+    [verifiedReports, route]
+  );
+  const nearbyPending = useMemo(
+    () =>
+      filterUnsyncedOrUnverifiedPending(pendingReports, verifiedReports).filter((rep) =>
+        isReportNearRoute(rep, route)
+      ),
+    [pendingReports, verifiedReports, route]
+  );
+  const communityCount = nearbyVerified.length + nearbyPending.length;
 
   // Refresh breadcrumbs when tracking or route changes
   useEffect(() => {
@@ -214,7 +300,7 @@ export function MapView({
           'circle-radius': 8,
           'circle-color': ['get', 'color'],
           'circle-stroke-width': 2.5,
-          'circle-stroke-color': '#0B0F14'
+          'circle-stroke-color': ['coalesce', ['get', 'strokeColor'], '#0B0F14']
         }
       });
 
@@ -244,34 +330,121 @@ export function MapView({
         }
       });
 
+      map.on('click', (e) => {
+        if (!pickModeRef.current) return;
+        setDraftCoords({
+          lat: e.lngLat.lat,
+          lon: e.lngLat.lng,
+          elevationM: fallbackElevRef.current
+        });
+        setPickMode(false);
+        setReportModalOpen(true);
+      });
+
       map.on('click', 'rescue-points-circle', (e) => {
+        if (pickModeRef.current) return;
         const feature = e.features?.[0];
         if (!feature || feature.geometry.type !== 'Point') return;
         const coords = feature.geometry.coordinates as [number, number];
         const props = feature.properties as {
+          id?: string;
           title?: string;
           note?: string;
+          operatorInfo?: string;
+          authorName?: string;
           elevationM?: number;
+          sourceKind?: 'baseline' | 'verified' | 'pending';
+          confirmations?: number;
+          syncedToCloud?: boolean;
         };
 
+        const communityT = tRef.current.community;
         const container = document.createElement('div');
+        container.className = 'space-y-1.5 min-w-[180px] max-w-[240px]';
+
         const h = document.createElement('div');
         h.className = 'font-bold text-xs text-white';
-        h.textContent = `${props.title ?? ''} (${props.elevationM ?? ''} м)`;
-        const p = document.createElement('div');
-        p.className = 'text-[11px] text-slate-300 mt-1';
-        p.textContent = props.note ?? '';
+        h.textContent = `${props.title ?? ''} (${props.elevationM ?? 0} м)`;
         container.appendChild(h);
-        container.appendChild(p);
+
+        if (props.operatorInfo) {
+          const op = document.createElement('div');
+          op.className = 'text-[11px] font-semibold text-sky-300';
+          op.textContent = props.operatorInfo;
+          container.appendChild(op);
+        }
+
+        if (props.note) {
+          const p = document.createElement('div');
+          p.className = 'text-[11px] text-slate-300';
+          p.textContent = props.note;
+          container.appendChild(p);
+        }
+
+        if (props.authorName) {
+          const auth = document.createElement('div');
+          auth.className = 'text-[10px] text-slate-400';
+          auth.textContent = props.authorName;
+          container.appendChild(auth);
+        }
+
+        if (props.sourceKind === 'pending') {
+          const badge = document.createElement('div');
+          badge.className =
+            'inline-block rounded-md bg-amber-500/20 border border-amber-400/50 px-1.5 py-0.5 text-[10px] font-bold text-amber-200';
+          badge.textContent = props.syncedToCloud
+            ? communityT.pendingBadge
+            : communityT.offlinePendingBadge;
+          container.appendChild(badge);
+        } else if (props.sourceKind === 'verified' && props.id) {
+          const reportId = props.id;
+          let count = Number(props.confirmations ?? 1);
+          const footer = document.createElement('div');
+          footer.className = 'pt-1 flex items-center justify-between gap-2';
+
+          const badge = document.createElement('span');
+          badge.className = 'text-[10px] font-bold text-emerald-300';
+          badge.textContent = `${communityT.verifiedBadge} • 👍 ${count}`;
+          footer.appendChild(badge);
+
+          const alreadyConfirmed = getConfirmedSet().has(reportId);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = alreadyConfirmed;
+          btn.className = alreadyConfirmed
+            ? 'rounded-lg bg-slate-700 px-2 py-1 text-[10px] font-bold text-slate-300'
+            : 'rounded-lg bg-sky-600 hover:bg-sky-500 px-2 py-1 text-[10px] font-bold text-white cursor-pointer';
+          btn.textContent = alreadyConfirmed ? communityT.confirmedBtn : communityT.confirmBtn;
+          btn.onclick = () => {
+            if (getConfirmedSet().has(reportId)) return;
+            btn.disabled = true;
+            void onConfirmRef.current(reportId).then((nextCount) => {
+              if (nextCount !== null) {
+                markConfirmedLocally(reportId);
+                count = nextCount;
+                badge.textContent = `${communityT.verifiedBadge} • 👍 ${count}`;
+                btn.textContent = communityT.confirmedBtn;
+                btn.className =
+                  'rounded-lg bg-slate-700 px-2 py-1 text-[10px] font-bold text-slate-300';
+              } else {
+                btn.disabled = false;
+              }
+            });
+          };
+          footer.appendChild(btn);
+          container.appendChild(footer);
+        }
 
         new maplibregl.Popup({ offset: 12 }).setLngLat(coords).setDOMContent(container).addTo(map);
       });
 
       map.on('mouseenter', 'rescue-points-circle', () => {
-        map.getCanvas().style.cursor = 'pointer';
+        if (!pickModeRef.current) {
+          map.getCanvas().style.cursor = 'pointer';
+        }
       });
       map.on('mouseleave', 'rescue-points-circle', () => {
-        map.getCanvas().style.cursor = '';
+        map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
       });
 
       setMapReady(true);
@@ -334,32 +507,80 @@ export function MapView({
     );
   }, [route, mapReady]);
 
-  // Update rescue points layer
+  // Update rescue points layer (baseline + verified community + local pending)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
     const src = map.getSource('rescue-points-source') as maplibregl.GeoJSONSource | undefined;
+    const baselineFeatures = route.rescuePoints
+      .filter((p) => visibleLayers[p.type])
+      .map((p) => ({
+        type: 'Feature' as const,
+        properties: {
+          id: p.id,
+          title: p.name[lang],
+          note: p.note[lang],
+          elevationM: p.elevationM,
+          color: LAYER_COLORS[p.type],
+          strokeColor: '#0B0F14',
+          sourceKind: 'baseline'
+        },
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [p.lon, p.lat]
+        }
+      }));
+
+    const verifiedFeatures = nearbyVerified
+      .filter((p) => visibleLayers[p.type])
+      .map((p) => ({
+        type: 'Feature' as const,
+        properties: {
+          id: p.id,
+          title: p.title,
+          note: p.note,
+          operatorInfo: p.operatorInfo,
+          authorName: p.authorName,
+          elevationM: p.elevationM,
+          color: LAYER_COLORS[p.type],
+          strokeColor: '#FFFFFF',
+          sourceKind: 'verified',
+          confirmations: p.confirmations
+        },
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [p.lon, p.lat]
+        }
+      }));
+
+    const pendingFeatures = nearbyPending
+      .filter((p) => visibleLayers[p.type])
+      .map((p) => ({
+        type: 'Feature' as const,
+        properties: {
+          id: p.id,
+          title: p.title,
+          note: p.note,
+          operatorInfo: p.operatorInfo,
+          authorName: p.authorName,
+          elevationM: p.elevationM,
+          color: LAYER_COLORS[p.type],
+          strokeColor: '#F59E0B',
+          sourceKind: 'pending',
+          syncedToCloud: p.syncedToCloud
+        },
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [p.lon, p.lat]
+        }
+      }));
+
     src?.setData({
       type: 'FeatureCollection',
-      features: route.rescuePoints
-        .filter((p) => visibleLayers[p.type])
-        .map((p) => ({
-          type: 'Feature',
-          properties: {
-            id: p.id,
-            title: p.name[lang],
-            note: p.note[lang],
-            elevationM: p.elevationM,
-            color: LAYER_COLORS[p.type]
-          },
-          geometry: {
-            type: 'Point',
-            coordinates: [p.lon, p.lat]
-          }
-        }))
+      features: [...baselineFeatures, ...verifiedFeatures, ...pendingFeatures]
     });
-  }, [route, visibleLayers, lang, mapReady]);
+  }, [route, nearbyVerified, nearbyPending, visibleLayers, lang, mapReady]);
 
   // Update breadcrumbs layer
   useEffect(() => {
@@ -501,15 +722,71 @@ export function MapView({
     }
   };
 
+  const openReportModal = () => {
+    const initial = gpsFix
+      ? {
+          lat: gpsFix.lat,
+          lon: gpsFix.lon,
+          elevationM: gpsFix.altitudeM !== null ? Math.round(gpsFix.altitudeM) : route.minElevationM
+        }
+      : {
+          lat: route.trailhead.lat,
+          lon: route.trailhead.lon,
+          elevationM: route.minElevationM
+        };
+    setDraftCoords(initial);
+    setModalDraft(undefined);
+    setPickMode(false);
+    setReportModalOpen(true);
+  };
+
+  const handleModalSubmit = async (draft: ReportDraftPayload) => {
+    const res = await onCreateReport(draft);
+    setReportModalOpen(false);
+    setModalDraft(undefined);
+    setReportToast(
+      res.synced ? t.community.toastSentModeration : t.community.toastQueuedOffline
+    );
+    window.setTimeout(() => setReportToast(null), 6000);
+  };
+
   return (
     <div className="space-y-3 pb-6">
-      {/* Route selector + GPS simulation notice */}
+      {reportModalOpen && (
+        <ReportPointModal
+          t={t}
+          initialCoords={draftCoords}
+          initialDraft={modalDraft}
+          onRequestPickOnMap={(currentDraft) => {
+            setModalDraft(currentDraft);
+            setReportModalOpen(false);
+            setPickMode(true);
+          }}
+          onUseGps={
+            gpsFix
+              ? () => ({
+                  lat: gpsFix.lat,
+                  lon: gpsFix.lon,
+                  elevationM:
+                    gpsFix.altitudeM !== null ? Math.round(gpsFix.altitudeM) : route.minElevationM
+                })
+              : null
+          }
+          onSubmit={handleModalSubmit}
+          onClose={() => {
+            setReportModalOpen(false);
+            setModalDraft(undefined);
+          }}
+        />
+      )}
+
+      {/* Route selector + action buttons */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <select
           value={route.id}
           onChange={(e) => onSelectRoute(e.target.value)}
           aria-label={t.selectRoute}
-          className="flex-1 min-w-[200px] min-h-11 rounded-xl bg-[#131A22] border border-slate-700 px-3 text-sm font-semibold text-white focus:outline-none focus:border-sky-500"
+          className="flex-1 min-w-[180px] min-h-11 rounded-xl bg-[#131A22] border border-slate-700 px-3 text-sm font-semibold text-white focus:outline-none focus:border-sky-500"
         >
           {routes.map((r) => (
             <option key={r.id} value={r.id}>
@@ -518,15 +795,44 @@ export function MapView({
           ))}
         </select>
 
-        <button
-          type="button"
-          onClick={centerOnUser}
-          className="min-h-11 rounded-xl bg-[#131A22] border border-slate-700 px-3 text-xs font-bold text-slate-200 flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer"
-        >
-          <Crosshair className="w-4 h-4 text-sky-400" />
-          {t.centerOnMe}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={openReportModal}
+            className="min-h-11 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 px-3 text-xs font-bold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+          >
+            <MapPinPlus className="w-4 h-4 text-sky-400" />
+            <span>{t.community.addPointBtn}</span>
+            {communityCount > 0 && (
+              <span className="rounded-full bg-sky-500/30 px-1.5 py-0.5 text-[10px] font-black text-white">
+                {communityCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={centerOnUser}
+            className="min-h-11 rounded-xl bg-[#131A22] border border-slate-700 px-3 text-xs font-bold text-slate-200 flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer"
+          >
+            <Crosshair className="w-4 h-4 text-sky-400" />
+            {t.centerOnMe}
+          </button>
+        </div>
       </div>
+
+      {reportToast && (
+        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs font-bold text-emerald-200 flex items-center justify-between gap-2">
+          <span>{reportToast}</span>
+          <button
+            type="button"
+            onClick={() => setReportToast(null)}
+            className="text-emerald-300 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {simFix && (
         <div className="rounded-xl bg-amber-500/20 border border-amber-500/50 px-3 py-2 text-xs font-bold text-amber-200 flex items-center justify-between">
@@ -598,6 +904,22 @@ export function MapView({
             );
           })}
         </div>
+
+        {pickMode && (
+          <div className="absolute bottom-3 inset-x-3 rounded-xl bg-sky-950/95 border border-sky-400 px-3 py-2.5 flex items-center justify-between gap-2 shadow-xl">
+            <span className="text-xs font-bold text-sky-100">{t.community.pickingBanner}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setPickMode(false);
+                setReportModalOpen(true);
+              }}
+              className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+            >
+              {t.community.cancelPick}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* GPS & Backtrack Controls */}

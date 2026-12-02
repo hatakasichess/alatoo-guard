@@ -49,3 +49,23 @@ CREATE TABLE IF NOT EXISTS rescue_alerts (
   status TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS community_reports (
+  id TEXT PRIMARY KEY,
+  route_id TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('signal', 'shelter', 'water', 'hazard')),
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  elevation_m INTEGER NOT NULL DEFAULT 0,
+  title TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  operator_info TEXT NOT NULL DEFAULT '',
+  author_name TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('pending', 'verified', 'rejected')) DEFAULT 'pending',
+  confirmations INTEGER NOT NULL DEFAULT 1,
+  expires_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_reports_status
+  ON community_reports (status, route_id);

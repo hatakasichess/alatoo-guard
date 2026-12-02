@@ -16,6 +16,13 @@ const ROUTE_NAMES = {
   'jalalabad-arslanbob': 'Арсланбоб — Водопады и ореховый лес'
 };
 
+const TYPE_LABELS_RU = {
+  signal: '📶 Точка связи',
+  shelter: '🏠 Укрытие / Хижина',
+  water: '💧 Источник воды',
+  hazard: '⚠️ Опасность на тропе'
+};
+
 function getAllowedOrigin(origin) {
   if (!origin) return 'https://alatoo-guard.pages.dev';
   if (
@@ -88,17 +95,60 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;');
 }
 
-async function sendTelegramMessage(botToken, chatId, htmlText) {
+async function sendTelegramMessage(botToken, chatId, htmlText, replyMarkup = undefined) {
   if (!botToken || !chatId) return false;
   try {
+    const payload = {
+      chat_id: chatId,
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: false
+    };
+    if (replyMarkup) {
+      payload.reply_markup = replyMarkup;
+    }
     const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function answerTelegramCallback(botToken, callbackQueryId, text) {
+  if (!botToken || !callbackQueryId) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/answerCallbackQuery`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        callback_query_id: callbackQueryId,
+        text,
+        show_alert: false
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function editTelegramMessageText(botToken, chatId, messageId, htmlText) {
+  if (!botToken || !chatId || !messageId) return false;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${botToken}/editMessageText`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: chatId,
+        message_id: messageId,
         text: htmlText,
         parse_mode: 'HTML',
-        disable_web_page_preview: false
+        disable_web_page_preview: false,
+        reply_markup: { inline_keyboard: [] }
       })
     });
     return res.ok;
@@ -381,7 +431,7 @@ async function handleRegisterTelegramWebhook(request, env) {
     body: JSON.stringify({
       url: webhookUrl,
       secret_token: secretToken,
-      allowed_updates: ['message']
+      allowed_updates: ['message', 'callback_query']
     })
   });
   const setJson = await setRes.json();
@@ -393,6 +443,161 @@ async function handleRegisterTelegramWebhook(request, env) {
     webhookSet: Boolean(setJson.ok),
     webhookUrl
   });
+}
+
+async function handleGetReports(request, env, url) {
+  const now = Date.now();
+  const routeId = String(url.searchParams.get('routeId') ?? '').trim();
+
+  const stmt = routeId
+    ? env.DB.prepare(
+        `SELECT id, route_id, type, lat, lon, elevation_m, title, note, operator_info,
+                author_name, confirmations, expires_at, created_at
+         FROM community_reports
+         WHERE status = 'verified' AND (expires_at IS NULL OR expires_at > ?) AND route_id = ?
+         ORDER BY created_at DESC
+         LIMIT 200`
+      ).bind(now, routeId)
+    : env.DB.prepare(
+        `SELECT id, route_id, type, lat, lon, elevation_m, title, note, operator_info,
+                author_name, confirmations, expires_at, created_at
+         FROM community_reports
+         WHERE status = 'verified' AND (expires_at IS NULL OR expires_at > ?)
+         ORDER BY created_at DESC
+         LIMIT 200`
+      ).bind(now);
+
+  const { results } = await stmt.all();
+  const reports = (results || []).map((row) => ({
+    id: row.id,
+    routeId: row.route_id,
+    type: row.type,
+    lat: row.lat,
+    lon: row.lon,
+    elevationM: row.elevation_m,
+    title: row.title,
+    note: row.note,
+    operatorInfo: row.operator_info,
+    authorName: row.author_name,
+    confirmations: row.confirmations,
+    expiresAt: row.expires_at,
+    createdAt: row.created_at
+  }));
+
+  return jsonResponse(request, { ok: true, reports });
+}
+
+async function handleCreateReport(request, env, ctx) {
+  const body = await request.json();
+  const rawId = String(body.id ?? '').trim();
+  const id = /^[a-zA-Z0-9_-]{8,64}$/.test(rawId) ? rawId : crypto.randomUUID();
+  const routeId = String(body.routeId ?? '').trim().slice(0, 80);
+  const type = String(body.type ?? '').trim();
+  const lat = Number(body.lat);
+  const lon = Number(body.lon);
+  const elevationM = Number.isFinite(Number(body.elevationM))
+    ? Math.max(0, Math.min(7500, Math.round(Number(body.elevationM))))
+    : 0;
+  const title = String(body.title ?? '').trim().slice(0, 100);
+  const note = String(body.note ?? '').trim().slice(0, 400);
+  const operatorInfo = String(body.operatorInfo ?? '').trim().slice(0, 80);
+  const authorName = String(body.authorName ?? '').trim().slice(0, 80);
+
+  if (!routeId || !['signal', 'shelter', 'water', 'hazard'].includes(type) || title.length < 2) {
+    return jsonResponse(request, { ok: false, error: 'Missing or invalid report fields' }, 400);
+  }
+
+  if (!Number.isFinite(lat) || lat < 39.0 || lat > 44.0 || !Number.isFinite(lon) || lon < 69.0 || lon > 81.0) {
+    return jsonResponse(request, { ok: false, error: 'Coordinates outside Kyrgyzstan bounds' }, 400);
+  }
+
+  const now = Date.now();
+  const expiresAt = type === 'hazard' ? now + 45 * 24 * 3600 * 1000 : null;
+
+  const insertRes = await env.DB.prepare(
+    `INSERT OR IGNORE INTO community_reports (
+      id, route_id, type, lat, lon, elevation_m, title, note, operator_info,
+      author_name, status, confirmations, expires_at, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1, ?, ?)`
+  )
+    .bind(
+      id,
+      routeId,
+      type,
+      lat,
+      lon,
+      elevationM,
+      title,
+      note,
+      operatorInfo,
+      authorName,
+      expiresAt,
+      now
+    )
+    .run();
+
+  if (insertRes.meta?.changes > 0 && env.TELEGRAM_BOT_TOKEN && env.ADMIN_CHAT_ID) {
+    const routeLabel = ROUTE_NAMES[routeId] ?? routeId;
+    const typeLabel = TYPE_LABELS_RU[type] ?? type;
+    const lines = [
+      `📍 <b>НОВАЯ ТОЧКА НА МОДЕРАЦИЮ</b>`,
+      `${typeLabel}`,
+      `🏔 <b>Маршрут:</b> ${escapeHtml(routeLabel)}`,
+      `🏷 <b>Название:</b> ${escapeHtml(title)}`
+    ];
+    if (operatorInfo) {
+      lines.push(`📡 <b>Связь / сеть:</b> ${escapeHtml(operatorInfo)}`);
+    }
+    if (note) {
+      lines.push(`📝 <b>Детали:</b> ${escapeHtml(note)}`);
+    }
+    lines.push(
+      `👤 <b>Автор:</b> ${escapeHtml(authorName || 'Аноним')}`,
+      `🧭 <b>GPS:</b> <code>${lat.toFixed(5)}, ${lon.toFixed(5)}</code> • ${elevationM} м`,
+      `🗺 <a href="https://maps.google.com/?q=${lat},${lon}">Проверить на Google Maps</a>`
+    );
+
+    const replyMarkup = {
+      inline_keyboard: [
+        [
+          { text: '✅ Опубликовать на карте', callback_data: `mod_approve:${id}` },
+          { text: '❌ Отклонить', callback_data: `mod_reject:${id}` }
+        ]
+      ]
+    };
+
+    ctx.waitUntil(
+      sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, env.ADMIN_CHAT_ID, lines.join('\n'), replyMarkup)
+    );
+  }
+
+  return jsonResponse(request, { ok: true, id, status: 'pending' });
+}
+
+async function handleConfirmReport(request, env, reportId) {
+  const now = Date.now();
+  const hazardExpiry = now + 45 * 24 * 3600 * 1000;
+
+  await env.DB.prepare(
+    `UPDATE community_reports
+     SET confirmations = confirmations + 1,
+         expires_at = CASE WHEN type = 'hazard' THEN ? ELSE expires_at END
+     WHERE id = ? AND status = 'verified'`
+  )
+    .bind(hazardExpiry, reportId)
+    .run();
+
+  const row = await env.DB.prepare(
+    `SELECT confirmations FROM community_reports WHERE id = ? AND status = 'verified'`
+  )
+    .bind(reportId)
+    .first();
+
+  if (!row) {
+    return jsonResponse(request, { ok: false, error: 'Report not found' }, 404);
+  }
+
+  return jsonResponse(request, { ok: true, confirmations: row.confirmations });
 }
 
 async function handleTelegramWebhook(request, env, ctx) {
@@ -410,6 +615,93 @@ async function handleTelegramWebhook(request, env, ctx) {
   }
 
   const update = await request.json();
+
+  if (update?.callback_query) {
+    const cb = update.callback_query;
+    const isAdmin =
+      Boolean(env.ADMIN_CHAT_ID) &&
+      (await timingSafeEqualStr(String(cb.from?.id ?? ''), String(env.ADMIN_CHAT_ID)));
+
+    if (!isAdmin) {
+      ctx.waitUntil(
+        answerTelegramCallback(
+          env.TELEGRAM_BOT_TOKEN,
+          cb.id,
+          'Только администратор может модерировать точки'
+        )
+      );
+      return jsonResponse(request, { ok: true });
+    }
+
+    const dataStr = String(cb.data ?? '');
+    const sepIdx = dataStr.indexOf(':');
+    const action = sepIdx > 0 ? dataStr.slice(0, sepIdx) : '';
+    const reportId = sepIdx > 0 ? dataStr.slice(sepIdx + 1) : '';
+
+    if ((action !== 'mod_approve' && action !== 'mod_reject') || !reportId) {
+      ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, 'Неизвестное действие'));
+      return jsonResponse(request, { ok: true });
+    }
+
+    const report = await env.DB.prepare('SELECT * FROM community_reports WHERE id = ?')
+      .bind(reportId)
+      .first();
+
+    if (!report) {
+      ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, 'Заявка не найдена'));
+      return jsonResponse(request, { ok: true });
+    }
+
+    const nextStatus = action === 'mod_approve' ? 'verified' : 'rejected';
+    await env.DB.prepare('UPDATE community_reports SET status = ? WHERE id = ?')
+      .bind(nextStatus, reportId)
+      .run();
+
+    const statusHeader =
+      nextStatus === 'verified'
+        ? '✅ <b>ОПУБЛИКОВАНО НА КАРТЕ</b>'
+        : '❌ <b>ОТКЛОНЕНО</b>';
+    const routeLabel = ROUTE_NAMES[report.route_id] ?? report.route_id;
+    const typeLabel = TYPE_LABELS_RU[report.type] ?? report.type;
+
+    const updatedLines = [
+      statusHeader,
+      `${typeLabel}`,
+      `🏔 <b>Маршрут:</b> ${escapeHtml(routeLabel)}`,
+      `🏷 <b>Название:</b> ${escapeHtml(report.title)}`
+    ];
+    if (report.operator_info) {
+      updatedLines.push(`📡 <b>Связь / сеть:</b> ${escapeHtml(report.operator_info)}`);
+    }
+    if (report.note) {
+      updatedLines.push(`📝 <b>Детали:</b> ${escapeHtml(report.note)}`);
+    }
+    updatedLines.push(
+      `👤 <b>Автор:</b> ${escapeHtml(report.author_name || 'Аноним')}`,
+      `🧭 <b>GPS:</b> <code>${Number(report.lat).toFixed(5)}, ${Number(report.lon).toFixed(5)}</code> • ${report.elevation_m} м`
+    );
+
+    const tasks = [
+      answerTelegramCallback(
+        env.TELEGRAM_BOT_TOKEN,
+        cb.id,
+        nextStatus === 'verified' ? 'Точка опубликована!' : 'Заявка отклонена'
+      )
+    ];
+    if (cb.message?.chat?.id && cb.message?.message_id) {
+      tasks.push(
+        editTelegramMessageText(
+          env.TELEGRAM_BOT_TOKEN,
+          String(cb.message.chat.id),
+          cb.message.message_id,
+          updatedLines.join('\n')
+        )
+      );
+    }
+    ctx.waitUntil(Promise.all(tasks));
+    return jsonResponse(request, { ok: true });
+  }
+
   const msg = update?.message;
   if (!msg || !msg.chat?.id) {
     return jsonResponse(request, { ok: true });
@@ -485,6 +777,11 @@ async function handleTelegramWebhook(request, env, ctx) {
 async function runOverdueCheck(env) {
   const now = Date.now();
   await env.DB.prepare('DELETE FROM safety_sessions WHERE expires_at < ?').bind(now).run();
+  await env.DB.prepare(
+    "DELETE FROM community_reports WHERE (status = 'rejected' AND created_at < ?) OR (expires_at IS NOT NULL AND expires_at < ?)"
+  )
+    .bind(now - 7 * 24 * 3600 * 1000, now)
+    .run();
 
   const { results } = await env.DB.prepare(
     `SELECT * FROM safety_sessions WHERE status = 'active' AND deadline_at <= ? LIMIT 25`
@@ -564,6 +861,19 @@ export default {
       if (request.method === 'GET' && path.startsWith('/api/rescue/')) {
         const token = decodeURIComponent(path.slice('/api/rescue/'.length));
         return await handleGetRescue(request, env, token);
+      }
+
+      if (request.method === 'GET' && path === '/api/reports') {
+        return await handleGetReports(request, env, url);
+      }
+
+      if (request.method === 'POST' && path === '/api/reports') {
+        return await handleCreateReport(request, env, ctx);
+      }
+
+      const confirmMatch = path.match(/^\/api\/reports\/([^/]+)\/confirm$/);
+      if (request.method === 'POST' && confirmMatch) {
+        return await handleConfirmReport(request, env, decodeURIComponent(confirmMatch[1]));
       }
 
       if ((request.method === 'GET' || request.method === 'POST') && path === '/api/telegram/register-webhook') {
