@@ -1,0 +1,76 @@
+import Dexie, { type Table } from 'dexie';
+
+export interface BreadcrumbRecord {
+  id?: number;
+  sessionId: string;
+  timestamp: number;
+  lat: number;
+  lon: number;
+  alt: number | null;
+  accuracy: number | null;
+}
+
+export type SafetyTimerStatus = 'active' | 'checked_in' | 'overdue' | 'cancelled';
+
+export interface SafetyTimerRecord {
+  id: string;
+  token: string;
+  routeId: string;
+  hikerName: string;
+  contactName: string;
+  contactPhoneOrTg: string;
+  clothingDesc: string;
+  photoDataUrl?: string;
+  status: SafetyTimerStatus;
+  deadlineAt: number;
+  createdAt: number;
+  lastLat?: number;
+  lastLon?: number;
+  lastAlt?: number | null;
+  lastUpdatedAt?: number;
+  syncedToCloud?: boolean;
+}
+
+export interface OfflinePackRecord {
+  routeId: string;
+  tileCount: number;
+  downloadedAt: number;
+  zoomLevels: number[];
+}
+
+export interface MountainWeatherData {
+  elevationM: number;
+  currentTempC: number;
+  windSpeedKmh: number;
+  weatherCode: number;
+  minTempTonightC: number;
+  maxTempTodayC: number;
+  precipitationProbMax: number;
+  sunriseIso: string;
+  sunsetIso: string;
+}
+
+export interface WeatherCacheRecord {
+  routeId: string;
+  fetchedAt: number;
+  data: MountainWeatherData;
+}
+
+class AlaTooGuardDB extends Dexie {
+  breadcrumbs!: Table<BreadcrumbRecord, number>;
+  safetyTimers!: Table<SafetyTimerRecord, string>;
+  offlinePacks!: Table<OfflinePackRecord, string>;
+  weatherCache!: Table<WeatherCacheRecord, string>;
+
+  constructor() {
+    super('alatoo-guard-db');
+    this.version(1).stores({
+      breadcrumbs: '++id, sessionId, timestamp, lat, lon, alt, accuracy',
+      safetyTimers: 'id, routeId, status, deadlineAt, createdAt',
+      offlinePacks: 'routeId, tileCount, downloadedAt',
+      weatherCache: 'routeId, fetchedAt'
+    });
+  }
+}
+
+export const db = new AlaTooGuardDB();

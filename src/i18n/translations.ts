@@ -1,0 +1,715 @@
+import type { Language } from '../utils/geo';
+
+export interface TranslationDict {
+  appName: string;
+  appSubtitle: string;
+  online: string;
+  offline: string;
+  tabs: {
+    routes: string;
+    map: string;
+    timer: string;
+    guides: string;
+  };
+  sosHoldLabel: string;
+  sosHolding: string;
+  disclaimer: {
+    title: string;
+    body1: string;
+    body2: string;
+    body3: string;
+    accept: string;
+  };
+  routes: {
+    title: string;
+    subtitle: string;
+    difficulty: Record<'easy' | 'moderate' | 'hard', string>;
+    elevation: string;
+    distance: string;
+    duration: string;
+    offlineReady: string;
+    downloadOffline: string;
+    downloading: string;
+    redownload: string;
+    openMap: string;
+    startTimer: string;
+    weatherTitle: string;
+    weatherSummit: string;
+    weatherNight: string;
+    weatherWind: string;
+    weatherSunset: string;
+    turnBackBy: string;
+    turnBackLate: string;
+    weatherCached: string;
+    weatherUnavailable: string;
+    baselineNotice: string;
+    borderPermit: string;
+  };
+  map: {
+    title: string;
+    selectRoute: string;
+    startTracking: string;
+    stopTracking: string;
+    clearTrack: string;
+    ecoMode: string;
+    ecoDesc: string;
+    layers: {
+      signal: string;
+      shelter: string;
+      water: string;
+      hazard: string;
+    };
+    offTrailAlert: string;
+    backToTrail: string;
+    gpsWaiting: string;
+    gpsError: string;
+    simulatedBadge: string;
+    simTitle: string;
+    simEnable: string;
+    simTrailhead: string;
+    simOffTrail: string;
+    simSummit: string;
+    pointsRecorded: string;
+    centerOnMe: string;
+  };
+  timer: {
+    title: string;
+    subtitle: string;
+    routeLabel: string;
+    hikerName: string;
+    hikerPlaceholder: string;
+    deadlineLabel: string;
+    contactName: string;
+    contactPlaceholder: string;
+    contactChannel: string;
+    contactChannelPlaceholder: string;
+    clothingLabel: string;
+    clothingPlaceholder: string;
+    photoLabel: string;
+    photoHint: string;
+    activateBtn: string;
+    activeTitle: string;
+    remaining: string;
+    overdueLabel: string;
+    imSafeBtn: string;
+    extendBtn: string;
+    cancelBtn: string;
+    shareCardTitle: string;
+    copyCardBtn: string;
+    copied: string;
+    sendTelegramBtn: string;
+    previewRescueBtn: string;
+    cloudSynced: string;
+    localOnlyNotice: string;
+    historyTitle: string;
+    statusLabels: {
+      active: string;
+      checked_in: string;
+      overdue: string;
+      cancelled: string;
+    };
+  };
+  rescue: {
+    title: string;
+    backToApp: string;
+    statusOverdue: string;
+    statusActive: string;
+    statusSafe: string;
+    hiker: string;
+    route: string;
+    deadline: string;
+    lastKnown: string;
+    clothing: string;
+    emercomTitle: string;
+    emercomSteps: string[];
+    call112: string;
+    openGoogleMaps: string;
+    notFound: string;
+    ttlNotice: string;
+  };
+  guides: {
+    title: string;
+    subtitle: string;
+    offlineBadge: string;
+  };
+  sos: {
+    exitSos: string;
+    emergencyTitle: string;
+    call112: string;
+    sendSms: string;
+    copyCoords: string;
+    copied: string;
+    coordsLabel: string;
+    altitudeLabel: string;
+    accuracyLabel: string;
+    batteryLabel: string;
+    updatedLabel: string;
+    justNow: string;
+    minAgo: string;
+    noGpsYet: string;
+    nearestLandmark: string;
+    nearestSignal: string;
+    nearestShelter: string;
+    compassTitle: string;
+    enableCompass: string;
+    compassHeading: string;
+    whistleStart: string;
+    whistleStop: string;
+    strobeStart: string;
+    strobeStop: string;
+    issueTypeLabel: string;
+    issues: {
+      LOST: string;
+      INJURY: string;
+      ALTITUDE: string;
+      COLD: string;
+    };
+    smsPreview: string;
+  };
+}
+
+export const TRANSLATIONS: Record<Language, TranslationDict> = {
+  ky: {
+    appName: 'AlaToo Guard',
+    appSubtitle: 'Тоо коопсуздугу • Оффлайн',
+    online: 'Онлайн',
+    offline: 'Оффлайн режим',
+    tabs: {
+      routes: 'Маршруттар',
+      map: 'Карта',
+      timer: 'Таймер',
+      guides: 'Эскертме'
+    },
+    sosHoldLabel: 'SOS (2 сек карма)',
+    sosHolding: 'Коё бербе...',
+    disclaimer: {
+      title: 'Коопсуздук боюнча маанилүү эскертүү',
+      body1:
+        'AlaToo Guard — тоодогу коопсуздукка көмөкчү курал. Ал сергек ой жүгүртүүнү, керектүү жабдууларды, куткаруучуларга катталууну жана 112ге чалууну алмаштырбайт.',
+      body2:
+        'Координаттар жана байланыш чекиттери коомчулук тарабынан чогултулган. Аба ырайын текшерип, маршрутка жалгыз чыкпоого аракет кылыңыз.',
+      body3:
+        'Шарттар начарласа же караңгы кире баштаса, кеч боло электе артка кайтыңыз.',
+      accept: 'Түшүндүм, улантуу'
+    },
+    routes: {
+      title: 'Тоо маршруттары',
+      subtitle: 'Чыгар алдында аба ырайын текшерип, оффлайн картаны жүктөп алыңыз.',
+      difficulty: {
+        easy: 'Жеңил',
+        moderate: 'Орточо',
+        hard: 'Татаал'
+      },
+      elevation: 'Бийиктик',
+      distance: 'Аралык',
+      duration: 'Узактыгы',
+      offlineReady: 'Оффлайн даяр',
+      downloadOffline: 'Оффлайн жүктөө',
+      downloading: 'Жүктөлүүдө',
+      redownload: 'Жаңылоо',
+      openMap: 'Картада ачуу',
+      startTimer: 'Таймер коюу',
+      weatherTitle: 'Ашуудагы аба ырайы (бийиктик эске алынган)',
+      weatherSummit: 'Чоку/ашууда',
+      weatherNight: 'Түнкү мин.',
+      weatherWind: 'Шамал',
+      weatherSunset: 'Күн батышы',
+      turnBackBy: 'Артка кайтуу убактысы',
+      turnBackLate: 'Кеч болуп калды — караңгыга каласыз!',
+      weatherCached: 'Кэштелген маалымат',
+      weatherUnavailable: 'Аба ырайы оффлайнда жеткиликсиз',
+      baselineNotice:
+        'Базалык чекиттер коомчулук маалыматына негизделген. Чыгарда ашуунун абалын тактаңыз.',
+      borderPermit: 'Чек ара уруксаты талап кылынат'
+    },
+    map: {
+      title: 'Оффлайн карта & Из',
+      selectRoute: 'Маршрут',
+      startTracking: 'Изди жазуу',
+      stopTracking: 'Токтотуу',
+      clearTrack: 'Тазалоо',
+      ecoMode: 'Эко батарея (30 сек)',
+      ecoDesc: 'Суукта батареяны үнөмдөйт',
+      layers: {
+        signal: 'Байланыш',
+        shelter: 'Баш калка',
+        water: 'Суу',
+        hazard: 'Коркунуч'
+      },
+      offTrailAlert: 'Чыйырдан чыгып кеттиңиз!',
+      backToTrail: 'Чыйырга кайтуу багыты',
+      gpsWaiting: 'GPS спутниктерин издөөдө...',
+      gpsError: 'GPS жеткиликсиз. Телефондун геолокациясын күйгүзүңүз.',
+      simulatedBadge: 'СИМУЛЯЦИЯ GPS (ТЕСТ)',
+      simTitle: 'GPS Симулятор (Бөлмөдө текшерүү үчүн)',
+      simEnable: 'Симуляцияны күйгүзүү',
+      simTrailhead: 'Маршрут башы',
+      simOffTrail: 'Чыйырдан сырт (+220м)',
+      simSummit: 'Чоку / Ашуу',
+      pointsRecorded: 'Жазылган чекиттер',
+      centerOnMe: 'Менин ордум'
+    },
+    timer: {
+      title: '«Мен кайттым» таймери',
+      subtitle:
+        'Белгиленген убакта белги бербесеңиз, жакындарыңыз маршрутуңузду жана сүрөтүңүздү дароо алат.',
+      routeLabel: 'Маршрут',
+      hikerName: 'Аты-жөнүңүз',
+      hikerPlaceholder: 'Мисалы: Айбек Токтосунов',
+      deadlineLabel: 'Кайтуу мөөнөтү',
+      contactName: 'Жакын адамдын аты',
+      contactPlaceholder: 'Мисалы: Апам / Досум Азамат',
+      contactChannel: 'Байланыш (Телефон же @Telegram)',
+      contactChannelPlaceholder: '+996 555 123 456 же @username',
+      clothingLabel: 'Кийимиңиздин өңү жана белгилери (издөө үчүн маанилүү!)',
+      clothingPlaceholder: 'Сары куртка, кара рюкзак, көк шым, 2 киши',
+      photoLabel: 'Кийимиңиздин сүрөтү (милдеттүү эмес)',
+      photoHint: 'Дрон же куткаруучулар үчүн өтө пайдалуу',
+      activateBtn: 'Тоого чыктым — Таймерди күйгүзүү',
+      activeTitle: 'Таймер иштеп жатат',
+      remaining: 'Калган убакыт',
+      overdueLabel: 'МӨӨНӨТ ӨТҮП КЕТТИ!',
+      imSafeBtn: 'МЕН ТҮШТҮМ — БААРЫ ЖАКШЫ',
+      extendBtn: '+1 саат узартуу',
+      cancelBtn: 'Жокко чыгаруу',
+      shareCardTitle: 'Чыгар алдында жакындарыңызга жөнөтүңүз',
+      copyCardBtn: 'Маалыматты көчүрүү',
+      copied: 'Көчүрүлдү!',
+      sendTelegramBtn: 'Telegram аркылуу жөнөтүү',
+      previewRescueBtn: 'Куткаруу барагын көрүү',
+      cloudSynced: 'Серверге сакталды (авто-билдирүү даяр)',
+      localOnlyNotice:
+        'Азыр локалдык режимде: интернет жок кезде да иштейт. Жакындарыңызга төмөнкү маалыматты жөнөтүп коюңуз.',
+      historyTitle: 'Акыркы чыгуулар',
+      statusLabels: {
+        active: 'Активдүү',
+        checked_in: 'Кайтты',
+        overdue: 'Мөөнөт өттү',
+        cancelled: 'Токтотулду'
+      }
+    },
+    rescue: {
+      title: 'КУТКАРУУ МААЛЫМАТЫ (DEAD MAN’S SWITCH)',
+      backToApp: 'Колдонмого кайтуу',
+      statusOverdue: 'ШАШЫЛЫШ: ЖҮРГҮНЧҮ БЕЛГИЛЕНГЕН УБАКЫТТА КАЙТКАН ЖОК!',
+      statusActive: 'АКТИВДҮҮ МАРШРУТ: УБАКЫТ КҮТҮЛҮҮДӨ',
+      statusSafe: 'КООПСУЗ: ЖҮРГҮНЧҮ ТҮШКӨНҮН ТАСТЫКТАДЫ',
+      hiker: 'Жүргүнчү',
+      route: 'Маршрут',
+      deadline: 'Кайтуу мөөнөтү',
+      lastKnown: 'Акыркы белгилүү координаттар',
+      clothing: 'Кийим жана жабдуу',
+      emercomTitle: 'Эмне кылуу керек (ӨКМ КР / МЧС)',
+      emercomSteps: [
+        'Оболу жүргүнчүгө чалып жана SMS жазып көрүңүз (байланыш кечигип жетиши мүмкүн).',
+        '112 номерине чалып, төмөндөгү маршрутту, координаттарды жана кийиминин өңүн так айтыңыз.',
+        'ӨКМ операторуна акыркы координаттарды WhatsApp/Telegram аркылуу жөнөтүп коюңуз.'
+      ],
+      call112: '112ге чалуу',
+      openGoogleMaps: 'Картада ачуу',
+      notFound: 'Бул куткаруу токени табылган жок же мөөнөтү бүткөн.',
+      ttlNotice: 'Купуялуулук үчүн бул барак 7 күндөн кийин автоматтык түрдө өчүрүлөт.'
+    },
+    guides: {
+      title: 'Оффлайн аман калуу эскертмеси',
+      subtitle: 'Интернетсиз иштейт. Чоң арип, так кадамдар.',
+      offlineBadge: 'Оффлайн жеткиликтүү'
+    },
+    sos: {
+      exitSos: 'SOS режиминен чыгуу',
+      emergencyTitle: 'ӨЗГӨЧӨ КЫРДААЛ • SOS',
+      call112: '112 (ӨКМ) ЧАЛУУ',
+      sendSms: 'SOS SMS ЖӨНӨТҮҮ',
+      copyCoords: 'Координатты көчүрүү',
+      copied: 'Көчүрүлдү',
+      coordsLabel: 'Координаттар',
+      altitudeLabel: 'Бийиктик',
+      accuracyLabel: 'Тактык',
+      batteryLabel: 'Батарея',
+      updatedLabel: 'Жаңыланды',
+      justNow: 'азыр эле',
+      minAgo: 'мүн мурун',
+      noGpsYet: 'GPS сигналы күтүлүүдө...',
+      nearestLandmark: 'Эң жакын багыт',
+      nearestSignal: 'Жакын байланыш чекити',
+      nearestShelter: 'Жакын баш калка',
+      compassTitle: 'Куткаруу компасы (Оффлайн)',
+      enableCompass: 'Компасты күйгүзүү',
+      compassHeading: 'Багыт',
+      whistleStart: 'Ышкырык 3кГц (SOS)',
+      whistleStop: 'Ышкырыкты өчүрүү',
+      strobeStart: 'Экран жаркылдагы (SOS)',
+      strobeStop: 'Жаркылдакты өчүрүү',
+      issueTypeLabel: 'Кырдаал түрү (SMS үчүн)',
+      issues: {
+        LOST: 'Адаштым',
+        INJURY: 'Жаракат',
+        ALTITUDE: 'Бийиктик оорусу',
+        COLD: 'Үшүк / Суук'
+      },
+      smsPreview: 'SMS тексти (<160 белги):'
+    }
+  },
+  ru: {
+    appName: 'AlaToo Guard',
+    appSubtitle: 'Безопасность в горах • Оффлайн',
+    online: 'Онлайн',
+    offline: 'Оффлайн режим',
+    tabs: {
+      routes: 'Маршруты',
+      map: 'Карта',
+      timer: 'Таймер',
+      guides: 'Памятка'
+    },
+    sosHoldLabel: 'SOS (удерживать 2с)',
+    sosHolding: 'Удерживайте...',
+    disclaimer: {
+      title: 'Важное предупреждение о безопасности',
+      body1:
+        'AlaToo Guard — вспомогательный инструмент для гор. Он не заменяет здравый смысл, тёплое снаряжение, регистрацию в МЧС и звонок на 112.',
+      body2:
+        'Точки связи и укрытия собраны сообществом. Всегда проверяйте погоду перед выходом и старайтесь не ходить в горы в одиночку.',
+      body3:
+        'Если портится погода или темнеет — поворачивайте назад, не рискуйте жизнью.',
+      accept: 'Понимаю, продолжить'
+    },
+    routes: {
+      title: 'Горные маршруты',
+      subtitle: 'Перед выходом проверьте погоду на высоте и скачайте карту оффлайн.',
+      difficulty: {
+        easy: 'Лёгкий',
+        moderate: 'Средний',
+        hard: 'Сложный'
+      },
+      elevation: 'Высота',
+      distance: 'Дистанция',
+      duration: 'Время',
+      offlineReady: 'Готово оффлайн',
+      downloadOffline: 'Скачать оффлайн',
+      downloading: 'Загрузка',
+      redownload: 'Обновить кэш',
+      openMap: 'Открыть на карте',
+      startTimer: 'Включить таймер',
+      weatherTitle: 'Погода на верхней точке (с учётом высоты)',
+      weatherSummit: 'Наверху',
+      weatherNight: 'Ночью мин.',
+      weatherWind: 'Ветер',
+      weatherSunset: 'Закат',
+      turnBackBy: 'Повернуть назад до',
+      turnBackLate: 'Уже поздно выходить — вернётесь в темноте!',
+      weatherCached: 'Из оффлайн-кэша',
+      weatherUnavailable: 'Нет сохранённого прогноза оффлайн',
+      baselineNotice:
+        'Координаты точек основаны на базе сообщества. Перед выходом уточните состояние тропы.',
+      borderPermit: 'Нужен погранпропуск'
+    },
+    map: {
+      title: 'Оффлайн-карта и след',
+      selectRoute: 'Маршрут',
+      startTracking: 'Писать трек',
+      stopTracking: 'Стоп трек',
+      clearTrack: 'Сброс',
+      ecoMode: 'Эко батарея (30с)',
+      ecoDesc: 'Сберегает заряд на холоде',
+      layers: {
+        signal: 'Связь',
+        shelter: 'Укрытия',
+        water: 'Вода',
+        hazard: 'Опасности'
+      },
+      offTrailAlert: 'Вы сошли с тропы!',
+      backToTrail: 'Обратно к тропе',
+      gpsWaiting: 'Поиск спутников GPS...',
+      gpsError: 'Нет доступа к GPS. Разрешите геолокацию на устройстве.',
+      simulatedBadge: 'СИМУЛЯЦИЯ GPS (ТЕСТ)',
+      simTitle: 'GPS-симулятор (для теста в помещении)',
+      simEnable: 'Включить симуляцию',
+      simTrailhead: 'Начало тропы',
+      simOffTrail: 'Вне тропы (+220м)',
+      simSummit: 'Вершина / Перевал',
+      pointsRecorded: 'Точек в следе',
+      centerOnMe: 'Где я'
+    },
+    timer: {
+      title: 'Таймер «Я вернулся»',
+      subtitle:
+        'Если вы не отметитесь вовремя, близкие получат точный маршрут, фото вашей одежды и инструкцию для 112.',
+      routeLabel: 'Маршрут',
+      hikerName: 'Ваше имя',
+      hikerPlaceholder: 'Например: Айбек Токтосунов',
+      deadlineLabel: 'Контрольное время возврата',
+      contactName: 'Контакт близкого',
+      contactPlaceholder: 'Например: Мама / Друг Азамат',
+      contactChannel: 'Телефон или @Telegram близкого',
+      contactChannelPlaceholder: '+996 555 123 456 или @username',
+      clothingLabel: 'Описание одежды и группы (критично для поиска!)',
+      clothingPlaceholder: 'Жёлтая куртка, чёрный рюкзак, синие штаны, нас двое',
+      photoLabel: 'Фото одежды перед выходом (необязательно)',
+      photoHint: 'Очень помогает спасателям и дронам при поиске',
+      activateBtn: 'Вышел в горы — запустить таймер',
+      activeTitle: 'Таймер безопасности активен',
+      remaining: 'До отметки осталось',
+      overdueLabel: 'ВРЕМЯ ВЫШЛО — ТРЕВОГА!',
+      imSafeBtn: 'Я СПУСТИЛСЯ — ВСЁ В ПОРЯДКЕ',
+      extendBtn: '+1 час',
+      cancelBtn: 'Отменить',
+      shareCardTitle: 'Отправьте близким перед уходом (пока есть сеть)',
+      copyCardBtn: 'Скопировать карточку',
+      copied: 'Скопировано!',
+      sendTelegramBtn: 'Отправить в Telegram',
+      previewRescueBtn: 'Открыть страницу тревоги',
+      cloudSynced: 'Синхронизировано с сервером',
+      localOnlyNotice:
+        'Локальный режим: сохранено в телефоне. Обязательно перешлите карточку близким перед потерей сети.',
+      historyTitle: 'История выходов',
+      statusLabels: {
+        active: 'Активен',
+        checked_in: 'Вернулся',
+        overdue: 'Просрочен',
+        cancelled: 'Отменён'
+      }
+    },
+    rescue: {
+      title: 'КАРТОЧКА ТРЕВОГИ (DEAD MAN’S SWITCH)',
+      backToApp: 'Назад в приложение',
+      statusOverdue: 'ВНИМАНИЕ: ЧЕЛОВЕК НЕ ОТМЕТИЛСЯ ВОВРЕМЯ!',
+      statusActive: 'АКТИВНЫЙ ВЫХОД: ОЖИДАНИЕ ОТМЕТКИ',
+      statusSafe: 'В БЕЗОПАСНОСТИ: СПУСК ПОДТВЕРЖДЁН',
+      hiker: 'Турист',
+      route: 'Маршрут',
+      deadline: 'Контрольное время',
+      lastKnown: 'Последние координаты',
+      clothing: 'Одежда и приметы',
+      emercomTitle: 'Что делать сейчас (МЧС КР)',
+      emercomSteps: [
+        'Сначала попробуйте позвонить и отправить SMS (в горах SMS проходит дольше интернета).',
+        'Позвоните на 112 и продиктуйте точный маршрут, координаты и цвет одежды.',
+        'Передайте оператору МЧС ссылку на точку на карте.'
+      ],
+      call112: 'Позвонить 112',
+      openGoogleMaps: 'Открыть в Google Maps',
+      notFound: 'Карточка тревоги не найдена или истёк срок хранения.',
+      ttlNotice: 'Для приватности данные тревоги автоматически удаляются через 7 дней.'
+    },
+    guides: {
+      title: 'Оффлайн-памятка выживания',
+      subtitle: 'Работает без интернета. Крупный текст, чёткие действия.',
+      offlineBadge: 'Доступно оффлайн'
+    },
+    sos: {
+      exitSos: 'Выйти из SOS',
+      emergencyTitle: 'РЕЖИМ ЧП • SOS',
+      call112: 'ПОЗВОНИТЬ 112 (МЧС)',
+      sendSms: 'ОТПРАВИТЬ SOS-SMS',
+      copyCoords: 'Копировать координаты',
+      copied: 'Скопировано',
+      coordsLabel: 'Координаты',
+      altitudeLabel: 'Высота',
+      accuracyLabel: 'Точность',
+      batteryLabel: 'Заряд',
+      updatedLabel: 'Обновлено',
+      justNow: 'только что',
+      minAgo: 'мин назад',
+      noGpsYet: 'Ожидание сигнала GPS...',
+      nearestLandmark: 'Ближайший ориентир',
+      nearestSignal: 'До точки связи',
+      nearestShelter: 'До укрытия',
+      compassTitle: 'Оффлайн-компас спасения',
+      enableCompass: 'Включить компас',
+      compassHeading: 'Курс',
+      whistleStart: 'Свисток 3кГц (SOS)',
+      whistleStop: 'Выключить свисток',
+      strobeStart: 'Стробоскоп экрана (SOS)',
+      strobeStop: 'Выключить стробоскоп',
+      issueTypeLabel: 'Тип ситуации (для SMS)',
+      issues: {
+        LOST: 'Заблудился',
+        INJURY: 'Травма',
+        ALTITUDE: 'Горняшка',
+        COLD: 'Холод'
+      },
+      smsPreview: 'Текст SMS (<160 символов):'
+    }
+  },
+  en: {
+    appName: 'AlaToo Guard',
+    appSubtitle: 'Mountain Safety • Offline-First',
+    online: 'Online',
+    offline: 'Offline Mode',
+    tabs: {
+      routes: 'Routes',
+      map: 'Map',
+      timer: 'Timer',
+      guides: 'Guides'
+    },
+    sosHoldLabel: 'SOS (Hold 2s)',
+    sosHolding: 'Keep holding...',
+    disclaimer: {
+      title: 'Important Safety Disclaimer',
+      body1:
+        'AlaToo Guard is a supplementary mountain safety tool. It does not replace good judgment, proper gear, rescue registration, or calling 112.',
+      body2:
+        'Signal spots and shelters are community baseline data. Always check high-altitude weather and avoid hiking alone.',
+      body3:
+        'If weather worsens or daylight runs low, turn back early.',
+      accept: 'I Understand, Continue'
+    },
+    routes: {
+      title: 'Mountain Routes',
+      subtitle: 'Check summit weather and download offline map tiles before heading out.',
+      difficulty: {
+        easy: 'Easy',
+        moderate: 'Moderate',
+        hard: 'Hard'
+      },
+      elevation: 'Elevation',
+      distance: 'Distance',
+      duration: 'Duration',
+      offlineReady: 'Offline Ready',
+      downloadOffline: 'Download Offline',
+      downloading: 'Downloading',
+      redownload: 'Refresh Cache',
+      openMap: 'Open on Map',
+      startTimer: 'Set Safety Timer',
+      weatherTitle: 'Summit Weather (elevation-adjusted)',
+      weatherSummit: 'At summit',
+      weatherNight: 'Night min',
+      weatherWind: 'Wind',
+      weatherSunset: 'Sunset',
+      turnBackBy: 'Turn back no later than',
+      turnBackLate: 'Too late to start — risk of descending in the dark!',
+      weatherCached: 'From offline cache',
+      weatherUnavailable: 'Weather unavailable offline',
+      baselineNotice:
+        'Baseline rescue points from community data. Verify trail conditions locally.',
+      borderPermit: 'Border permit required'
+    },
+    map: {
+      title: 'Offline Map & Backtrack',
+      selectRoute: 'Route',
+      startTracking: 'Record Trail',
+      stopTracking: 'Stop',
+      clearTrack: 'Clear',
+      ecoMode: 'Eco Battery (30s)',
+      ecoDesc: 'Saves battery in freezing cold',
+      layers: {
+        signal: 'Signal',
+        shelter: 'Shelters',
+        water: 'Water',
+        hazard: 'Hazards'
+      },
+      offTrailAlert: 'You are off the trail!',
+      backToTrail: 'Way back to trail',
+      gpsWaiting: 'Acquiring GPS satellites...',
+      gpsError: 'GPS unavailable. Enable location services.',
+      simulatedBadge: 'SIMULATED GPS (TEST)',
+      simTitle: 'GPS Simulator (Indoor Testing)',
+      simEnable: 'Enable Simulation',
+      simTrailhead: 'Trailhead',
+      simOffTrail: 'Off-Trail (+220m)',
+      simSummit: 'Summit / Pass',
+      pointsRecorded: 'Points logged',
+      centerOnMe: 'Center'
+    },
+    timer: {
+      title: 'Dead Man’s Switch Timer',
+      subtitle:
+        'If you miss check-in, your emergency contact gets your exact route, clothing photo, and 112 instructions.',
+      routeLabel: 'Route',
+      hikerName: 'Your Full Name',
+      hikerPlaceholder: 'e.g. Aibek Toktosunov',
+      deadlineLabel: 'Expected Return Deadline',
+      contactName: 'Emergency Contact Name',
+      contactPlaceholder: 'e.g. Mom / Azamat',
+      contactChannel: 'Contact Phone or @Telegram',
+      contactChannelPlaceholder: '+996 555 123 456 or @username',
+      clothingLabel: 'Clothing & Gear Description (critical for SAR drones!)',
+      clothingPlaceholder: 'Yellow jacket, black backpack, blue pants, 2 hikers',
+      photoLabel: 'Pre-hike Clothing Photo (optional)',
+      photoHint: 'Helps search & rescue teams spot you quickly',
+      activateBtn: 'Start Hike & Arm Safety Timer',
+      activeTitle: 'Safety Timer Armed',
+      remaining: 'Time remaining',
+      overdueLabel: 'CHECK-IN OVERDUE!',
+      imSafeBtn: 'I AM SAFE — CHECK IN',
+      extendBtn: '+1 Hour',
+      cancelBtn: 'Cancel Timer',
+      shareCardTitle: 'Send to your contact before losing signal',
+      copyCardBtn: 'Copy Safety Card',
+      copied: 'Copied!',
+      sendTelegramBtn: 'Share via Telegram',
+      previewRescueBtn: 'Preview Rescue Page',
+      cloudSynced: 'Synced to cloud backend',
+      localOnlyNotice:
+        'Local-only mode: stored on device. Share the safety card below before losing cell coverage.',
+      historyTitle: 'Recent Timers',
+      statusLabels: {
+        active: 'Active',
+        checked_in: 'Safe',
+        overdue: 'Overdue',
+        cancelled: 'Cancelled'
+      }
+    },
+    rescue: {
+      title: 'RESCUE ALERT (DEAD MAN’S SWITCH)',
+      backToApp: 'Back to App',
+      statusOverdue: 'URGENT: HIKER MISSED CHECK-IN DEADLINE!',
+      statusActive: 'ACTIVE HIKE: AWAITING CHECK-IN',
+      statusSafe: 'SAFE: HIKER CONFIRMED RETURN',
+      hiker: 'Hiker',
+      route: 'Route',
+      deadline: 'Return Deadline',
+      lastKnown: 'Last Known Coordinates',
+      clothing: 'Clothing & Gear',
+      emercomTitle: 'Immediate Steps (EMERCOM KG)',
+      emercomSteps: [
+        'Try calling and sending an SMS first (SMS often gets through where data fails).',
+        'Call 112 and report the exact route, coordinates, and clothing colors.',
+        'Share the Google Maps pin below with the rescue dispatcher.'
+      ],
+      call112: 'Call 112',
+      openGoogleMaps: 'Open in Google Maps',
+      notFound: 'Rescue session not found or expired.',
+      ttlNotice: 'For privacy, rescue links auto-expire 7 days after resolution.'
+    },
+    guides: {
+      title: 'Offline Survival Guides',
+      subtitle: 'Always available without signal. Clear, high-contrast steps.',
+      offlineBadge: 'Offline Available'
+    },
+    sos: {
+      exitSos: 'Exit SOS Mode',
+      emergencyTitle: 'EMERGENCY • SOS',
+      call112: 'CALL 112 (RESCUE)',
+      sendSms: 'SEND SOS SMS',
+      copyCoords: 'Copy Coords',
+      copied: 'Copied',
+      coordsLabel: 'Coordinates',
+      altitudeLabel: 'Altitude',
+      accuracyLabel: 'Accuracy',
+      batteryLabel: 'Battery',
+      updatedLabel: 'Updated',
+      justNow: 'just now',
+      minAgo: 'min ago',
+      noGpsYet: 'Waiting for GPS fix...',
+      nearestLandmark: 'Nearest Landmark',
+      nearestSignal: 'Nearest Signal Spot',
+      nearestShelter: 'Nearest Shelter',
+      compassTitle: 'Offline Rescue Compass',
+      enableCompass: 'Enable Compass',
+      compassHeading: 'Heading',
+      whistleStart: '3kHz Rescue Whistle',
+      whistleStop: 'Stop Whistle',
+      strobeStart: 'Screen SOS Strobe',
+      strobeStop: 'Stop Strobe',
+      issueTypeLabel: 'Emergency Type (for SMS)',
+      issues: {
+        LOST: 'Lost',
+        INJURY: 'Injury',
+        ALTITUDE: 'Altitude',
+        COLD: 'Hypothermia'
+      },
+      smsPreview: 'SMS Payload (<160 chars):'
+    }
+  }
+};
