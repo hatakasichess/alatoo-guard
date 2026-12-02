@@ -18,6 +18,7 @@ import {
 } from '../../data/routes';
 import { db, type BreadcrumbRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
+import { isNativeApp } from '../../services/nativeGps';
 import type { LiveGpsFix } from '../../types/gps';
 import {
   bearingToCardinal,
@@ -537,6 +538,12 @@ export function MapView({
           >
             Disable
           </button>
+        </div>
+      )}
+
+      {isNativeApp() && isTracking && (
+        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs font-bold text-emerald-300">
+          {t.bgGpsActiveBadge}
         </div>
       )}
 

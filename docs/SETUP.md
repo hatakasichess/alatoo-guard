@@ -33,16 +33,19 @@ AlaToo Guard uses a serverless backend on Cloudflare (**D1 database** + **Worker
 
 ---
 
-## 3. Building Native Android APK (Phase 2 — Capacitor)
+## 3. Native Android APK (Capacitor 8 + GitHub Actions)
 
-For background GPS tracking when the phone screen is locked in cold weather:
+The `android/` Capacitor project is pre-configured with locked-screen background GPS (`@capacitor-community/background-geolocation`) and hardware camera LED SOS Morse torch (`@capawesome/capacitor-torch`).
 
+### Option A: Automated Cloud Build (No Android Studio Needed)
+Every push to `main` triggers [`.github/workflows/build-android-apk.yml`](../.github/workflows/build-android-apk.yml), which compiles `alatoo-guard.apk` on GitHub Actions and publishes it to:
+- **GitHub -> Actions -> Build Android APK -> Artifacts (`alatoo-guard-apk`)**
+- **GitHub -> Releases -> `latest-apk` -> `alatoo-guard.apk`**
+
+### Option B: Local Build in Android Studio
 ```bash
-npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "AlaToo Guard" "kg.alatooguard.app" --web-dir dist
-npm run build
-npx cap add android
-npx cap sync android
+npm run cap:sync
+cd android
+./gradlew assembleDebug
 ```
-
-Open `android/` in Android Studio to build the `.apk` or `.aab` and add `@capacitor-community/background-geolocation`.
+The compiled APK will be at `android/app/build/outputs/apk/debug/app-debug.apk`.

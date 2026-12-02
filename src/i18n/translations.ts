@@ -79,6 +79,7 @@ export interface TranslationDict {
     simSummit: string;
     pointsRecorded: string;
     centerOnMe: string;
+    bgGpsActiveBadge: string;
   };
   timer: {
     title: string;
@@ -170,6 +171,9 @@ export interface TranslationDict {
     whistleStop: string;
     strobeStart: string;
     strobeStop: string;
+    torchStart: string;
+    torchStop: string;
+    torchUnsupported: string;
     issueTypeLabel: string;
     issues: {
       LOST: string;
@@ -275,7 +279,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simOffTrail: 'Чыйырдан сырт (+220м)',
       simSummit: 'Чоку / Ашуу',
       pointsRecorded: 'Жазылган чекиттер',
-      centerOnMe: 'Менин ордум'
+      centerOnMe: 'Менин ордум',
+      bgGpsActiveBadge: 'Фондук GPS иштеп жатат (экранды өчүрсө болот)'
     },
     timer: {
       title: '«Мен кайттым» таймери',
@@ -374,6 +379,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       whistleStop: 'Ышкырыкты өчүрүү',
       strobeStart: 'Экран жаркылдагы (SOS)',
       strobeStop: 'Жаркылдакты өчүрүү',
+      torchStart: 'Кол чырак SOS (вспышка)',
+      torchStop: 'Чыракты өчүрүү',
+      torchUnsupported: 'Чырак жок — экран жаркылдагы жанды',
       issueTypeLabel: 'Кырдаал түрү (SMS үчүн)',
       issues: {
         LOST: 'Адаштым',
@@ -477,7 +485,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simOffTrail: 'Вне тропы (+220м)',
       simSummit: 'Вершина / Перевал',
       pointsRecorded: 'Точек в следе',
-      centerOnMe: 'Где я'
+      centerOnMe: 'Где я',
+      bgGpsActiveBadge: 'Фоновый GPS (экран можно выключить)'
     },
     timer: {
       title: 'Таймер «Я вернулся»',
@@ -576,6 +585,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       whistleStop: 'Выключить свисток',
       strobeStart: 'Стробоскоп экрана (SOS)',
       strobeStop: 'Выключить стробоскоп',
+      torchStart: 'Фонарик SOS (вспышка)',
+      torchStop: 'Выключить фонарик',
+      torchUnsupported: 'Вспышка недоступна — включён экранный стробоскоп',
       issueTypeLabel: 'Тип ситуации (для SMS)',
       issues: {
         LOST: 'Заблудился',
@@ -679,7 +691,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simOffTrail: 'Off-Trail (+220m)',
       simSummit: 'Summit / Pass',
       pointsRecorded: 'Points logged',
-      centerOnMe: 'Center'
+      centerOnMe: 'Center',
+      bgGpsActiveBadge: 'Background GPS (safe to lock screen)'
     },
     timer: {
       title: 'Dead Man’s Switch Timer',
@@ -778,6 +791,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       whistleStop: 'Stop Whistle',
       strobeStart: 'Screen SOS Strobe',
       strobeStop: 'Stop Strobe',
+      torchStart: 'Camera Torch SOS',
+      torchStop: 'Stop Torch',
+      torchUnsupported: 'No LED flash — switched to screen strobe',
       issueTypeLabel: 'Emergency Type (for SMS)',
       issues: {
         LOST: 'Lost',

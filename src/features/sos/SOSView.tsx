@@ -4,6 +4,7 @@ import {
   Check,
   Compass,
   Copy,
+  Flashlight,
   MessageSquareWarning,
   Navigation,
   PhoneCall,
@@ -24,6 +25,7 @@ import {
   formatDMS,
   type Language
 } from '../../utils/geo';
+import { startSosTorch, stopSosTorch } from '../../utils/flashlight';
 import { startSosWhistle, stopSosWhistle } from '../../utils/whistle';
 
 interface SOSViewProps {
@@ -46,6 +48,8 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   const [issueCode, setIssueCode] = useState<IssueCode>('LOST');
   const [copied, setCopied] = useState(false);
   const [whistleOn, setWhistleOn] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchFallbackNotice, setTorchFallbackNotice] = useState(false);
   const [strobeOn, setStrobeOn] = useState(false);
   const [strobeWhite, setStrobeWhite] = useState(false);
   const [headingDeg, setHeadingDeg] = useState<number | null>(null);
@@ -78,6 +82,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   useEffect(() => {
     return () => {
       stopSosWhistle();
+      void stopSosTorch();
     };
   }, []);
 
@@ -130,6 +135,23 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     } else {
       const ok = await startSosWhistle();
       setWhistleOn(ok);
+    }
+  };
+
+  const toggleTorch = async () => {
+    if (torchOn) {
+      await stopSosTorch();
+      setTorchOn(false);
+      return;
+    }
+    const mode = await startSosTorch();
+    if (mode === 'hardware') {
+      setTorchOn(true);
+      setTorchFallbackNotice(false);
+    } else {
+      setTorchOn(false);
+      setTorchFallbackNotice(true);
+      setStrobeOn(true);
     }
   };
 
@@ -209,7 +231,9 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
             type="button"
             onClick={() => {
               stopSosWhistle();
+              void stopSosTorch();
               setWhistleOn(false);
+              setTorchOn(false);
               setStrobeOn(false);
               onExit();
             }}
@@ -422,32 +446,53 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
         </div>
 
         {/* Signaling tools */}
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => void toggleWhistle()}
-            className={`min-h-14 rounded-2xl font-bold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
-              whistleOn
-                ? 'bg-red-600 border-red-400 text-white animate-pulse'
-                : 'bg-zinc-900 border-zinc-700 text-white'
-            }`}
-          >
-            {whistleOn ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-            {whistleOn ? t.whistleStop : t.whistleStart}
-          </button>
+        <div className="space-y-2.5">
+          {torchFallbackNotice && (
+            <div className="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-200">
+              {t.torchUnsupported}
+            </div>
+          )}
 
           <button
             type="button"
-            onClick={() => setStrobeOn((s) => !s)}
-            className={`min-h-14 rounded-2xl font-bold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
-              strobeOn
-                ? 'bg-amber-400 border-amber-200 text-black'
+            onClick={() => void toggleTorch()}
+            className={`w-full min-h-14 rounded-2xl font-bold text-sm px-4 flex items-center justify-center gap-2 border cursor-pointer ${
+              torchOn
+                ? 'bg-amber-400 border-amber-200 text-black animate-pulse'
                 : 'bg-zinc-900 border-zinc-700 text-white'
             }`}
           >
-            <Sun className="w-5 h-5" />
-            {strobeOn ? t.strobeStop : t.strobeStart}
+            <Flashlight className="w-5 h-5" />
+            {torchOn ? t.torchStop : t.torchStart}
           </button>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => void toggleWhistle()}
+              className={`min-h-14 rounded-2xl font-bold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
+                whistleOn
+                  ? 'bg-red-600 border-red-400 text-white animate-pulse'
+                  : 'bg-zinc-900 border-zinc-700 text-white'
+              }`}
+            >
+              {whistleOn ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              {whistleOn ? t.whistleStop : t.whistleStart}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStrobeOn((s) => !s)}
+              className={`min-h-14 rounded-2xl font-bold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
+                strobeOn
+                  ? 'bg-amber-400 border-amber-200 text-black'
+                  : 'bg-zinc-900 border-zinc-700 text-white'
+              }`}
+            >
+              <Sun className="w-5 h-5" />
+              {strobeOn ? t.strobeStop : t.strobeStart}
+            </button>
+          </div>
         </div>
       </div>
     </div>

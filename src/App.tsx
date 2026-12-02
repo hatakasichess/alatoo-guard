@@ -12,6 +12,11 @@ import { RescueView } from './features/timer/RescueView';
 import { TimerView } from './features/timer/TimerView';
 import { TRANSLATIONS } from './i18n/translations';
 import { createCloudSession, patchCloudSession } from './services/cloudSync';
+import {
+  isNativeApp,
+  startNativeBackgroundGps,
+  stopNativeBackgroundGps
+} from './services/nativeGps';
 import type { LiveGpsFix } from './types/gps';
 import type { Language } from './utils/geo';
 
@@ -114,7 +119,47 @@ export function App() {
   // Watch GPS whenever tracking is active, or user is on Map / SOS
   useEffect(() => {
     const shouldWatch = isTracking || activeTab === 'map' || sosActive;
-    if (!shouldWatch || !('geolocation' in navigator)) {
+    if (!shouldWatch) {
+      return;
+    }
+
+    if (isNativeApp()) {
+      let cancelled = false;
+      let watcherId: string | null = null;
+
+      void startNativeBackgroundGps(
+        { lang, ecoMode },
+        (fix) => {
+          if (cancelled) return;
+          setGpsError(null);
+          setRealFix(fix);
+        },
+        (msg) => {
+          if (!cancelled) setGpsError(msg);
+        }
+      )
+        .then((id) => {
+          if (cancelled) {
+            void stopNativeBackgroundGps(id);
+          } else {
+            watcherId = id;
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            setGpsError(err instanceof Error ? err.message : 'Native GPS failed');
+          }
+        });
+
+      return () => {
+        cancelled = true;
+        if (watcherId) {
+          void stopNativeBackgroundGps(watcherId);
+        }
+      };
+    }
+
+    if (!('geolocation' in navigator)) {
       return;
     }
 
@@ -143,7 +188,7 @@ export function App() {
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [isTracking, activeTab, sosActive, ecoMode]);
+  }, [isTracking, activeTab, sosActive, ecoMode, lang]);
 
   // Persist breadcrumbs when tracking is active
   useEffect(() => {
