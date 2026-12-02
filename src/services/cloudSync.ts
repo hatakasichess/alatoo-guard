@@ -1,0 +1,117 @@
+import type { SafetyTimerRecord } from '../db/database';
+
+export const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
+  'https://alatoo-guard-api.hatakasichess.workers.dev';
+
+export interface CloudConfigResponse {
+  ok: boolean;
+  cloudEnabled: boolean;
+  telegramConfigured: boolean;
+  botUsername: string | null;
+}
+
+export interface CloudRescueSession {
+  id: string;
+  token: string;
+  routeId: string;
+  hikerName: string;
+  contactName: string;
+  clothingDesc: string;
+  photoDataUrl: string | null;
+  status: SafetyTimerRecord['status'];
+  deadlineAt: number;
+  createdAt: number;
+  lastLat: number | null;
+  lastLon: number | null;
+  lastAlt: number | null;
+  lastUpdatedAt: number | null;
+  telegramLinked: boolean;
+}
+
+export async function getCloudConfig(): Promise<CloudConfigResponse | null> {
+  if (!navigator.onLine) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/config`);
+    if (!res.ok) return null;
+    return (await res.json()) as CloudConfigResponse;
+  } catch {
+    return null;
+  }
+}
+
+export async function createCloudSession(
+  timer: SafetyTimerRecord
+): Promise<{ ok: boolean; telegramLinked: boolean }> {
+  if (!navigator.onLine || !timer.editSecret) {
+    return { ok: false, telegramLinked: false };
+  }
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: timer.id,
+        editSecret: timer.editSecret,
+        rescueToken: timer.token,
+        routeId: timer.routeId,
+        hikerName: timer.hikerName,
+        contactName: timer.contactName,
+        contactChannel: timer.contactPhoneOrTg,
+        clothingDesc: timer.clothingDesc,
+        photoDataUrl: timer.photoDataUrl ?? null,
+        deadlineAt: timer.deadlineAt,
+        lastLat: timer.lastLat ?? null,
+        lastLon: timer.lastLon ?? null,
+        lastAlt: timer.lastAlt ?? null
+      })
+    });
+    if (!res.ok) return { ok: false, telegramLinked: false };
+    const data = (await res.json()) as { ok?: boolean; telegramLinked?: boolean };
+    return {
+      ok: Boolean(data.ok),
+      telegramLinked: Boolean(data.telegramLinked)
+    };
+  } catch {
+    return { ok: false, telegramLinked: false };
+  }
+}
+
+export async function patchCloudSession(
+  id: string,
+  editSecret: string,
+  patch: {
+    status?: SafetyTimerRecord['status'];
+    deadlineAt?: number;
+    lastLat?: number | null;
+    lastLon?: number | null;
+    lastAlt?: number | null;
+  }
+): Promise<boolean> {
+  if (!navigator.onLine || !editSecret) return false;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/sessions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Edit-Secret': editSecret
+      },
+      body: JSON.stringify(patch)
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function getCloudRescueSession(token: string): Promise<CloudRescueSession | null> {
+  if (!navigator.onLine) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/rescue/${encodeURIComponent(token)}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; session?: CloudRescueSession };
+    return data.ok && data.session ? data.session : null;
+  } catch {
+    return null;
+  }
+}

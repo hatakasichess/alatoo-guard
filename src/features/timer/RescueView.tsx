@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ExternalLink, MapPin, PhoneCall, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  Cloud,
+  ExternalLink,
+  MapPin,
+  PhoneCall,
+  ShieldAlert,
+  ShieldCheck
+} from 'lucide-react';
 import { getRouteById } from '../../data/routes';
-import { db, type SafetyTimerRecord } from '../../db/database';
+import { db, type SafetyTimerStatus } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
+import { getCloudRescueSession } from '../../services/cloudSync';
 import type { Language } from '../../utils/geo';
 
 interface RescueViewProps {
@@ -12,32 +21,109 @@ interface RescueViewProps {
   onBack: () => void;
 }
 
+interface RescueDisplayData {
+  token: string;
+  routeId: string;
+  hikerName: string;
+  clothingDesc: string;
+  photoDataUrl?: string | null;
+  status: SafetyTimerStatus;
+  deadlineAt: number;
+  lastLat?: number | null;
+  lastLon?: number | null;
+  lastAlt?: number | null;
+  lastUpdatedAt?: number | null;
+  fromCloud: boolean;
+}
+
 export function RescueView({ lang, t, token, onBack }: RescueViewProps) {
-  const [record, setRecord] = useState<SafetyTimerRecord | null | undefined>(undefined);
+  const [record, setRecord] = useState<RescueDisplayData | null | undefined>(undefined);
 
   useEffect(() => {
-    void (async () => {
-      const all = await db.safetyTimers.toArray();
-      const match = all.find((item) => item.token === token) ?? null;
-      setRecord(match);
-    })();
+    let active = true;
+
+    const load = async () => {
+      const remote = await getCloudRescueSession(token);
+      if (remote && active) {
+        setRecord({
+          token: remote.token,
+          routeId: remote.routeId,
+          hikerName: remote.hikerName,
+          clothingDesc: remote.clothingDesc,
+          photoDataUrl: remote.photoDataUrl,
+          status: remote.status,
+          deadlineAt: remote.deadlineAt,
+          lastLat: remote.lastLat,
+          lastLon: remote.lastLon,
+          lastAlt: remote.lastAlt,
+          lastUpdatedAt: remote.lastUpdatedAt,
+          fromCloud: true
+        });
+        return;
+      }
+
+      const localList = await db.safetyTimers.toArray();
+      const local = localList.find((item) => item.token === token);
+      if (!active) return;
+
+      if (local) {
+        setRecord({
+          token: local.token,
+          routeId: local.routeId,
+          hikerName: local.hikerName,
+          clothingDesc: local.clothingDesc,
+          photoDataUrl: local.photoDataUrl ?? null,
+          status: local.status,
+          deadlineAt: local.deadlineAt,
+          lastLat: local.lastLat ?? null,
+          lastLon: local.lastLon ?? null,
+          lastAlt: local.lastAlt ?? null,
+          lastUpdatedAt: local.lastUpdatedAt ?? null,
+          fromCloud: false
+        });
+      } else {
+        setRecord(null);
+      }
+    };
+
+    void load();
+
+    const intervalId = window.setInterval(() => {
+      void load();
+    }, 15000);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [token]);
 
   const route = record ? getRouteById(record.routeId) : null;
   const isOverdue =
-    record && (record.status === 'overdue' || (record.status === 'active' && Date.now() > record.deadlineAt));
+    record &&
+    (record.status === 'overdue' ||
+      (record.status === 'active' && Date.now() > record.deadlineAt));
 
   return (
     <div className="min-h-screen bg-[#0B0F14] text-white p-4">
       <div className="mx-auto max-w-lg space-y-4 pb-10">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {t.backToApp}
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {t.backToApp}
+          </button>
+
+          {record?.fromCloud && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <Cloud className="w-3.5 h-3.5" />
+              {t.liveCloudBadge}
+            </span>
+          )}
+        </div>
 
         <div className="text-xs font-black tracking-wider text-amber-400 uppercase">{t.title}</div>
 
@@ -98,24 +184,33 @@ export function RescueView({ lang, t, token, onBack }: RescueViewProps) {
                   />
                 )}
               </div>
-              {record.lastLat !== undefined && record.lastLon !== undefined && (
-                <div>
-                  <div className="text-xs text-slate-400">{t.lastKnown}</div>
-                  <div className="font-mono text-white font-bold">
-                    {record.lastLat.toFixed(5)}, {record.lastLon.toFixed(5)}
+              {record.lastLat !== undefined &&
+                record.lastLat !== null &&
+                record.lastLon !== undefined &&
+                record.lastLon !== null && (
+                  <div>
+                    <div className="text-xs text-slate-400">{t.lastKnown}</div>
+                    <div className="font-mono text-white font-bold">
+                      {record.lastLat.toFixed(5)}, {record.lastLon.toFixed(5)}
+                      {record.lastAlt ? ` (${Math.round(record.lastAlt)} м)` : ''}
+                    </div>
+                    {record.lastUpdatedAt && (
+                      <div className="text-xs text-slate-400 mt-0.5">
+                        {t.lastUpdatedLabel}: {new Date(record.lastUpdatedAt).toLocaleString()}
+                      </div>
+                    )}
+                    <a
+                      href={`https://maps.google.com/?q=${record.lastLat},${record.lastLon}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white"
+                    >
+                      <MapPin className="w-4 h-4" />
+                      {t.openGoogleMaps}
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   </div>
-                  <a
-                    href={`https://maps.google.com/?q=${record.lastLat},${record.lastLon}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white"
-                  >
-                    <MapPin className="w-4 h-4" />
-                    {t.openGoogleMaps}
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              )}
+                )}
             </div>
 
             <div className="rounded-2xl border border-red-500/40 bg-[#131A22] p-4 space-y-3">

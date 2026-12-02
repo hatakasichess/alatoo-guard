@@ -14,6 +14,7 @@ export type SafetyTimerStatus = 'active' | 'checked_in' | 'overdue' | 'cancelled
 
 export interface SafetyTimerRecord {
   id: string;
+  editSecret?: string;
   token: string;
   routeId: string;
   hikerName: string;
@@ -29,6 +30,7 @@ export interface SafetyTimerRecord {
   lastAlt?: number | null;
   lastUpdatedAt?: number;
   syncedToCloud?: boolean;
+  telegramLinked?: boolean;
 }
 
 export interface OfflinePackRecord {
@@ -67,6 +69,12 @@ class AlaTooGuardDB extends Dexie {
     this.version(1).stores({
       breadcrumbs: '++id, sessionId, timestamp, lat, lon, alt, accuracy',
       safetyTimers: 'id, routeId, status, deadlineAt, createdAt',
+      offlinePacks: 'routeId, tileCount, downloadedAt',
+      weatherCache: 'routeId, fetchedAt'
+    });
+    this.version(2).stores({
+      breadcrumbs: '++id, sessionId, timestamp, lat, lon, alt, accuracy',
+      safetyTimers: 'id, token, routeId, status, deadlineAt, createdAt',
       offlinePacks: 'routeId, tileCount, downloadedAt',
       weatherCache: 'routeId, fetchedAt'
     });

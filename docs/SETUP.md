@@ -18,20 +18,18 @@ Then open Chrome DevTools -> **Application -> Service Workers**, download an off
 
 ---
 
-## 2. Optional Cloud Dead Man's Switch (Supabase + Telegram Bot)
+## 2. Cloud Dead Man's Switch (Cloudflare Workers + D1 + Telegram Bot)
 
-The app works locally out of the box without any backend keys. To enable automatic cloud overdue notifications via Telegram:
+AlaToo Guard uses a serverless backend on Cloudflare (**D1 database** + **Worker Cron Trigger** every 2 minutes) so overdue alerts fire even if the hiker's phone loses power or signal.
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Run [`supabase/migrations/001_init.sql`](../supabase/migrations/001_init.sql) in the Supabase SQL Editor.
-3. Create a Telegram bot via `@BotFather` and copy the `TELEGRAM_BOT_TOKEN`.
-4. Deploy the Edge Function:
-   ```bash
-   supabase functions deploy check-overdue-timers
-   supabase secrets set TELEGRAM_BOT_TOKEN=... APP_BASE_URL=https://your-domain.com
-   ```
-5. Schedule `check-overdue-timers` to run every 5 minutes using Supabase Cron (`pg_cron` + `pg_net`).
-6. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- Worker source: [`cloudflare/worker.js`](../cloudflare/worker.js)
+- D1 SQL schema: [`cloudflare/d1_schema.sql`](../cloudflare/d1_schema.sql)
+
+### Connecting Your Telegram Bot (1 minute)
+1. Open `@BotFather` in Telegram, run `/newbot`, and copy the bot token.
+2. Open **Cloudflare Dashboard -> Workers & Pages -> `alatoo-guard-api` -> Settings -> Variables and Secrets**.
+3. Add an encrypted Secret named `TELEGRAM_BOT_TOKEN` with your bot token and click **Deploy**.
+4. Open `https://alatoo-guard-api.hatakasichess.workers.dev/api/telegram/register-webhook` in your browser once to register the webhook and confirm `"webhookSet": true`.
 
 ---
 

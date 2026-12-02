@@ -1,0 +1,51 @@
+-- AlaToo Guard — Cloudflare D1 Schema (SQLite)
+-- Powers Dead Man's Switch safety sessions, cross-device rescue lookups,
+-- and Telegram bot subscriber mapping.
+
+CREATE TABLE IF NOT EXISTS safety_sessions (
+  id TEXT PRIMARY KEY,
+  edit_secret_hash TEXT NOT NULL,
+  rescue_token TEXT NOT NULL UNIQUE,
+  route_id TEXT NOT NULL,
+  hiker_name TEXT NOT NULL,
+  contact_name TEXT NOT NULL,
+  contact_channel TEXT NOT NULL DEFAULT '',
+  telegram_chat_id TEXT,
+  clothing_desc TEXT NOT NULL DEFAULT '',
+  photo_data_url TEXT,
+  status TEXT NOT NULL CHECK (status IN ('active', 'checked_in', 'overdue', 'cancelled')) DEFAULT 'active',
+  deadline_at INTEGER NOT NULL,
+  last_lat REAL,
+  last_lon REAL,
+  last_alt REAL,
+  last_updated_at INTEGER NOT NULL,
+  alert_sent_at INTEGER,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_overdue
+  ON safety_sessions (status, deadline_at)
+  WHERE status = 'active';
+
+CREATE INDEX IF NOT EXISTS idx_sessions_token
+  ON safety_sessions (rescue_token);
+
+CREATE TABLE IF NOT EXISTS telegram_subscribers (
+  chat_id TEXT PRIMARY KEY,
+  username_lower TEXT,
+  first_name TEXT,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tg_username
+  ON telegram_subscribers (username_lower);
+
+CREATE TABLE IF NOT EXISTS rescue_alerts (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  channel TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  Bot,
   Camera,
   Check,
   CheckCircle2,
@@ -16,10 +17,11 @@ import { getRouteById, MOUNTAIN_ROUTES } from '../../data/routes';
 import { db, type SafetyTimerRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import {
-  isCloudConfigured,
-  syncTimerToCloud,
-  updateCloudTimerStatus
-} from '../../services/supabaseSync';
+  createCloudSession,
+  getCloudConfig,
+  getCloudRescueSession,
+  patchCloudSession
+} from '../../services/cloudSync';
 import type { LiveGpsFix } from '../../types/gps';
 import type { Language } from '../../utils/geo';
 
@@ -98,6 +100,7 @@ export function TimerView({
   const [history, setHistory] = useState<SafetyTimerRecord[]>([]);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
+  const [botUsername, setBotUsername] = useState<string | null>(null);
 
   const loadTimers = async () => {
     const all = await db.safetyTimers.orderBy('createdAt').reverse().toArray();
@@ -108,12 +111,34 @@ export function TimerView({
 
   useEffect(() => {
     void loadTimers();
+    void getCloudConfig().then((cfg) => {
+      if (cfg?.botUsername) {
+        setBotUsername(cfg.botUsername);
+      }
+    });
   }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Poll cloud session every 15s while timer is active so telegramLinked updates live when contact taps Start
+  useEffect(() => {
+    if (!activeTimer) return;
+    const poll = () => {
+      void getCloudRescueSession(activeTimer.token).then((remote) => {
+        if (!remote) return;
+        if (remote.telegramLinked && !activeTimer.telegramLinked) {
+          void db.safetyTimers
+            .update(activeTimer.id, { telegramLinked: true, syncedToCloud: true })
+            .then(() => loadTimers());
+        }
+      });
+    };
+    const id = window.setInterval(poll, 15000);
+    return () => window.clearInterval(id);
+  }, [activeTimer]);
 
   // Automatically mark overdue locally if deadline passed
   useEffect(() => {
@@ -145,6 +170,7 @@ export function TimerView({
 
     const record: SafetyTimerRecord = {
       id: crypto.randomUUID(),
+      editSecret: `${crypto.randomUUID()}-${crypto.randomUUID()}`,
       token: crypto.randomUUID().replace(/-/g, '').slice(0, 16),
       routeId: route.id,
       hikerName: hikerName.trim(),
@@ -159,11 +185,13 @@ export function TimerView({
       lastLon: gpsFix?.lon ?? route.trailhead.lon,
       lastAlt: gpsFix?.altitudeM ?? route.minElevationM,
       lastUpdatedAt: Date.now(),
-      syncedToCloud: false
+      syncedToCloud: false,
+      telegramLinked: false
     };
 
-    const synced = await syncTimerToCloud(record);
-    record.syncedToCloud = synced;
+    const cloudRes = await createCloudSession(record);
+    record.syncedToCloud = cloudRes.ok;
+    record.telegramLinked = cloudRes.telegramLinked;
 
     await db.safetyTimers.put(record);
     await loadTimers();
@@ -172,7 +200,9 @@ export function TimerView({
   const handleCheckIn = async () => {
     if (!activeTimer) return;
     await db.safetyTimers.update(activeTimer.id, { status: 'checked_in' });
-    void updateCloudTimerStatus(activeTimer.id, 'checked_in');
+    if (activeTimer.editSecret) {
+      void patchCloudSession(activeTimer.id, activeTimer.editSecret, { status: 'checked_in' });
+    }
     await loadTimers();
   };
 
@@ -183,14 +213,21 @@ export function TimerView({
       deadlineAt: nextDeadline,
       status: 'active'
     });
-    void updateCloudTimerStatus(activeTimer.id, 'active', nextDeadline);
+    if (activeTimer.editSecret) {
+      void patchCloudSession(activeTimer.id, activeTimer.editSecret, {
+        status: 'active',
+        deadlineAt: nextDeadline
+      });
+    }
     await loadTimers();
   };
 
   const handleCancel = async () => {
     if (!activeTimer) return;
     await db.safetyTimers.update(activeTimer.id, { status: 'cancelled' });
-    void updateCloudTimerStatus(activeTimer.id, 'cancelled');
+    if (activeTimer.editSecret) {
+      void patchCloudSession(activeTimer.id, activeTimer.editSecret, { status: 'cancelled' });
+    }
     await loadTimers();
   };
 
@@ -203,6 +240,7 @@ export function TimerView({
       minute: '2-digit'
     });
     const rescueUrl = `${window.location.origin}/#/rescue/${timer.token}`;
+    const botInvite = botUsername ? `https://t.me/${botUsername}?start=watch_${timer.token}` : null;
     return [
       `AlaToo Guard • Safety Timer`,
       `Hiker: ${timer.hikerName}`,
@@ -211,7 +249,8 @@ export function TimerView({
       `Clothing: ${timer.clothingDesc}`,
       `Start GPS: ${timer.lastLat?.toFixed(5)}, ${timer.lastLon?.toFixed(5)}`,
       `If no check-in by ${deadlineFmt}, call 112 (EMERCOM KG).`,
-      `Rescue card: ${rescueUrl}`
+      `Rescue card: ${rescueUrl}`,
+      ...(botInvite ? [`Telegram auto-alert bot: ${botInvite}`] : [])
     ].join('\n');
   };
 
@@ -230,6 +269,9 @@ export function TimerView({
     const isOverdue = remainingMs <= 0;
     const route = getRouteById(activeTimer.routeId);
     const shareText = buildShareText(activeTimer);
+    const botDeepLink = botUsername
+      ? `https://t.me/${botUsername}?start=watch_${activeTimer.token}`
+      : null;
 
     return (
       <div className="space-y-4 pb-6">
@@ -296,13 +338,51 @@ export function TimerView({
           </div>
         </div>
 
+        {/* Telegram Auto-Alert Link Card */}
+        {botDeepLink && (
+          <div
+            className={`rounded-2xl border p-4 space-y-2.5 ${
+              activeTimer.telegramLinked
+                ? 'border-emerald-500/40 bg-emerald-950/20'
+                : 'border-sky-500/40 bg-[#131A22]'
+            }`}
+          >
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Bot
+                className={`w-4 h-4 shrink-0 ${
+                  activeTimer.telegramLinked ? 'text-emerald-400' : 'text-sky-400'
+                }`}
+              />
+              <span className={activeTimer.telegramLinked ? 'text-emerald-300' : 'text-sky-200'}>
+                {activeTimer.telegramLinked ? t.telegramLinkedBadge : t.connectTelegramBotBtn}
+              </span>
+            </div>
+            {!activeTimer.telegramLinked && (
+              <>
+                <p className="text-xs text-slate-300 leading-relaxed">{t.telegramBotPendingHint}</p>
+                <a
+                  href={botDeepLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full min-h-11 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white flex items-center justify-center gap-2"
+                >
+                  <Bot className="w-4 h-4" />
+                  {t.connectTelegramBotBtn} (@{botUsername})
+                </a>
+              </>
+            )}
+          </div>
+        )}
+
         {/* Share card */}
         <div className="rounded-2xl border border-slate-800 bg-[#131A22] p-4 space-y-3">
           <div className="text-sm font-bold text-white">{t.shareCardTitle}</div>
-          <div className="text-xs text-slate-400">
-            {activeTimer.syncedToCloud && isCloudConfigured()
-              ? t.cloudSynced
-              : t.localOnlyNotice}
+          <div
+            className={`text-xs ${
+              activeTimer.syncedToCloud ? 'text-emerald-400 font-semibold' : 'text-slate-400'
+            }`}
+          >
+            {activeTimer.syncedToCloud ? t.cloudSynced : t.localOnlyNotice}
           </div>
 
           <pre className="rounded-xl bg-[#0B0F14] border border-slate-800 p-3 text-xs text-slate-200 whitespace-pre-wrap font-mono leading-relaxed">
@@ -321,7 +401,7 @@ export function TimerView({
 
             <a
               href={`https://t.me/share/url?url=${encodeURIComponent(
-                `${window.location.origin}/#/rescue/${activeTimer.token}`
+                botDeepLink ?? `${window.location.origin}/#/rescue/${activeTimer.token}`
               )}&text=${encodeURIComponent(shareText)}`}
               target="_blank"
               rel="noreferrer"

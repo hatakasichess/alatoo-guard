@@ -101,6 +101,9 @@ export interface TranslationDict {
     previewRescueBtn: string;
     cloudSynced: string;
     localOnlyNotice: string;
+    connectTelegramBotBtn: string;
+    telegramLinkedBadge: string;
+    telegramBotPendingHint: string;
     historyTitle: string;
     statusLabels: {
       active: string;
@@ -112,6 +115,8 @@ export interface TranslationDict {
   rescue: {
     title: string;
     backToApp: string;
+    liveCloudBadge: string;
+    lastUpdatedLabel: string;
     statusOverdue: string;
     statusActive: string;
     statusSafe: string;
@@ -280,6 +285,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       cloudSynced: 'Серверге сакталды (авто-билдирүү даяр)',
       localOnlyNotice:
         'Азыр локалдык режимде: интернет жок кезде да иштейт. Жакындарыңызга төмөнкү маалыматты жөнөтүп коюңуз.',
+      connectTelegramBotBtn: 'Telegram авто-билдирүүнү кошуу',
+      telegramLinkedBadge: 'Telegram туташтырылды (авто-тревога иштейт)',
+      telegramBotPendingHint:
+        'Бул шилтемени жакыныңызга жөнөтүңүз — ал ботто Start басса, телефонуңуз өчүп калса да сервер өзү тревога жөнөтөт.',
       historyTitle: 'Акыркы чыгуулар',
       statusLabels: {
         active: 'Активдүү',
@@ -291,6 +300,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     rescue: {
       title: 'КУТКАРУУ МААЛЫМАТЫ (DEAD MAN’S SWITCH)',
       backToApp: 'Колдонмого кайтуу',
+      liveCloudBadge: 'Булуттан жаңыланууда (ар 15 сек)',
+      lastUpdatedLabel: 'Акыркы жаңылануу',
       statusOverdue: 'ШАШЫЛЫШ: ЖҮРГҮНЧҮ БЕЛГИЛЕНГЕН УБАКЫТТА КАЙТКАН ЖОК!',
       statusActive: 'АКТИВДҮҮ МАРШРУТ: УБАКЫТ КҮТҮЛҮҮДӨ',
       statusSafe: 'КООПСУЗ: ЖҮРГҮНЧҮ ТҮШКӨНҮН ТАСТЫКТАДЫ',
@@ -461,6 +472,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       cloudSynced: 'Синхронизировано с сервером',
       localOnlyNotice:
         'Локальный режим: сохранено в телефоне. Обязательно перешлите карточку близким перед потерей сети.',
+      connectTelegramBotBtn: 'Подключить авто-тревогу в Telegram',
+      telegramLinkedBadge: 'Telegram близкого подключён (авто-тревога активна)',
+      telegramBotPendingHint:
+        'Отправьте эту ссылку близкому — как только он нажмёт Start в боте, сервер сам пришлёт тревогу, даже если ваш телефон сядет.',
       historyTitle: 'История выходов',
       statusLabels: {
         active: 'Активен',
@@ -472,6 +487,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     rescue: {
       title: 'КАРТОЧКА ТРЕВОГИ (DEAD MAN’S SWITCH)',
       backToApp: 'Назад в приложение',
+      liveCloudBadge: 'Обновляется из облака (каждые 15с)',
+      lastUpdatedLabel: 'Обновлено',
       statusOverdue: 'ВНИМАНИЕ: ЧЕЛОВЕК НЕ ОТМЕТИЛСЯ ВОВРЕМЯ!',
       statusActive: 'АКТИВНЫЙ ВЫХОД: ОЖИДАНИЕ ОТМЕТКИ',
       statusSafe: 'В БЕЗОПАСНОСТИ: СПУСК ПОДТВЕРЖДЁН',
@@ -642,6 +659,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       cloudSynced: 'Synced to cloud backend',
       localOnlyNotice:
         'Local-only mode: stored on device. Share the safety card below before losing cell coverage.',
+      connectTelegramBotBtn: 'Link Telegram Auto-Alert',
+      telegramLinkedBadge: 'Telegram contact linked (auto-alert active)',
+      telegramBotPendingHint:
+        'Send this bot link to your contact — once they tap Start, our server auto-alerts them even if your phone battery dies.',
       historyTitle: 'Recent Timers',
       statusLabels: {
         active: 'Active',
@@ -653,6 +674,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     rescue: {
       title: 'RESCUE ALERT (DEAD MAN’S SWITCH)',
       backToApp: 'Back to App',
+      liveCloudBadge: 'Live Cloud Sync (15s)',
+      lastUpdatedLabel: 'Last updated',
       statusOverdue: 'URGENT: HIKER MISSED CHECK-IN DEADLINE!',
       statusActive: 'ACTIVE HIKE: AWAITING CHECK-IN',
       statusSafe: 'SAFE: HIKER CONFIRMED RETURN',

@@ -11,6 +11,7 @@ import { SOSView } from './features/sos/SOSView';
 import { RescueView } from './features/timer/RescueView';
 import { TimerView } from './features/timer/TimerView';
 import { TRANSLATIONS } from './i18n/translations';
+import { createCloudSession, patchCloudSession } from './services/cloudSync';
 import type { LiveGpsFix } from './types/gps';
 import type { Language } from './utils/geo';
 
@@ -55,6 +56,7 @@ export function App() {
 
   const trackingSessionRef = useRef<string>(crypto.randomUUID());
   const lastLoggedAtRef = useRef<number>(0);
+  const lastCloudHeartbeatRef = useRef<number>(0);
 
   const effectiveFix = simFix ?? realFix;
   const t = TRANSLATIONS[lang];
@@ -129,6 +131,48 @@ export function App() {
       accuracy: effectiveFix.accuracyM
     });
   }, [isTracking, effectiveFix, ecoMode]);
+
+  // Opportunistic Live GPS Cloud Heartbeat for active Dead Man's Switch timers (throttled to 90s)
+  useEffect(() => {
+    if (!effectiveFix || effectiveFix.simulated || !isOnline) return;
+    const now = Date.now();
+    if (now - lastCloudHeartbeatRef.current < 90000) return;
+
+    lastCloudHeartbeatRef.current = now;
+    void (async () => {
+      const timers = await db.safetyTimers.where('status').equals('active').toArray();
+      const activeTimer = timers[0];
+      if (!activeTimer) return;
+
+      await db.safetyTimers.update(activeTimer.id, {
+        lastLat: effectiveFix.lat,
+        lastLon: effectiveFix.lon,
+        lastAlt: effectiveFix.altitudeM,
+        lastUpdatedAt: now
+      });
+
+      if (!activeTimer.syncedToCloud && activeTimer.editSecret) {
+        const created = await createCloudSession({
+          ...activeTimer,
+          lastLat: effectiveFix.lat,
+          lastLon: effectiveFix.lon,
+          lastAlt: effectiveFix.altitudeM
+        });
+        if (created.ok) {
+          await db.safetyTimers.update(activeTimer.id, {
+            syncedToCloud: true,
+            telegramLinked: created.telegramLinked
+          });
+        }
+      } else if (activeTimer.editSecret) {
+        await patchCloudSession(activeTimer.id, activeTimer.editSecret, {
+          lastLat: effectiveFix.lat,
+          lastLon: effectiveFix.lon,
+          lastAlt: effectiveFix.altitudeM
+        });
+      }
+    })();
+  }, [effectiveFix, isOnline]);
 
   const acceptDisclaimer = () => {
     localStorage.setItem(DISCLAIMER_KEY, '1');
