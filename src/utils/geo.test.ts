@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildEmercomBrief,
+  buildRouteDirectionChevrons,
   buildSosSmsBody,
+  buildTacticalGridGeoJSON,
   calculateBearing,
+  computeTightRouteBounds,
   distanceToPolylineMeters,
   formatBishkekDateTime,
   formatDMS,
@@ -89,5 +92,49 @@ describe('geo safety utilities', () => {
     expect(brief).toContain('03.12, 18:30 (UTC+6)');
     expect(brief).toContain('42.54800, 74.48200');
     expect(brief).toContain('https://maps.google.com/?q=42.548,74.482');
+  });
+
+  it('computes tight route bounds ignoring distant outliers and enforcing minimum span', () => {
+    const poly: Array<[number, number]> = [
+      [74.482, 42.562],
+      [74.492, 42.555],
+      [74.505, 42.548]
+    ];
+    const bounds = computeTightRouteBounds(poly, [
+      { lat: 42.556, lon: 74.494 }, // near trail (< 1.5 km) -> included
+      { lat: 41.0, lon: 76.0 } // distant outlier -> ignored
+    ]);
+    expect(bounds[0]).toBeCloseTo(74.482, 3);
+    expect(bounds[2]).toBeCloseTo(74.505, 3);
+    expect(bounds[1]).toBeCloseTo(42.548, 3);
+    expect(bounds[3]).toBeCloseTo(42.562, 3);
+
+    // Single-point / near-zero span fallback stays strictly positive
+    const single = computeTightRouteBounds([[74.482, 42.562]]);
+    expect(single[2] - single[0]).toBeGreaterThanOrEqual(0.0024);
+    expect(single[3] - single[1]).toBeGreaterThanOrEqual(0.0024);
+  });
+
+  it('generates valid directional chevrons and tactical coordinate grid GeoJSON', () => {
+    const poly: Array<[number, number]> = [
+      [74.482, 42.562],
+      [74.495, 42.554],
+      [74.51, 42.545]
+    ];
+    const chevrons = buildRouteDirectionChevrons(poly, 700);
+    expect(chevrons.length).toBeGreaterThanOrEqual(2);
+    for (const c of chevrons) {
+      expect(c).toHaveLength(3);
+      for (const [lon, lat] of c) {
+        expect(Number.isFinite(lon)).toBe(true);
+        expect(Number.isFinite(lat)).toBe(true);
+      }
+    }
+    expect(buildRouteDirectionChevrons([], 700)).toEqual([]);
+
+    const grid = buildTacticalGridGeoJSON([74.48, 42.54, 74.51, 42.56]);
+    expect(grid.type).toBe('FeatureCollection');
+    expect(grid.features.length).toBeGreaterThan(10);
+    expect(grid.features[0].geometry.type).toBe('LineString');
   });
 });

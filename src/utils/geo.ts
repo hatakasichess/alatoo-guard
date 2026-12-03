@@ -316,3 +316,203 @@ export function getTilesForBounds(
   }
   return tiles;
 }
+
+/**
+ * Computes tight [minLon, minLat, maxLon, maxLat] camera bounds from actual route polyline
+ * (plus nearby trail points within 1.5 km) so MapLibre zooms tightly onto the trail.
+ */
+export function computeTightRouteBounds(
+  polyline: Array<[number, number]>,
+  extraPoints: Array<{ lat: number; lon: number }> = []
+): [number, number, number, number] {
+  if (polyline.length === 0) {
+    if (extraPoints.length > 0) {
+      const p = extraPoints[0];
+      return [p.lon - 0.0025, p.lat - 0.0025, p.lon + 0.0025, p.lat + 0.0025];
+    }
+    // Fallback: Bishkek / Ala-Archa corridor
+    return [74.47, 42.54, 74.52, 42.57];
+  }
+
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+
+  for (const [lon, lat] of polyline) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+
+  for (const pt of extraPoints) {
+    const { distanceMeters } = distanceToPolylineMeters(pt, polyline);
+    if (distanceMeters <= 1500) {
+      if (pt.lon < minLon) minLon = pt.lon;
+      if (pt.lon > maxLon) maxLon = pt.lon;
+      if (pt.lat < minLat) minLat = pt.lat;
+      if (pt.lat > maxLat) maxLat = pt.lat;
+    }
+  }
+
+  const minSpanDeg = 0.0025;
+  const centerLon = (minLon + maxLon) / 2;
+  const centerLat = (minLat + maxLat) / 2;
+  const halfLon = Math.max(minSpanDeg / 2, (maxLon - minLon) / 2);
+  const halfLat = Math.max(minSpanDeg / 2, (maxLat - minLat) / 2);
+
+  return [
+    centerLon - halfLon,
+    centerLat - halfLat,
+    centerLon + halfLon,
+    centerLat + halfLat
+  ];
+}
+
+/**
+ * Emits 3-vertex directional chevron polylines pointing uphill along the route geometry.
+ * Uses pure vector lines (zero glyphs/sprite assets needed) so direction arrows work offline.
+ */
+export function buildRouteDirectionChevrons(
+  polyline: Array<[number, number]>,
+  intervalMeters = 700
+): Array<Array<[number, number]>> {
+  if (polyline.length < 2) return [];
+
+  let totalLength = 0;
+  const segLengths: number[] = [];
+  for (let i = 0; i < polyline.length - 1; i++) {
+    const [lonA, latA] = polyline[i];
+    const [lonB, latB] = polyline[i + 1];
+    const len = haversineMeters(latA, lonA, latB, lonB);
+    segLengths.push(len);
+    totalLength += len;
+  }
+
+  if (totalLength < 150) return [];
+
+  const chevrons: Array<Array<[number, number]>> = [];
+  const stepMeters = Math.max(150, intervalMeters);
+  const targets: number[] = [];
+
+  if (totalLength < stepMeters) {
+    targets.push(totalLength * 0.5);
+  } else {
+    for (let d = stepMeters * 0.65; d < totalLength - 120; d += stepMeters) {
+      targets.push(d);
+    }
+    if (targets.length === 0) {
+      targets.push(totalLength * 0.5);
+    }
+  }
+
+  const wingLenMeters = 32;
+  const backCos = Math.cos(toRad(38)); // 180 - 142 deg sweep
+  const sideSin = Math.sin(toRad(38));
+
+  let cursor = 0;
+  let segIdx = 0;
+
+  for (const targetDist of targets) {
+    while (segIdx < segLengths.length - 1 && cursor + segLengths[segIdx] < targetDist) {
+      cursor += segLengths[segIdx];
+      segIdx++;
+    }
+    const segLen = segLengths[segIdx];
+    if (segLen <= 0) continue;
+
+    const [lonA, latA] = polyline[segIdx];
+    const [lonB, latB] = polyline[segIdx + 1];
+    const frac = Math.max(0, Math.min(1, (targetDist - cursor) / segLen));
+    const tipLon = lonA + frac * (lonB - lonA);
+    const tipLat = latA + frac * (latB - latA);
+
+    const mPerDegLat = 111320;
+    const mPerDegLon = 111320 * Math.max(0.2, Math.cos(toRad(tipLat)));
+    const dx = (lonB - lonA) * mPerDegLon;
+    const dy = (latB - latA) * mPerDegLat;
+    const vecLen = Math.hypot(dx, dy);
+    if (vecLen < 1) continue;
+
+    const ux = dx / vecLen;
+    const uy = dy / vecLen;
+    const bx = -ux;
+    const by = -uy;
+    const px = -uy;
+    const py = ux;
+
+    const leftLon = tipLon + ((bx * backCos + px * sideSin) * wingLenMeters) / mPerDegLon;
+    const leftLat = tipLat + ((by * backCos + py * sideSin) * wingLenMeters) / mPerDegLat;
+    const rightLon = tipLon + ((bx * backCos - px * sideSin) * wingLenMeters) / mPerDegLon;
+    const rightLat = tipLat + ((by * backCos - py * sideSin) * wingLenMeters) / mPerDegLat;
+
+    chevrons.push([
+      [leftLon, leftLat],
+      [tipLon, tipLat],
+      [rightLon, rightLat]
+    ]);
+  }
+
+  return chevrons;
+}
+
+export interface TacticalGridGeoJSON {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    properties: Record<string, never>;
+    geometry: {
+      type: 'LineString';
+      coordinates: Array<[number, number]>;
+    };
+  }>;
+}
+
+/**
+ * Generates a subtle 0.01° (~1.1 km) lat/lon reference grid GeoJSON covering padded route bounds.
+ */
+export function buildTacticalGridGeoJSON(
+  bounds: [number, number, number, number]
+): TacticalGridGeoJSON {
+  const padDeg = 0.04;
+  const stepDeg = 0.01;
+  const minLon = Math.floor((bounds[0] - padDeg) / stepDeg) * stepDeg;
+  const minLat = Math.floor((bounds[1] - padDeg) / stepDeg) * stepDeg;
+  const maxLon = Math.ceil((bounds[2] + padDeg) / stepDeg) * stepDeg;
+  const maxLat = Math.ceil((bounds[3] + padDeg) / stepDeg) * stepDeg;
+
+  const features: TacticalGridGeoJSON['features'] = [];
+
+  for (let lon = minLon; lon <= maxLon + 1e-6; lon += stepDeg) {
+    const roundedLon = Number(lon.toFixed(4));
+    features.push({
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [roundedLon, minLat],
+          [roundedLon, maxLat]
+        ]
+      }
+    });
+  }
+
+  for (let lat = minLat; lat <= maxLat + 1e-6; lat += stepDeg) {
+    const roundedLat = Number(lat.toFixed(4));
+    features.push({
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [minLon, roundedLat],
+          [maxLon, roundedLat]
+        ]
+      }
+    });
+  }
+
+  return { type: 'FeatureCollection', features };
+}

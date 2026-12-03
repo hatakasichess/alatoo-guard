@@ -25,8 +25,8 @@ export default defineConfig({
         name: 'AlaToo Guard',
         short_name: 'AlaTooGuard',
         description: 'Offline-first mountain safety navigator, Dead Man’s Switch timer, and SOS beacon for Kyrgyzstan',
-        theme_color: '#000000',
-        background_color: '#000000',
+        theme_color: '#080B0F',
+        background_color: '#080B0F',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -46,27 +46,27 @@ export default defineConfig({
             urlPattern: /^https:\/\/([a-c]\.)?tile\.opentopomap\.org\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'mountain-map-tiles',
+              cacheName: 'mountain-map-tiles-v2',
               expiration: {
                 maxEntries: 4000,
                 maxAgeSeconds: 60 * 60 * 24 * 30
               },
               cacheableResponse: {
-                statuses: [0, 200]
+                statuses: [200]
               }
             }
           },
           {
-            urlPattern: /^https:\/\/tile\.openstreetmap\.org\/.*/i,
+            urlPattern: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'mountain-map-tiles',
+              cacheName: 'mountain-map-tiles-v2',
               expiration: {
                 maxEntries: 4000,
                 maxAgeSeconds: 60 * 60 * 24 * 30
               },
               cacheableResponse: {
-                statuses: [0, 200]
+                statuses: [200]
               }
             }
           },

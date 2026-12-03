@@ -83,6 +83,12 @@ export interface TranslationDict {
     simSummit: string;
     pointsRecorded: string;
     centerOnMe: string;
+    fitRoute: string;
+    basemapTopo: string;
+    basemapClean: string;
+    startMarker: string;
+    finishMarker: string;
+    tileFallbackNotice: string;
     bgGpsActiveBadge: string;
     community: {
       addPointBtn: string;
@@ -332,6 +338,12 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simSummit: 'Чоку / Ашуу',
       pointsRecorded: 'Жазылган чекиттер',
       centerOnMe: 'Менин ордум',
+      fitRoute: 'Маршрут',
+      basemapTopo: 'Топо',
+      basemapClean: 'Так карта',
+      startMarker: 'Старт',
+      finishMarker: 'Финиш',
+      tileFallbackNotice: 'Топо-сервер жай иштеп жатат — так картага которулду',
       bgGpsActiveBadge: 'Фондук GPS иштеп жатат (экранды өчүрсө болот)',
       community: {
         addPointBtn: '+ Чекит / Коркунуч',
@@ -587,6 +599,12 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simSummit: 'Вершина / Перевал',
       pointsRecorded: 'Точек в следе',
       centerOnMe: 'Где я',
+      fitRoute: 'Весь маршрут',
+      basemapTopo: 'Топо',
+      basemapClean: 'Чёткая',
+      startMarker: 'Старт',
+      finishMarker: 'Финиш',
+      tileFallbackNotice: 'Топо-тайлы перегружены — включена чёткая карта троп',
       bgGpsActiveBadge: 'Фоновый GPS (экран можно выключить)',
       community: {
         addPointBtn: '+ Точка / Опасность',
@@ -842,6 +860,12 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simSummit: 'Summit / Pass',
       pointsRecorded: 'Points logged',
       centerOnMe: 'Center',
+      fitRoute: 'Fit Route',
+      basemapTopo: 'Topo',
+      basemapClean: 'Crisp',
+      startMarker: 'Start',
+      finishMarker: 'Summit',
+      tileFallbackNotice: 'Topo server slow — switched to crisp trail map',
       bgGpsActiveBadge: 'Background GPS (safe to lock screen)',
       community: {
         addPointBtn: '+ Signal / Hazard',

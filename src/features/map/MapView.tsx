@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
   AlertTriangle,
@@ -8,6 +8,7 @@ import {
   Crosshair,
   Download,
   MapPinPlus,
+  Maximize2,
   Navigation,
   Play,
   Square,
@@ -27,10 +28,14 @@ import {
 } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { isNativeApp } from '../../services/nativeGps';
+import { purgeLegacyOpaqueTileCache } from '../../services/offlinePack';
 import type { LiveGpsFix } from '../../types/gps';
 import {
   bearingToCardinal,
+  buildRouteDirectionChevrons,
+  buildTacticalGridGeoJSON,
   calculateBearing,
+  computeTightRouteBounds,
   distanceToPolylineMeters,
   formatDistance,
   type Language
@@ -39,6 +44,11 @@ import { exportBreadcrumbsToGpx } from '../../utils/gpx';
 import { filterUnsyncedOrUnverifiedPending, isReportNearRoute } from '../../utils/reports';
 
 const CONFIRMED_REPORTS_KEY = 'alatoo_confirmed_reports_v1';
+const BASEMAP_STORAGE_KEY = 'alatoo_map_basemap_v1';
+
+type BasemapMode = 'clean' | 'topo';
+
+const FIT_BOUNDS_PADDING = { top: 68, bottom: 48, left: 72, right: 68 };
 
 function getConfirmedSet(): Set<string> {
   try {
@@ -59,6 +69,65 @@ function markConfirmedLocally(id: string): void {
   } catch {
     // ignore storage quota errors
   }
+}
+
+function buildEndpointElement(label: string, elevationM: number, dotColor: string): HTMLDivElement {
+  const el = document.createElement('div');
+  el.className = 'route-endpoint-pill';
+
+  const dot = document.createElement('span');
+  dot.className = 'route-endpoint-dot';
+  dot.style.backgroundColor = dotColor;
+  el.appendChild(dot);
+
+  const text = document.createElement('span');
+  text.textContent = `${label} · ${elevationM} м`;
+  el.appendChild(text);
+
+  return el;
+}
+
+function buildRouteGeoJSON(polyline: Array<[number, number]>) {
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: {
+      type: 'LineString' as const,
+      coordinates: polyline
+    }
+  };
+}
+
+function buildArrowsGeoJSON(polyline: Array<[number, number]>) {
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: {
+      type: 'MultiLineString' as const,
+      coordinates: buildRouteDirectionChevrons(polyline, 700)
+    }
+  };
+}
+
+function buildEndpointsGeoJSON(polyline: Array<[number, number]>) {
+  if (polyline.length < 2) {
+    return { type: 'FeatureCollection' as const, features: [] };
+  }
+  return {
+    type: 'FeatureCollection' as const,
+    features: [
+      {
+        type: 'Feature' as const,
+        properties: { color: '#10B981' },
+        geometry: { type: 'Point' as const, coordinates: polyline[0] }
+      },
+      {
+        type: 'Feature' as const,
+        properties: { color: '#FF5500' },
+        geometry: { type: 'Point' as const, coordinates: polyline[polyline.length - 1] }
+      }
+    ]
+  };
 }
 
 interface MapViewProps {
@@ -115,7 +184,19 @@ export function MapView({
   );
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const startMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const finishMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [mapReady, setMapReady] = useState(false);
+
+  const [basemap, setBasemap] = useState<BasemapMode>(() => {
+    try {
+      const saved = localStorage.getItem(BASEMAP_STORAGE_KEY);
+      return saved === 'topo' || saved === 'clean' ? saved : 'clean';
+    } catch {
+      return 'clean';
+    }
+  });
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
   const [visibleLayers, setVisibleLayers] = useState<Record<RescuePointType, boolean>>({
     signal: true,
@@ -139,17 +220,33 @@ export function MapView({
   const [reportToast, setReportToast] = useState<string | null>(null);
 
   const pickModeRef = useRef(false);
+  const basemapRef = useRef<BasemapMode>(basemap);
+  const topoErrorsRef = useRef(0);
   const onConfirmRef = useRef(onConfirmReport);
   const tRef = useRef(t);
   const fallbackElevRef = useRef(route.minElevationM);
+  const isFirstRouteEffectRef = useRef(true);
 
   pickModeRef.current = pickMode;
+  basemapRef.current = basemap;
   onConfirmRef.current = onConfirmReport;
   tRef.current = t;
   fallbackElevRef.current =
     gpsFix?.altitudeM !== null && gpsFix?.altitudeM !== undefined
       ? Math.round(gpsFix.altitudeM)
       : route.minElevationM;
+
+  useEffect(() => {
+    void purgeLegacyOpaqueTileCache();
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BASEMAP_STORAGE_KEY, basemap);
+    } catch {
+      // ignore storage errors
+    }
+  }, [basemap]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -170,7 +267,7 @@ export function MapView({
   );
   const communityCount = nearbyVerified.length + nearbyPending.length;
 
-  // Refresh breadcrumbs when tracking or route changes
+  // Refresh breadcrumbs when tracking or GPS changes
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -185,327 +282,495 @@ export function MapView({
     };
   }, [isTracking, gpsFix?.timestamp]);
 
-  // Initialize MapLibre once
+  // Initialize MapLibre once with zero-latency inline style + tight initial camera bounds
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return;
+    const containerEl = mapContainerRef.current;
+    if (!containerEl || mapRef.current) return;
+
+    const initialBounds = computeTightRouteBounds(route.polyline, route.rescuePoints);
+    const initialGrid = buildTacticalGridGeoJSON(initialBounds);
+    const initialBasemap = basemapRef.current;
 
     const map = new maplibregl.Map({
-      container: mapContainerRef.current,
+      container: containerEl,
+      bounds: initialBounds,
+      fitBoundsOptions: {
+        padding: FIT_BOUNDS_PADDING,
+        maxZoom: 16.2
+      },
+      minZoom: 5,
+      maxZoom: 18,
       style: {
         version: 8,
         sources: {
+          'tactical-grid-source': {
+            type: 'geojson',
+            data: initialGrid
+          },
+          'osm-clean': {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            maxzoom: 18,
+            attribution: '© OpenStreetMap'
+          },
           opentopomap: {
             type: 'raster',
-            tiles: [
-              'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
-              'https://b.tile.opentopomap.org/{z}/{x}/{y}.png',
-              'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'
-            ],
+            tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            maxzoom: 16,
+            maxzoom: 15,
             attribution: '© OpenTopoMap (CC-BY-SA) • © OpenStreetMap'
+          },
+          'route-source': {
+            type: 'geojson',
+            data: buildRouteGeoJSON(route.polyline)
+          },
+          'route-arrows-source': {
+            type: 'geojson',
+            data: buildArrowsGeoJSON(route.polyline)
+          },
+          'route-endpoints-source': {
+            type: 'geojson',
+            data: buildEndpointsGeoJSON(route.polyline)
+          },
+          'breadcrumb-source': {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] }
+          },
+          'rescue-points-source': {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] }
+          },
+          'user-location-source': {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] }
           }
         },
         layers: [
           {
             id: 'background',
             type: 'background',
-            paint: { 'background-color': '#080B0F' }
+            paint: { 'background-color': '#0B1219' }
+          },
+          {
+            id: 'tactical-grid-line',
+            type: 'line',
+            source: 'tactical-grid-source',
+            paint: {
+              'line-color': 'rgba(56, 189, 248, 0.09)',
+              'line-width': 1
+            }
+          },
+          {
+            id: 'osm-clean-layer',
+            type: 'raster',
+            source: 'osm-clean',
+            layout: {
+              visibility: initialBasemap === 'clean' ? 'visible' : 'none'
+            },
+            paint: {
+              'raster-opacity': 1,
+              'raster-fade-duration': 120
+            }
           },
           {
             id: 'topo-tiles',
             type: 'raster',
             source: 'opentopomap',
-            paint: { 'raster-opacity': 0.92 }
+            layout: {
+              visibility: initialBasemap === 'topo' ? 'visible' : 'none'
+            },
+            paint: {
+              'raster-opacity': 1,
+              'raster-fade-duration': 120
+            }
+          },
+          {
+            id: 'route-casing',
+            type: 'line',
+            source: 'route-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#060B11',
+              'line-opacity': 0.92,
+              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 11, 17, 15]
+            }
+          },
+          {
+            id: 'route-border',
+            type: 'line',
+            source: 'route-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#FFFFFF',
+              'line-opacity': 0.96,
+              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 14, 8, 17, 11]
+            }
+          },
+          {
+            id: 'route-line',
+            type: 'line',
+            source: 'route-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#FF5500',
+              'line-opacity': 1,
+              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 14, 5.2, 17, 7.5]
+            }
+          },
+          {
+            id: 'route-arrows-casing',
+            type: 'line',
+            source: 'route-arrows-source',
+            minzoom: 12,
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#060B11',
+              'line-width': 4
+            }
+          },
+          {
+            id: 'route-arrows-line',
+            type: 'line',
+            source: 'route-arrows-source',
+            minzoom: 12,
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#FFFFFF',
+              'line-width': 2
+            }
+          },
+          {
+            id: 'breadcrumb-casing',
+            type: 'line',
+            source: 'breadcrumb-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#060B11',
+              'line-width': 5.5,
+              'line-opacity': 0.85
+            }
+          },
+          {
+            id: 'breadcrumb-line',
+            type: 'line',
+            source: 'breadcrumb-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#FFD60A',
+              'line-width': 3.5,
+              'line-dasharray': [2, 1.5]
+            }
+          },
+          {
+            id: 'route-endpoints-circle',
+            type: 'circle',
+            source: 'route-endpoints-source',
+            paint: {
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6.5, 14, 8, 17, 10],
+              'circle-color': ['get', 'color'],
+              'circle-stroke-width': 2.5,
+              'circle-stroke-color': '#FFFFFF'
+            }
+          },
+          {
+            id: 'rescue-points-circle',
+            type: 'circle',
+            source: 'rescue-points-source',
+            paint: {
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6.5, 14, 8.5, 17, 10.5],
+              'circle-color': ['get', 'color'],
+              'circle-stroke-width': 2.5,
+              'circle-stroke-color': ['coalesce', ['get', 'strokeColor'], '#080B0F']
+            }
+          },
+          {
+            id: 'user-location-halo',
+            type: 'circle',
+            source: 'user-location-source',
+            paint: {
+              'circle-radius': 15,
+              'circle-color': '#38BDF8',
+              'circle-opacity': 0.25
+            }
+          },
+          {
+            id: 'user-location-dot',
+            type: 'circle',
+            source: 'user-location-source',
+            paint: {
+              'circle-radius': 7,
+              'circle-color': '#FFFFFF',
+              'circle-stroke-width': 3,
+              'circle-stroke-color': '#0284C7'
+            }
           }
         ]
-      },
-      center: [route.trailhead.lon, route.trailhead.lat],
-      zoom: 12.5
+      }
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
 
-    map.on('load', () => {
-      map.addSource('route-source', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] }
+    // Interactive map handlers work immediately with inline style
+    map.on('click', (e) => {
+      if (!pickModeRef.current) return;
+      setDraftCoords({
+        lat: e.lngLat.lat,
+        lon: e.lngLat.lng,
+        elevationM: fallbackElevRef.current
       });
-      map.addLayer({
-        id: 'route-line',
-        type: 'line',
-        source: 'route-source',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': '#38BDF8',
-          'line-width': 4,
-          'line-opacity': 0.9
-        }
-      });
-
-      map.addSource('route-endpoints-source', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] }
-      });
-      map.addLayer({
-        id: 'route-endpoints-circle',
-        type: 'circle',
-        source: 'route-endpoints-source',
-        paint: {
-          'circle-radius': 10,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-width': 2.5,
-          'circle-stroke-color': '#FFFFFF'
-        }
-      });
-      map.addLayer({
-        id: 'route-endpoints-label',
-        type: 'symbol',
-        source: 'route-endpoints-source',
-        layout: {
-          'text-field': ['get', 'label'],
-          'text-size': 11,
-          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold']
-        },
-        paint: {
-          'text-color': '#FFFFFF'
-        }
-      });
-
-      map.addSource('breadcrumb-source', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] }
-      });
-      map.addLayer({
-        id: 'breadcrumb-line',
-        type: 'line',
-        source: 'breadcrumb-source',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': '#FFD60A',
-          'line-width': 3.5,
-          'line-dasharray': [2, 1.5]
-        }
-      });
-
-      map.addSource('rescue-points-source', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] }
-      });
-      map.addLayer({
-        id: 'rescue-points-circle',
-        type: 'circle',
-        source: 'rescue-points-source',
-        paint: {
-          'circle-radius': 8,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-width': 2.5,
-          'circle-stroke-color': ['coalesce', ['get', 'strokeColor'], '#0B0F14']
-        }
-      });
-
-      map.addSource('user-location-source', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] }
-      });
-      map.addLayer({
-        id: 'user-location-halo',
-        type: 'circle',
-        source: 'user-location-source',
-        paint: {
-          'circle-radius': 14,
-          'circle-color': '#38BDF8',
-          'circle-opacity': 0.25
-        }
-      });
-      map.addLayer({
-        id: 'user-location-dot',
-        type: 'circle',
-        source: 'user-location-source',
-        paint: {
-          'circle-radius': 7,
-          'circle-color': '#FFFFFF',
-          'circle-stroke-width': 3,
-          'circle-stroke-color': '#0284C7'
-        }
-      });
-
-      map.on('click', (e) => {
-        if (!pickModeRef.current) return;
-        setDraftCoords({
-          lat: e.lngLat.lat,
-          lon: e.lngLat.lng,
-          elevationM: fallbackElevRef.current
-        });
-        setPickMode(false);
-        setReportModalOpen(true);
-      });
-
-      map.on('click', 'rescue-points-circle', (e) => {
-        if (pickModeRef.current) return;
-        const feature = e.features?.[0];
-        if (!feature || feature.geometry.type !== 'Point') return;
-        const coords = feature.geometry.coordinates as [number, number];
-        const props = feature.properties as {
-          id?: string;
-          title?: string;
-          note?: string;
-          operatorInfo?: string;
-          authorName?: string;
-          elevationM?: number;
-          sourceKind?: 'baseline' | 'verified' | 'pending';
-          confirmations?: number;
-          syncedToCloud?: boolean;
-        };
-
-        const communityT = tRef.current.community;
-        const container = document.createElement('div');
-        container.className = 'space-y-1.5 min-w-[180px] max-w-[240px]';
-
-        const h = document.createElement('div');
-        h.className = 'font-bold text-xs text-white';
-        h.textContent = `${props.title ?? ''} (${props.elevationM ?? 0} м)`;
-        container.appendChild(h);
-
-        if (props.operatorInfo) {
-          const op = document.createElement('div');
-          op.className = 'text-[11px] font-semibold text-sky-300';
-          op.textContent = props.operatorInfo;
-          container.appendChild(op);
-        }
-
-        if (props.note) {
-          const p = document.createElement('div');
-          p.className = 'text-[11px] text-slate-300';
-          p.textContent = props.note;
-          container.appendChild(p);
-        }
-
-        if (props.authorName) {
-          const auth = document.createElement('div');
-          auth.className = 'text-[10px] text-slate-400';
-          auth.textContent = props.authorName;
-          container.appendChild(auth);
-        }
-
-        if (props.sourceKind === 'pending') {
-          const badge = document.createElement('div');
-          badge.className =
-            'inline-flex items-center rounded-md bg-amber-500/15 ring-1 ring-amber-400/40 px-2 py-0.5 text-[10px] font-medium text-amber-200';
-          badge.textContent = props.syncedToCloud
-            ? communityT.pendingBadge
-            : communityT.offlinePendingBadge;
-          container.appendChild(badge);
-        } else if (props.sourceKind === 'verified' && props.id) {
-          const reportId = props.id;
-          let count = Number(props.confirmations ?? 1);
-          const footer = document.createElement('div');
-          footer.className = 'pt-1.5 flex items-center justify-between gap-2';
-
-          const badge = document.createElement('span');
-          badge.className = 'text-[11px] font-medium tabular-nums text-emerald-300';
-          badge.textContent = `✓ ${communityT.verifiedBadge} · +${count}`;
-          footer.appendChild(badge);
-
-          const alreadyConfirmed = getConfirmedSet().has(reportId);
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.disabled = alreadyConfirmed;
-          btn.className = alreadyConfirmed
-            ? 'rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300'
-            : 'rounded-lg bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-950 cursor-pointer';
-          btn.textContent = alreadyConfirmed ? communityT.confirmedBtn : communityT.confirmBtn;
-          btn.onclick = () => {
-            if (getConfirmedSet().has(reportId)) return;
-            btn.disabled = true;
-            void onConfirmRef.current(reportId).then((nextCount) => {
-              if (nextCount !== null) {
-                markConfirmedLocally(reportId);
-                count = nextCount;
-                badge.textContent = `✓ ${communityT.verifiedBadge} · +${count}`;
-                btn.textContent = communityT.confirmedBtn;
-                btn.className =
-                  'rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300';
-              } else {
-                btn.disabled = false;
-              }
-            });
-          };
-          footer.appendChild(btn);
-          container.appendChild(footer);
-        }
-
-        new maplibregl.Popup({ offset: 12 }).setLngLat(coords).setDOMContent(container).addTo(map);
-      });
-
-      map.on('mouseenter', 'rescue-points-circle', () => {
-        if (!pickModeRef.current) {
-          map.getCanvas().style.cursor = 'pointer';
-        }
-      });
-      map.on('mouseleave', 'rescue-points-circle', () => {
-        map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
-      });
-
-      setMapReady(true);
+      setPickMode(false);
+      setReportModalOpen(true);
     });
 
+    map.on('click', 'rescue-points-circle', (e) => {
+      if (pickModeRef.current) return;
+      const feature = e.features?.[0];
+      if (!feature || feature.geometry.type !== 'Point') return;
+      const coords = feature.geometry.coordinates as [number, number];
+      const props = feature.properties as {
+        id?: string;
+        title?: string;
+        note?: string;
+        operatorInfo?: string;
+        authorName?: string;
+        elevationM?: number;
+        sourceKind?: 'baseline' | 'verified' | 'pending';
+        confirmations?: number;
+        syncedToCloud?: boolean;
+      };
+
+      const communityT = tRef.current.community;
+      const container = document.createElement('div');
+      container.className = 'space-y-1.5 min-w-[180px] max-w-[240px]';
+
+      const h = document.createElement('div');
+      h.className = 'font-bold text-xs text-white';
+      h.textContent = `${props.title ?? ''} (${props.elevationM ?? 0} м)`;
+      container.appendChild(h);
+
+      if (props.operatorInfo) {
+        const op = document.createElement('div');
+        op.className = 'text-[11px] font-semibold text-sky-300';
+        op.textContent = props.operatorInfo;
+        container.appendChild(op);
+      }
+
+      if (props.note) {
+        const p = document.createElement('div');
+        p.className = 'text-[11px] text-slate-300';
+        p.textContent = props.note;
+        container.appendChild(p);
+      }
+
+      if (props.authorName) {
+        const auth = document.createElement('div');
+        auth.className = 'text-[10px] text-slate-400';
+        auth.textContent = props.authorName;
+        container.appendChild(auth);
+      }
+
+      if (props.sourceKind === 'pending') {
+        const badge = document.createElement('div');
+        badge.className =
+          'inline-flex items-center rounded-md bg-amber-500/15 ring-1 ring-amber-400/40 px-2 py-0.5 text-[10px] font-medium text-amber-200';
+        badge.textContent = props.syncedToCloud
+          ? communityT.pendingBadge
+          : communityT.offlinePendingBadge;
+        container.appendChild(badge);
+      } else if (props.sourceKind === 'verified' && props.id) {
+        const reportId = props.id;
+        let count = Number(props.confirmations ?? 1);
+        const footer = document.createElement('div');
+        footer.className = 'pt-1.5 flex items-center justify-between gap-2';
+
+        const badge = document.createElement('span');
+        badge.className = 'text-[11px] font-medium tabular-nums text-emerald-300';
+        badge.textContent = `✓ ${communityT.verifiedBadge} · +${count}`;
+        footer.appendChild(badge);
+
+        const alreadyConfirmed = getConfirmedSet().has(reportId);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = alreadyConfirmed;
+        btn.className = alreadyConfirmed
+          ? 'rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300'
+          : 'rounded-lg bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-950 cursor-pointer';
+        btn.textContent = alreadyConfirmed ? communityT.confirmedBtn : communityT.confirmBtn;
+        btn.onclick = () => {
+          if (getConfirmedSet().has(reportId)) return;
+          btn.disabled = true;
+          void onConfirmRef.current(reportId).then((nextCount) => {
+            if (nextCount !== null) {
+              markConfirmedLocally(reportId);
+              count = nextCount;
+              badge.textContent = `✓ ${communityT.verifiedBadge} · +${count}`;
+              btn.textContent = communityT.confirmedBtn;
+              btn.className =
+                'rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300';
+            } else {
+              btn.disabled = false;
+            }
+          });
+        };
+        footer.appendChild(btn);
+        container.appendChild(footer);
+      }
+
+      new maplibregl.Popup({ offset: 12 }).setLngLat(coords).setDOMContent(container).addTo(map);
+    });
+
+    map.on('mouseenter', 'rescue-points-circle', () => {
+      if (!pickModeRef.current) {
+        map.getCanvas().style.cursor = 'pointer';
+      }
+    });
+    map.on('mouseleave', 'rescue-points-circle', () => {
+      map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
+    });
+
+    // Auto-fallback from throttled OpenTopoMap tiles to crisp OSM trails
+    map.on('error', (ev) => {
+      const sourceId = (ev as { sourceId?: string }).sourceId;
+      if (sourceId === 'opentopomap' && basemapRef.current === 'topo') {
+        topoErrorsRef.current += 1;
+        if (topoErrorsRef.current >= 3) {
+          topoErrorsRef.current = 0;
+          setBasemap('clean');
+          setFallbackNotice(tRef.current.tileFallbackNotice);
+          window.setTimeout(() => setFallbackNotice(null), 5000);
+        }
+      }
+    });
+
+    const canvas = map.getCanvas();
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+    };
+    const handleContextRestored = () => {
+      map.resize();
+      map.triggerRepaint();
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.resize();
+          })
+        : null;
+    resizeObserver?.observe(containerEl);
+
     mapRef.current = map;
+    setMapReady(true);
+
     return () => {
+      resizeObserver?.disconnect();
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+      startMarkerRef.current?.remove();
+      finishMarkerRef.current?.remove();
+      startMarkerRef.current = null;
+      finishMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
       setMapReady(false);
     };
   }, []);
 
-  // Update route geometry & fit bounds on route change
+  // Toggle raster basemap visibility smoothly
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    topoErrorsRef.current = 0;
+
+    const applyVisibility = () => {
+      if (map.getLayer('osm-clean-layer')) {
+        map.setLayoutProperty(
+          'osm-clean-layer',
+          'visibility',
+          basemap === 'clean' ? 'visible' : 'none'
+        );
+      }
+      if (map.getLayer('topo-tiles')) {
+        map.setLayoutProperty(
+          'topo-tiles',
+          'visibility',
+          basemap === 'topo' ? 'visible' : 'none'
+        );
+      }
+    };
+
+    if (map.isStyleLoaded()) {
+      applyVisibility();
+    } else {
+      map.once('styledata', applyVisibility);
+    }
+  }, [basemap, mapReady]);
+
+  // Sync route geometry, directional chevrons, tactical grid, endpoint elevation pills & tight camera fit
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
+    const tightBounds = computeTightRouteBounds(route.polyline, route.rescuePoints);
+
+    const gridSrc = map.getSource('tactical-grid-source') as maplibregl.GeoJSONSource | undefined;
+    gridSrc?.setData(buildTacticalGridGeoJSON(tightBounds));
+
     const routeSrc = map.getSource('route-source') as maplibregl.GeoJSONSource | undefined;
-    routeSrc?.setData({
-      type: 'Feature',
-      properties: {},
-      geometry: {
-        type: 'LineString',
-        coordinates: route.polyline
-      }
-    });
+    routeSrc?.setData(buildRouteGeoJSON(route.polyline));
+
+    const arrowsSrc = map.getSource('route-arrows-source') as maplibregl.GeoJSONSource | undefined;
+    arrowsSrc?.setData(buildArrowsGeoJSON(route.polyline));
 
     const endpointsSrc = map.getSource('route-endpoints-source') as
       | maplibregl.GeoJSONSource
       | undefined;
+    endpointsSrc?.setData(buildEndpointsGeoJSON(route.polyline));
+
+    startMarkerRef.current?.remove();
+    finishMarkerRef.current?.remove();
+    startMarkerRef.current = null;
+    finishMarkerRef.current = null;
+
     if (route.polyline.length >= 2) {
       const start = route.polyline[0];
       const finish = route.polyline[route.polyline.length - 1];
-      endpointsSrc?.setData({
-        type: 'FeatureCollection',
-        features: [
-          {
-            type: 'Feature',
-            properties: { label: 'S', color: '#16A34A' },
-            geometry: { type: 'Point', coordinates: start }
-          },
-          {
-            type: 'Feature',
-            properties: { label: 'F', color: '#DC2626' },
-            geometry: { type: 'Point', coordinates: finish }
-          }
-        ]
-      });
-    } else {
-      endpointsSrc?.setData({ type: 'FeatureCollection', features: [] });
+
+      startMarkerRef.current = new maplibregl.Marker({
+        element: buildEndpointElement(t.startMarker, route.minElevationM, '#10B981'),
+        anchor: 'top',
+        offset: [0, 12]
+      })
+        .setLngLat(start)
+        .addTo(map);
+
+      finishMarkerRef.current = new maplibregl.Marker({
+        element: buildEndpointElement(t.finishMarker, route.maxElevationM, '#FF5500'),
+        anchor: 'bottom',
+        offset: [0, -12]
+      })
+        .setLngLat(finish)
+        .addTo(map);
     }
 
-    map.fitBounds(
-      [
-        [route.bbox[0], route.bbox[1]],
-        [route.bbox[2], route.bbox[3]]
-      ],
-      { padding: 32, duration: 500 }
-    );
-  }, [route, mapReady]);
+    if (isFirstRouteEffectRef.current) {
+      isFirstRouteEffectRef.current = false;
+      map.fitBounds(tightBounds, {
+        padding: FIT_BOUNDS_PADDING,
+        maxZoom: 16.2,
+        duration: 0
+      });
+    } else {
+      map.fitBounds(tightBounds, {
+        padding: FIT_BOUNDS_PADDING,
+        maxZoom: 16.2,
+        duration: 450
+      });
+    }
+  }, [route, mapReady, t.startMarker, t.finishMarker]);
 
   // Update rescue points layer (baseline + verified community + local pending)
   useEffect(() => {
@@ -523,7 +788,7 @@ export function MapView({
           note: p.note[lang],
           elevationM: p.elevationM,
           color: LAYER_COLORS[p.type],
-          strokeColor: '#0B0F14',
+          strokeColor: '#080B0F',
           sourceKind: 'baseline'
         },
         geometry: {
@@ -638,6 +903,11 @@ export function MapView({
     };
   }, [gpsFix, route.polyline]);
 
+  const showOffTrailAlert = Boolean(
+    trailMetrics?.isOffTrail &&
+      (isTracking || gpsFix?.simulated || (trailMetrics && trailMetrics.distanceMeters <= 5000))
+  );
+
   // Trigger subtle haptic alert if user drifts off-trail while tracking
   const lastAlertRef = useRef<number>(0);
   useEffect(() => {
@@ -666,13 +936,24 @@ export function MapView({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const fitToRoute = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const tightBounds = computeTightRouteBounds(route.polyline, route.rescuePoints);
+    map.fitBounds(tightBounds, {
+      padding: FIT_BOUNDS_PADDING,
+      maxZoom: 16.2,
+      duration: 450
+    });
+  }, [route]);
+
   const centerOnUser = () => {
     const map = mapRef.current;
     if (!map) return;
     if (gpsFix) {
-      map.flyTo({ center: [gpsFix.lon, gpsFix.lat], zoom: 14.5, duration: 500 });
+      map.flyTo({ center: [gpsFix.lon, gpsFix.lat], zoom: 15, duration: 500 });
     } else {
-      map.flyTo({ center: [route.trailhead.lon, route.trailhead.lat], zoom: 13, duration: 500 });
+      fitToRoute();
     }
   };
 
@@ -688,23 +969,38 @@ export function MapView({
       });
       mapRef.current?.flyTo({
         center: [route.trailhead.lon, route.trailhead.lat],
-        zoom: 14,
+        zoom: 15,
         duration: 400
       });
     } else if (preset === 'offtrail') {
       const mid = route.polyline[Math.floor(route.polyline.length / 2)];
-      // ~220m north-west off trail
-      const offLat = mid[1] + 0.002;
-      const offLon = mid[0] - 0.0015;
+      // Test 4 orthogonal ~240m offsets and pick the one genuinely farthest from all trail switchbacks
+      const candidates = [
+        [mid[1] + 0.0022, mid[0]],
+        [mid[1] - 0.0022, mid[0]],
+        [mid[1], mid[0] + 0.0028],
+        [mid[1], mid[0] - 0.0028]
+      ];
+      let bestLat = mid[1] + 0.0022;
+      let bestLon = mid[0] - 0.0018;
+      let maxDist = -1;
+      for (const [cLat, cLon] of candidates) {
+        const d = distanceToPolylineMeters({ lat: cLat, lon: cLon }, route.polyline).distanceMeters;
+        if (d > maxDist) {
+          maxDist = d;
+          bestLat = cLat;
+          bestLon = cLon;
+        }
+      }
       onSetSimFix({
-        lat: offLat,
-        lon: offLon,
+        lat: bestLat,
+        lon: bestLon,
         altitudeM: Math.round((route.minElevationM + route.maxElevationM) / 2),
         accuracyM: 8,
         timestamp: Date.now(),
         simulated: true
       });
-      mapRef.current?.flyTo({ center: [offLon, offLat], zoom: 14.5, duration: 400 });
+      mapRef.current?.flyTo({ center: [bestLon, bestLat], zoom: 15, duration: 400 });
     } else {
       onSetSimFix({
         lat: route.summit.lat,
@@ -716,7 +1012,7 @@ export function MapView({
       });
       mapRef.current?.flyTo({
         center: [route.summit.lon, route.summit.lat],
-        zoom: 14,
+        zoom: 15,
         duration: 400
       });
     }
@@ -799,7 +1095,7 @@ export function MapView({
           ))}
         </select>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={openReportModal}
@@ -812,6 +1108,15 @@ export function MapView({
                 {communityCount}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={fitToRoute}
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-[#FF5500]" />
+            <span>{t.fitRoute}</span>
           </button>
 
           <button
@@ -839,6 +1144,20 @@ export function MapView({
         </div>
       )}
 
+      {fallbackNotice && (
+        <div className="rounded-xl bg-amber-500/12 ring-1 ring-amber-500/30 px-3.5 py-2 text-xs font-medium text-amber-200 flex items-center justify-between gap-2">
+          <span>{fallbackNotice}</span>
+          <button
+            type="button"
+            onClick={() => setFallbackNotice(null)}
+            aria-label="Close"
+            className="text-amber-300 hover:text-white cursor-pointer p-1"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {simFix && (
         <div className="rounded-xl bg-amber-500/15 ring-1 ring-amber-500/35 px-3.5 py-2 text-xs font-medium text-amber-200 flex items-center justify-between gap-2">
           <span>[{t.simulatedBadge}]</span>
@@ -858,7 +1177,7 @@ export function MapView({
         </div>
       )}
 
-      {trailMetrics?.isOffTrail && (
+      {showOffTrailAlert && trailMetrics && (
         <div className="rounded-xl bg-[#FF3B30]/15 ring-1 ring-[#FF3B30]/60 p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-[#FF3B30] shrink-0" />
@@ -882,11 +1201,11 @@ export function MapView({
       )}
 
       {/* Map container */}
-      <div className="relative h-[360px] sm:h-[420px] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#080B0F]">
+      <div className="relative h-[430px] sm:h-[500px] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#0B1219]">
         <div ref={mapContainerRef} className="w-full h-full" />
 
         {/* Translucent Glass Layer Filter Chips */}
-        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[78%]">
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[76%]">
           {(['signal', 'shelter', 'water', 'hazard'] as RescuePointType[]).map((type) => {
             const active = visibleLayers[type];
             return (
@@ -911,6 +1230,40 @@ export function MapView({
             );
           })}
         </div>
+
+        {/* Basemap segmented pill (Crisp / Topo) */}
+        {!pickMode && (
+          <div
+            role="group"
+            aria-label="Basemap"
+            className="absolute bottom-3 left-2.5 inline-flex rounded-xl bg-[#080B0F]/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-[11px] font-medium shadow-lg"
+          >
+            <button
+              type="button"
+              aria-pressed={basemap === 'clean'}
+              onClick={() => setBasemap('clean')}
+              className={`btn-tactile px-2.5 py-1 rounded-lg cursor-pointer ${
+                basemap === 'clean'
+                  ? 'bg-white text-slate-950 font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {t.basemapClean}
+            </button>
+            <button
+              type="button"
+              aria-pressed={basemap === 'topo'}
+              onClick={() => setBasemap('topo')}
+              className={`btn-tactile px-2.5 py-1 rounded-lg cursor-pointer ${
+                basemap === 'topo'
+                  ? 'bg-white text-slate-950 font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {t.basemapTopo}
+            </button>
+          </div>
+        )}
 
         {pickMode && (
           <div className="absolute bottom-3 inset-x-3 rounded-xl bg-[#080B0F]/92 backdrop-blur-md ring-1 ring-sky-400/50 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xl">
