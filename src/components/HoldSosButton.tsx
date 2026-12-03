@@ -67,7 +67,7 @@ export function HoldSosButton({ label, holdingLabel, onActivate }: HoldSosButton
       onPointerLeave={stopHold}
       onPointerCancel={stopHold}
       aria-label={label}
-      className="relative overflow-hidden select-none touch-none flex items-center justify-center gap-2 rounded-xl bg-[#FF3B30] hover:bg-red-600 active:scale-[0.98] text-white font-bold text-sm px-4 min-h-11 shadow-lg shadow-red-950/60 border border-red-400/40 transition-transform cursor-pointer"
+      className="btn-tactile relative overflow-hidden select-none touch-none inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF3B30] hover:bg-[#e5352b] text-white font-semibold text-[11px] sm:text-[13px] px-2.5 sm:px-3.5 min-h-10 sm:min-h-11 ring-1 ring-inset ring-white/20 shadow-xs cursor-pointer tabular-nums"
     >
       {holding && (
         <span

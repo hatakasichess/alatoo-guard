@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Clock, Map as MapIcon, Mountain, ShieldAlert, Wifi, WifiOff } from 'lucide-react';
+import { BookOpen, Clock, Map as MapIcon, Mountain, ShieldAlert } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
@@ -489,7 +489,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#080B0F] text-slate-100 flex flex-col">
       {!disclaimerAccepted && <DisclaimerModal t={t.disclaimer} onAccept={acceptDisclaimer} />}
 
       {sosActive && (
@@ -503,38 +503,47 @@ export function App() {
         />
       )}
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#0B0F14]/95 backdrop-blur-md">
-        <div className="mx-auto max-w-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+      {/* Sticky Liquid Glass Header */}
+      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#080B0F]/82 backdrop-blur-xl border-b border-white/[0.07]">
+        <div className="mx-auto max-w-2xl px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-black text-base tracking-tight text-white truncate">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="font-semibold text-sm sm:text-[15px] tracking-tight text-white truncate">
                 {t.appName}
               </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border ${
-                  isOnline
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                    : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                }`}
-              >
-                {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-                {isOnline ? t.online : t.offline}
+              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-slate-400 shrink-0">
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isOnline ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
+                <span className="hidden sm:inline">{isOnline ? t.online : t.offline}</span>
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 truncate">{t.appSubtitle}</div>
+            <div className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+              <span className="sm:hidden">{isOnline ? t.online : t.offline} · </span>
+              {t.appSubtitle}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* 1-tap Language Switcher */}
-            <div className="flex rounded-xl bg-[#131A22] border border-slate-800 p-0.5 text-[11px] font-bold">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Segmented Language Switcher */}
+            <div
+              role="group"
+              aria-label="Language"
+              className="inline-flex rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.07] p-0.5 text-[10px] sm:text-[11px] font-semibold"
+            >
               {(['ky', 'ru', 'en'] as Language[]).map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLang(code)}
-                  className={`px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                    lang === code ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+                  aria-pressed={lang === code}
+                  className={`btn-tactile min-h-8 px-1.5 sm:px-2 rounded-md cursor-pointer ${
+                    lang === code
+                      ? 'bg-white/[0.14] text-white shadow-xs'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   {code === 'ky' ? 'КЫР' : code === 'ru' ? 'РУС' : 'ENG'}
@@ -552,16 +561,16 @@ export function App() {
       </header>
 
       {nearDeadlineTimer && (
-        <div className="bg-amber-500/15 border-b border-amber-500/40 px-3.5 py-2.5">
+        <div className="bg-amber-500/10 border-b border-amber-500/25 px-3.5 py-2.5">
           <div className="mx-auto max-w-2xl flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+            <div className="flex items-center gap-2 text-xs font-medium text-amber-200">
+              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
               <span>{t.timer.reminderBanner}</span>
             </div>
             <button
               type="button"
               onClick={() => void handleQuickSafeCheckIn()}
-              className="min-h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 text-xs font-black text-white cursor-pointer"
+              className="btn-tactile min-h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 text-xs font-semibold text-slate-950 cursor-pointer"
             >
               {t.timer.reminderCheckInBtn}
             </button>
@@ -570,7 +579,7 @@ export function App() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-24">
+      <main className="flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'routes' && (
           <RoutesView
             lang={lang}
@@ -593,7 +602,7 @@ export function App() {
         {activeTab === 'map' && (
           <Suspense
             fallback={
-              <div className="h-[380px] rounded-2xl border border-slate-800 bg-[#131A22] flex items-center justify-center text-xs font-bold text-slate-400">
+              <div className="surface-card h-[380px] flex items-center justify-center text-xs font-medium text-slate-400">
                 {t.tabs.map}...
               </div>
             }
@@ -644,8 +653,11 @@ export function App() {
         {activeTab === 'guides' && <GuidesView lang={lang} t={t.guides} />}
       </main>
 
-      {/* Fixed Bottom Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-800 bg-[#0B0F14]/95 backdrop-blur-md">
+      {/* Fixed Liquid Glass Bottom Navigation */}
+      <nav
+        aria-label="Primary"
+        className="fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] bg-[#080B0F]/86 backdrop-blur-xl border-t border-white/[0.07]"
+      >
         <div className="mx-auto max-w-2xl grid grid-cols-4">
           {(
             [
@@ -660,12 +672,22 @@ export function App() {
               <button
                 key={id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTab(id)}
-                className={`min-h-16 flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                  active ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
+                className={`btn-tactile relative min-h-[56px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
+                  active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Icon className={`w-5 h-5 ${active ? 'text-sky-400' : 'text-slate-400'}`} />
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 h-0.5 w-6 rounded-full bg-sky-400"
+                  />
+                )}
+                <Icon
+                  strokeWidth={active ? 2.25 : 1.75}
+                  className={`w-5 h-5 ${active ? 'text-sky-400' : 'text-slate-400'}`}
+                />
                 <span>{label}</span>
               </button>
             );

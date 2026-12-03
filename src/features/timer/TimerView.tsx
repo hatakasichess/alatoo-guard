@@ -84,6 +84,13 @@ function formatRemaining(ms: number): string {
   )}`;
 }
 
+const HISTORY_STATUS_DOT: Record<SafetyTimerRecord['status'], string> = {
+  active: 'bg-sky-400',
+  overdue: 'bg-[#FF3B30]',
+  checked_in: 'bg-emerald-400',
+  cancelled: 'bg-slate-500'
+};
+
 export function TimerView({
   lang,
   t,
@@ -278,39 +285,40 @@ export function TimerView({
 
     return (
       <div className="space-y-4 pb-6">
+        {/* Hero Countdown Card */}
         <div
-          className={`rounded-2xl border-2 p-5 space-y-4 ${
+          className={`surface-card p-5 space-y-4 ${
             isOverdue
-              ? 'border-[#FF3B30] bg-red-950/40'
-              : 'border-emerald-500/60 bg-[#131A22]'
+              ? 'ring-1 ring-[#FF3B30]/70 bg-[#FF3B30]/[0.06]'
+              : 'ring-1 ring-emerald-500/35'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider ${
+              className={`inline-flex items-center gap-2 text-xs font-semibold ${
                 isOverdue ? 'text-[#FF3B30]' : 'text-emerald-400'
               }`}
             >
               {isOverdue ? (
-                <ShieldAlert className="w-4 h-4 animate-ping" />
+                <ShieldAlert className="w-4 h-4 shrink-0" />
               ) : (
-                <Clock className="w-4 h-4" />
+                <Clock className="w-4 h-4 shrink-0" />
               )}
-              {isOverdue ? t.overdueLabel : t.activeTitle}
+              <span>{isOverdue ? t.overdueLabel : t.activeTitle}</span>
             </span>
-            <span className="text-xs text-slate-400">{route.name[lang]}</span>
+            <span className="text-xs text-slate-400 truncate">{route.name[lang]}</span>
           </div>
 
           <div className="text-center py-2">
             <div className="text-xs text-slate-400 mb-1">{t.remaining}</div>
             <div
-              className={`font-mono text-4xl sm:text-5xl font-black tracking-tight ${
+              className={`font-mono tabular-nums text-4xl sm:text-5xl font-bold tracking-tight ${
                 isOverdue ? 'text-[#FF3B30]' : 'text-white'
               }`}
             >
               {formatRemaining(remainingMs)}
             </div>
-            <div className="text-[11px] font-mono text-amber-300 mt-1">
+            <div className="text-[11px] font-mono tabular-nums text-amber-300 mt-1.5">
               {t.bishkekTimeHint}: {formatBishkekDateTime(activeTimer.deadlineAt)}
             </div>
           </div>
@@ -318,28 +326,28 @@ export function TimerView({
           <button
             type="button"
             onClick={() => void handleCheckIn()}
-            className="w-full min-h-14 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+            className="btn-tactile w-full min-h-13 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer"
           >
-            <CheckCircle2 className="w-6 h-6" />
-            {t.imSafeBtn}
+            <CheckCircle2 className="w-5 h-5" />
+            <span>{t.imSafeBtn}</span>
           </button>
 
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => void handleExtend()}
-              className="min-h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+              className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              {t.extendBtn}
+              <Plus className="w-4 h-4 text-slate-400" />
+              <span>{t.extendBtn}</span>
             </button>
             <button
               type="button"
               onClick={() => void handleCancel()}
-              className="min-h-11 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer"
+              className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.03] ring-1 ring-inset ring-white/[0.07] text-xs font-medium text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <XCircle className="w-4 h-4" />
-              {t.cancelBtn}
+              <span>{t.cancelBtn}</span>
             </button>
           </div>
         </div>
@@ -347,13 +355,13 @@ export function TimerView({
         {/* Telegram Auto-Alert Link Card */}
         {botDeepLink && (
           <div
-            className={`rounded-2xl border p-4 space-y-2.5 ${
+            className={`surface-card p-4 space-y-2.5 ${
               activeTimer.telegramLinked
-                ? 'border-emerald-500/40 bg-emerald-950/20'
-                : 'border-sky-500/40 bg-[#131A22]'
+                ? 'ring-1 ring-emerald-500/30 bg-emerald-500/[0.04]'
+                : 'ring-1 ring-sky-400/25'
             }`}
           >
-            <div className="flex items-center gap-2 text-xs font-bold">
+            <div className="flex items-center gap-2 text-xs font-semibold">
               <Bot
                 className={`w-4 h-4 shrink-0 ${
                   activeTimer.telegramLinked ? 'text-emerald-400' : 'text-sky-400'
@@ -370,10 +378,12 @@ export function TimerView({
                   href={botDeepLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full min-h-11 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white flex items-center justify-center gap-2"
+                  className="btn-tactile w-full min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-2"
                 >
                   <Bot className="w-4 h-4" />
-                  {t.connectTelegramBotBtn} (@{botUsername})
+                  <span>
+                    {t.connectTelegramBotBtn} (@{botUsername})
+                  </span>
                 </a>
               </>
             )}
@@ -381,50 +391,62 @@ export function TimerView({
         )}
 
         {/* Share card */}
-        <div className="rounded-2xl border border-slate-800 bg-[#131A22] p-4 space-y-3">
-          <div className="text-sm font-bold text-white">{t.shareCardTitle}</div>
-          <div
-            className={`text-xs ${
-              activeTimer.syncedToCloud ? 'text-emerald-400 font-semibold' : 'text-slate-400'
-            }`}
-          >
-            {activeTimer.syncedToCloud ? t.cloudSynced : t.localOnlyNotice}
+        <div className="surface-card p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-white">{t.shareCardTitle}</h3>
+            <span
+              className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                activeTimer.syncedToCloud ? 'text-emerald-400' : 'text-slate-400'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  activeTimer.syncedToCloud ? 'bg-emerald-400' : 'bg-slate-500'
+                }`}
+              />
+              <span>{activeTimer.syncedToCloud ? t.cloudSynced : t.localOnlyNotice}</span>
+            </span>
           </div>
 
-          <pre className="rounded-xl bg-[#0B0F14] border border-slate-800 p-3 text-xs text-slate-200 whitespace-pre-wrap font-mono leading-relaxed">
+          <pre className="surface-inset p-3 text-xs text-slate-200 whitespace-pre-wrap font-mono tabular-nums leading-relaxed">
             {shareText}
           </pre>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => void copyShareCard(activeTimer)}
-              className="min-h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              {copied ? t.copied : t.copyCardBtn}
-            </button>
-
             <a
               href={`https://t.me/share/url?url=${encodeURIComponent(
                 botDeepLink ?? `${window.location.origin}/#/rescue/${activeTimer.token}`
               )}&text=${encodeURIComponent(shareText)}`}
               target="_blank"
               rel="noreferrer"
-              className="min-h-11 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+              className="btn-tactile min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-1.5"
             >
               <Send className="w-4 h-4" />
-              {t.sendTelegramBtn}
+              <span>{t.sendTelegramBtn}</span>
             </a>
+
+            <button
+              type="button"
+              onClick={() => void copyShareCard(activeTimer)}
+              className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              {copied ? (
+                <Check className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Copy className="w-4 h-4 text-slate-400" />
+              )}
+              <span>{copied ? t.copied : t.copyCardBtn}</span>
+            </button>
 
             <a
               href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
               target="_blank"
               rel="noreferrer"
-              className="min-h-11 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+              className="btn-tactile min-h-11 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/30 text-xs font-medium text-emerald-200 flex items-center justify-center gap-1.5"
             >
               <MessageCircle className="w-4 h-4 text-emerald-400" />
-              {t.sendWhatsappBtn}
+              <span>{t.sendWhatsappBtn}</span>
             </a>
 
             {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(activeTimer.contactPhoneOrTg) && (
@@ -434,10 +456,10 @@ export function TimerView({
                 )}?subject=${encodeURIComponent(
                   `AlaToo Guard • ${activeTimer.hikerName}`
                 )}&body=${encodeURIComponent(shareText)}`}
-                className="min-h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5"
+                className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5"
               >
                 <Mail className="w-4 h-4 text-sky-400" />
-                {t.sendEmailBtn}
+                <span>{t.sendEmailBtn}</span>
               </a>
             )}
           </div>
@@ -445,10 +467,10 @@ export function TimerView({
           <button
             type="button"
             onClick={() => onOpenRescuePreview(activeTimer.token)}
-            className="w-full min-h-11 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] text-amber-300 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <ExternalLink className="w-4 h-4" />
-            {t.previewRescueBtn}
+            <span>{t.previewRescueBtn}</span>
           </button>
         </div>
       </div>
@@ -458,20 +480,20 @@ export function TimerView({
   return (
     <div className="space-y-4 pb-6">
       <div>
-        <h2 className="text-xl font-bold text-white">{t.title}</h2>
-        <p className="text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
+        <h2 className="text-xl font-semibold text-white">{t.title}</h2>
+        <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
       </div>
 
-      <form
-        onSubmit={(e) => void handleActivate(e)}
-        className="rounded-2xl border border-slate-800 bg-[#131A22] p-4 space-y-3.5"
-      >
+      <form onSubmit={(e) => void handleActivate(e)} className="surface-card p-4 sm:p-5 space-y-4">
         <div>
-          <label className="block text-xs font-bold text-slate-300 mb-1">{t.routeLabel}</label>
+          <label htmlFor="timer-route-select" className="block text-xs font-medium text-slate-300 mb-1.5">
+            {t.routeLabel}
+          </label>
           <select
+            id="timer-route-select"
             value={selectedRouteId}
             onChange={(e) => onSelectRoute(e.target.value)}
-            className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white"
+            className="field-input w-full min-h-11 px-3"
           >
             {routes.map((r) => (
               <option key={r.id} value={r.id}>
@@ -481,81 +503,90 @@ export function TimerView({
           </select>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">{t.hikerName} *</label>
+            <label htmlFor="timer-hiker-input" className="block text-xs font-medium text-slate-300 mb-1.5">
+              {t.hikerName} *
+            </label>
             <input
+              id="timer-hiker-input"
               type="text"
               required
               value={hikerName}
               onChange={(e) => setHikerName(e.target.value)}
               placeholder={t.hikerPlaceholder}
-              className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white placeholder:text-slate-500"
+              className="field-input w-full min-h-11 px-3"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">
+            <label htmlFor="timer-deadline-input" className="block text-xs font-medium text-slate-300 mb-1.5">
               {t.deadlineLabel} *
             </label>
             <input
+              id="timer-deadline-input"
               type="datetime-local"
               required
               value={deadlineStr}
               onChange={(e) => setDeadlineStr(e.target.value)}
-              className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white"
+              className="field-input tabular-nums w-full min-h-11 px-3"
             />
             {Number.isFinite(new Date(deadlineStr).getTime()) && (
-              <div className="text-[11px] font-mono text-sky-300 mt-1">
+              <div className="text-[11px] font-mono tabular-nums text-sky-400 mt-1.5">
                 {t.bishkekTimeHint}: {formatBishkekDateTime(new Date(deadlineStr).getTime())}
               </div>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">
+            <label htmlFor="timer-contact-input" className="block text-xs font-medium text-slate-300 mb-1.5">
               {t.contactName} *
             </label>
             <input
+              id="timer-contact-input"
               type="text"
               required
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
               placeholder={t.contactPlaceholder}
-              className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white placeholder:text-slate-500"
+              className="field-input w-full min-h-11 px-3"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">
+            <label htmlFor="timer-channel-input" className="block text-xs font-medium text-slate-300 mb-1.5">
               {t.contactChannel}
             </label>
             <input
+              id="timer-channel-input"
               type="text"
               value={contactChannel}
               onChange={(e) => setContactChannel(e.target.value)}
               placeholder={t.contactChannelPlaceholder}
-              className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white placeholder:text-slate-500"
+              className="field-input w-full min-h-11 px-3"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-300 mb-1">{t.clothingLabel}</label>
+          <label htmlFor="timer-clothing-input" className="block text-xs font-medium text-slate-300 mb-1.5">
+            {t.clothingLabel}
+          </label>
           <textarea
+            id="timer-clothing-input"
             rows={2}
             value={clothingDesc}
             onChange={(e) => setClothingDesc(e.target.value)}
             placeholder={t.clothingPlaceholder}
-            className="w-full rounded-xl bg-[#0B0F14] border border-slate-700 p-3 text-sm text-white placeholder:text-slate-500"
+            className="field-input w-full p-3"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-300 mb-1">{t.photoLabel}</label>
-          <label className="flex items-center gap-3 rounded-xl border border-dashed border-slate-700 bg-[#0B0F14] p-3 cursor-pointer hover:border-slate-500">
+          <div className="text-xs font-medium text-slate-300 mb-1.5">{t.photoLabel}</div>
+          <label className="surface-inset flex items-center gap-3 border-dashed border-white/[0.14] p-3 cursor-pointer hover:border-white/25 transition-colors">
             <Camera className="w-5 h-5 text-sky-400 shrink-0" />
             <span className="text-xs text-slate-400">{t.photoHint}</span>
             <input
@@ -570,50 +601,54 @@ export function TimerView({
             <img
               src={photoDataUrl}
               alt="Gear preview"
-              className="mt-2 h-28 w-28 rounded-xl object-cover border border-slate-700"
+              className="mt-2.5 h-28 w-28 rounded-xl object-cover ring-1 ring-white/15"
             />
           )}
         </div>
 
         <button
           type="submit"
-          className="w-full min-h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black text-sm flex items-center justify-center gap-2 cursor-pointer"
+          className="btn-tactile w-full min-h-12 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
         >
           <ShieldCheck className="w-5 h-5" />
-          {t.activateBtn}
+          <span>{t.activateBtn}</span>
         </button>
       </form>
 
       {history.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            {t.historyTitle}
-          </h3>
-          {history.map((item) => {
-            const route = findRoute(item.routeId);
-            return (
-              <div
-                key={item.id}
-                className="rounded-xl border border-slate-800 bg-[#131A22] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
-              >
-                <div>
-                  <div className="font-bold text-white">
-                    {item.hikerName} • {route.name[lang]}
-                  </div>
-                  <div className="text-slate-400">
-                    {new Date(item.deadlineAt).toLocaleString()}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenRescuePreview(item.token)}
-                  className="rounded-lg bg-slate-800 px-2.5 py-1 font-semibold text-sky-300 cursor-pointer"
+          <h3 className="text-xs font-medium text-slate-400 px-0.5">{t.historyTitle}</h3>
+          <div className="surface-card divide-y divide-white/[0.06] overflow-hidden">
+            {history.map((item) => {
+              const route = findRoute(item.routeId);
+              return (
+                <div
+                  key={item.id}
+                  className="px-4 py-3 flex items-center justify-between gap-3 text-xs"
                 >
-                  {t.statusLabels[item.status]}
-                </button>
-              </div>
-            );
-          })}
+                  <div className="min-w-0">
+                    <div className="font-medium text-white truncate">
+                      {item.hikerName} · {route.name[lang]}
+                    </div>
+                    <div className="text-slate-400 tabular-nums mt-0.5">
+                      {new Date(item.deadlineAt).toLocaleString()}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenRescuePreview(item.token)}
+                    className="btn-tactile hover-surface shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] px-2.5 py-1.5 font-medium text-slate-200 cursor-pointer"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${HISTORY_STATUS_DOT[item.status]}`}
+                    />
+                    <span>{t.statusLabels[item.status]}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

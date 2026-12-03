@@ -209,11 +209,16 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
 
   if (strobeOn && strobeWhite) {
     return (
-      <div className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.strobeStop}
+        className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6"
+      >
         <button
           type="button"
           onClick={() => setStrobeOn(false)}
-          className="min-h-16 px-8 rounded-2xl bg-black text-white font-black text-xl shadow-2xl cursor-pointer"
+          className="btn-tactile min-h-16 px-8 rounded-2xl bg-black text-white font-bold text-lg shadow-xl cursor-pointer"
         >
           {t.strobeStop}
         </button>
@@ -222,13 +227,18 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#000000] text-white overflow-y-auto">
-      <div className="mx-auto max-w-lg min-h-full p-4 pb-10 flex flex-col gap-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.emergencyTitle}
+      className="fixed inset-0 z-50 bg-black text-white overflow-y-auto"
+    >
+      <div className="mx-auto max-w-lg min-h-full px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
           <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-[#FF3B30] animate-ping" />
-            <span className="text-sm font-black tracking-wider text-[#FF3B30]">
+            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#FF3B30] animate-ping" />
+            <span className="text-sm font-bold tracking-wide text-[#FF3B30]">
               {t.emergencyTitle}
             </span>
           </div>
@@ -242,39 +252,39 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
               setStrobeOn(false);
               onExit();
             }}
-            className="min-h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-zinc-200 flex items-center gap-1.5 cursor-pointer"
+            className="btn-tactile min-h-10 px-3 rounded-xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-xs font-medium text-zinc-200 flex items-center gap-1.5 cursor-pointer"
           >
             <X className="w-4 h-4" />
-            {t.exitSos}
+            <span>{t.exitSos}</span>
           </button>
         </div>
 
         {/* Giant 112 Call & SMS */}
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-2.5">
           <a
             href="tel:112"
-            className="min-h-16 rounded-2xl bg-[#FF3B30] hover:bg-red-600 active:scale-[0.99] text-white font-black text-xl flex items-center justify-center gap-3 shadow-lg shadow-red-950/60"
+            className="btn-tactile min-h-16 rounded-2xl bg-[#FF3B30] hover:bg-[#e5352b] text-white font-bold text-xl flex items-center justify-center gap-3 ring-1 ring-inset ring-white/20"
           >
-            <PhoneCall className="w-7 h-7" />
-            {t.call112}
+            <PhoneCall className="w-6 h-6" />
+            <span>{t.call112}</span>
           </a>
 
           <a
             href={`sms:?body=${encodeURIComponent(smsBody)}`}
-            className="min-h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black text-base flex items-center justify-center gap-2.5"
+            className="btn-tactile min-h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-base flex items-center justify-center gap-2.5"
           >
-            <MessageSquareWarning className="w-6 h-6" />
-            {t.sendSms}
+            <MessageSquareWarning className="w-5 h-5" />
+            <span>{t.sendSms}</span>
           </a>
         </div>
 
         {/* High-contrast GPS Readout for reading aloud to 112 operator */}
-        <div className="rounded-2xl border-2 border-zinc-700 bg-zinc-950 p-4 space-y-3">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs uppercase tracking-wider text-zinc-400 font-bold">
+            <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
               {t.coordsLabel}
             </span>
-            <span className="text-xs text-zinc-400">
+            <span className="text-xs text-zinc-400 tabular-nums">
               {gpsFix
                 ? `${t.updatedLabel}: ${
                     ageMin && ageMin > 0 ? `${ageMin} ${t.minAgo}` : t.justNow
@@ -284,50 +294,50 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
           </div>
 
           {gpsFix?.simulated && (
-            <div className="rounded-lg bg-amber-500/20 border border-amber-500/50 px-2.5 py-1 text-xs font-bold text-amber-300">
+            <div className="rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 text-xs font-medium text-amber-300">
               [SIMULATED GPS ACTIVE]
             </div>
           )}
 
-          <div className="font-mono text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <div className="font-mono tabular-nums text-[19px] sm:text-[28px] font-bold tracking-tight text-white whitespace-nowrap">
             {effectiveCoord.lat.toFixed(5)}° N, {effectiveCoord.lon.toFixed(5)}° E
           </div>
-          <div className="font-mono text-sm text-amber-300">
+          <div className="font-mono tabular-nums text-sm text-amber-300">
             {formatDMS(effectiveCoord.lat, effectiveCoord.lon)}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800 text-xs">
-            <div>
+          <div className="grid grid-cols-3 divide-x divide-zinc-800 pt-3 border-t border-zinc-800 text-xs">
+            <div className="pr-2.5">
               <div className="text-zinc-400">{t.altitudeLabel}</div>
-              <div className="text-base font-bold text-white">
+              <div className="text-base font-semibold tabular-nums text-white mt-0.5">
                 {effectiveCoord.altitudeM !== null
                   ? `${Math.round(effectiveCoord.altitudeM)} м`
                   : '—'}
               </div>
             </div>
-            <div>
+            <div className="px-2.5">
               <div className="text-zinc-400">{t.accuracyLabel}</div>
-              <div className="text-base font-bold text-white">
+              <div className="text-base font-semibold tabular-nums text-white mt-0.5">
                 {effectiveCoord.accuracyM !== null
                   ? `±${Math.round(effectiveCoord.accuracyM)} м`
                   : '—'}
               </div>
             </div>
-            <div>
+            <div className="pl-2.5">
               <div className="text-zinc-400 flex items-center gap-1">
                 <Battery className="w-3.5 h-3.5" />
-                {t.batteryLabel}
+                <span>{t.batteryLabel}</span>
               </div>
-              <div className="text-base font-bold text-white">
+              <div className="text-base font-semibold tabular-nums text-white mt-0.5">
                 {batteryPct !== null ? `${batteryPct}%` : '—'}
               </div>
             </div>
           </div>
 
           {nearestAny && (
-            <div className="pt-2 border-t border-zinc-800 text-xs text-zinc-300">
+            <div className="pt-2.5 border-t border-zinc-800 text-xs text-zinc-300">
               <span className="text-zinc-400">{t.nearestLandmark}: </span>
-              <span className="font-bold text-white">
+              <span className="font-semibold tabular-nums text-white">
                 {formatDistance(nearestAny.distanceMeters, lang)} (
                 {bearingToCardinal(nearestAny.bearing, lang)}) → {nearestAny.item.name[lang]}
               </span>
@@ -337,26 +347,27 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
           <button
             type="button"
             onClick={() => void handleCopyCoords()}
-            className="w-full min-h-11 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-zinc-200 flex items-center justify-center gap-2 cursor-pointer"
+            className="btn-tactile w-full min-h-11 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 flex items-center justify-center gap-2 cursor-pointer"
           >
             {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            {copied ? t.copied : t.copyCoords}
+            <span>{copied ? t.copied : t.copyCoords}</span>
           </button>
         </div>
 
         {/* Emergency Issue Selector + SMS Preview */}
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-3.5 space-y-2.5">
-          <div className="text-xs font-bold text-zinc-400">{t.issueTypeLabel}</div>
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2.5">
+          <div className="text-xs font-medium text-zinc-400">{t.issueTypeLabel}</div>
           <div className="grid grid-cols-2 gap-2">
             {(['LOST', 'INJURY', 'ALTITUDE', 'COLD'] as IssueCode[]).map((code) => (
               <button
                 key={code}
                 type="button"
+                aria-pressed={issueCode === code}
                 onClick={() => setIssueCode(code)}
-                className={`min-h-10 rounded-xl text-xs font-bold border px-2 cursor-pointer ${
+                className={`btn-tactile min-h-11 rounded-xl text-xs font-medium border px-2 cursor-pointer ${
                   issueCode === code
-                    ? 'bg-red-600/30 border-red-500 text-white'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                    ? 'bg-[#FF3B30]/20 border-[#FF3B30]/70 text-white font-semibold'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 {t.issues[code]}
@@ -364,28 +375,28 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
             ))}
           </div>
           <div className="text-[11px] text-zinc-400">{t.smsPreview}</div>
-          <div className="rounded-lg bg-black border border-zinc-800 p-2 font-mono text-[11px] text-amber-200 break-all">
+          <div className="rounded-xl bg-black border border-zinc-800 p-2.5 font-mono tabular-nums text-[11px] text-amber-200 break-all">
             {smsBody} ({smsBody.length}/160)
           </div>
         </div>
 
         {/* Offline Rescue Compass */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <Compass className="w-5 h-5 text-emerald-400" />
-              {t.compassTitle}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Compass className="w-4 h-4 text-emerald-400" />
+              <span>{t.compassTitle}</span>
             </div>
             {!compassEnabled ? (
               <button
                 type="button"
                 onClick={() => void enableCompass()}
-                className="text-xs font-bold text-sky-400 underline cursor-pointer"
+                className="btn-tactile text-xs font-medium text-sky-400 hover:text-sky-300 underline underline-offset-4 cursor-pointer"
               >
                 {t.enableCompass}
               </button>
             ) : (
-              <span className="text-xs font-mono text-zinc-400">
+              <span className="text-xs font-mono tabular-nums text-zinc-400">
                 {t.compassHeading}: {headingDeg !== null ? `${Math.round(headingDeg)}°` : '—'}
               </span>
             )}
@@ -393,27 +404,30 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
 
           {nearestSignal && (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-black border border-zinc-800 p-3">
-              <div className="flex items-center gap-2.5">
-                <Radio className="w-5 h-5 text-sky-400 shrink-0" />
-                <div>
-                  <div className="text-xs text-zinc-400">{t.nearestSignal}</div>
-                  <div className="text-sm font-bold text-white">{nearestSignal.item.name[lang]}</div>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Radio className="w-4 h-4 text-sky-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] text-zinc-400">{t.nearestSignal}</div>
+                  <div className="text-sm font-semibold text-white truncate">
+                    {nearestSignal.item.name[lang]}
+                  </div>
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-sm font-black text-sky-400">
+                <div className="text-sm font-bold tabular-nums text-sky-400">
                   {formatDistance(nearestSignal.distanceMeters, lang)}
                 </div>
-                <div className="text-xs font-mono text-zinc-300 flex items-center justify-end gap-1">
+                <div className="text-xs font-mono tabular-nums text-zinc-300 flex items-center justify-end gap-1">
                   <Navigation
                     className="w-3.5 h-3.5 text-sky-400"
                     style={{
-                      transform: `rotate(${
-                        nearestSignal.bearing - (headingDeg ?? 0)
-                      }deg)`
+                      transform: `rotate(${nearestSignal.bearing - (headingDeg ?? 0)}deg)`
                     }}
                   />
-                  {Math.round(nearestSignal.bearing)}° ({bearingToCardinal(nearestSignal.bearing, lang)})
+                  <span>
+                    {Math.round(nearestSignal.bearing)}° (
+                    {bearingToCardinal(nearestSignal.bearing, lang)})
+                  </span>
                 </div>
               </div>
             </div>
@@ -421,29 +435,30 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
 
           {nearestShelter && (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-black border border-zinc-800 p-3">
-              <div className="flex items-center gap-2.5">
-                <Compass className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div>
-                  <div className="text-xs text-zinc-400">{t.nearestShelter}</div>
-                  <div className="text-sm font-bold text-white">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] text-zinc-400">{t.nearestShelter}</div>
+                  <div className="text-sm font-semibold text-white truncate">
                     {nearestShelter.item.name[lang]}
                   </div>
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-sm font-black text-emerald-400">
+                <div className="text-sm font-bold tabular-nums text-emerald-400">
                   {formatDistance(nearestShelter.distanceMeters, lang)}
                 </div>
-                <div className="text-xs font-mono text-zinc-300 flex items-center justify-end gap-1">
+                <div className="text-xs font-mono tabular-nums text-zinc-300 flex items-center justify-end gap-1">
                   <Navigation
                     className="w-3.5 h-3.5 text-emerald-400"
                     style={{
-                      transform: `rotate(${
-                        nearestShelter.bearing - (headingDeg ?? 0)
-                      }deg)`
+                      transform: `rotate(${nearestShelter.bearing - (headingDeg ?? 0)}deg)`
                     }}
                   />
-                  {Math.round(nearestShelter.bearing)}° ({bearingToCardinal(nearestShelter.bearing, lang)})
+                  <span>
+                    {Math.round(nearestShelter.bearing)}° (
+                    {bearingToCardinal(nearestShelter.bearing, lang)})
+                  </span>
                 </div>
               </div>
             </div>
@@ -453,49 +468,52 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
         {/* Signaling tools */}
         <div className="space-y-2.5">
           {torchFallbackNotice && (
-            <div className="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs font-semibold text-amber-200">
+            <div className="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs font-medium text-amber-200">
               {t.torchUnsupported}
             </div>
           )}
 
           <button
             type="button"
+            aria-pressed={torchOn}
             onClick={() => void toggleTorch()}
-            className={`w-full min-h-14 rounded-2xl font-bold text-sm px-4 flex items-center justify-center gap-2 border cursor-pointer ${
+            className={`btn-tactile w-full min-h-14 rounded-2xl font-semibold text-sm px-4 flex items-center justify-center gap-2 border cursor-pointer ${
               torchOn
-                ? 'bg-amber-400 border-amber-200 text-black animate-pulse'
-                : 'bg-zinc-900 border-zinc-700 text-white'
+                ? 'bg-amber-400 border-amber-200 text-black'
+                : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-white'
             }`}
           >
             <Flashlight className="w-5 h-5" />
-            {torchOn ? t.torchStop : t.torchStart}
+            <span>{torchOn ? t.torchStop : t.torchStart}</span>
           </button>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
+              aria-pressed={whistleOn}
               onClick={() => void toggleWhistle()}
-              className={`min-h-14 rounded-2xl font-bold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
+              className={`btn-tactile min-h-14 rounded-2xl font-semibold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
                 whistleOn
-                  ? 'bg-red-600 border-red-400 text-white animate-pulse'
-                  : 'bg-zinc-900 border-zinc-700 text-white'
+                  ? 'bg-[#FF3B30] border-red-300 text-white'
+                  : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-white'
               }`}
             >
               {whistleOn ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-              {whistleOn ? t.whistleStop : t.whistleStart}
+              <span>{whistleOn ? t.whistleStop : t.whistleStart}</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={strobeOn}
               onClick={() => setStrobeOn((s) => !s)}
-              className={`min-h-14 rounded-2xl font-bold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
+              className={`btn-tactile min-h-14 rounded-2xl font-semibold text-xs px-3 flex items-center justify-center gap-2 border cursor-pointer ${
                 strobeOn
                   ? 'bg-amber-400 border-amber-200 text-black'
-                  : 'bg-zinc-900 border-zinc-700 text-white'
+                  : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-white'
               }`}
             >
               <Sun className="w-5 h-5" />
-              {strobeOn ? t.strobeStop : t.strobeStart}
+              <span>{strobeOn ? t.strobeStop : t.strobeStart}</span>
             </button>
           </div>
         </div>

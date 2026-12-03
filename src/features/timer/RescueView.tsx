@@ -141,100 +141,108 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0F14] text-white p-4">
-      <div className="mx-auto max-w-lg space-y-4 pb-10">
+    <div className="min-h-screen bg-[#080B0F] text-slate-100 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto max-w-lg space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+            className="btn-tactile min-h-10 inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            {t.backToApp}
+            <span>{t.backToApp}</span>
           </button>
 
           {record?.fromCloud && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
               <Cloud className="w-3.5 h-3.5" />
-              {t.liveCloudBadge}
+              <span>{t.liveCloudBadge}</span>
             </span>
           )}
         </div>
 
-        <div className="text-xs font-black tracking-wider text-amber-400 uppercase">{t.title}</div>
+        <h1 className="text-sm font-semibold text-amber-400">{t.title}</h1>
 
         {record === undefined ? null : record === null ? (
-          <div className="rounded-2xl border border-slate-800 bg-[#131A22] p-5 text-sm text-slate-300">
-            {t.notFound}
-          </div>
+          <div className="surface-card p-5 text-sm text-slate-300">{t.notFound}</div>
         ) : (
           <>
+            {/* Status Banner */}
             <div
-              className={`rounded-2xl border-2 p-4 flex items-center gap-3 ${
+              className={`surface-card p-4 flex items-center gap-3 ${
                 record.status === 'checked_in'
-                  ? 'border-emerald-500 bg-emerald-950/30 text-emerald-200'
+                  ? 'ring-1 ring-emerald-500/45 bg-emerald-500/[0.06] text-emerald-200'
                   : isOverdue
-                  ? 'border-[#FF3B30] bg-red-950/40 text-red-200'
-                  : 'border-amber-500 bg-amber-950/30 text-amber-200'
+                    ? 'ring-1 ring-[#FF3B30]/70 bg-[#FF3B30]/[0.08] text-red-100'
+                    : 'ring-1 ring-amber-500/45 bg-amber-500/[0.06] text-amber-100'
               }`}
             >
               {record.status === 'checked_in' ? (
-                <ShieldCheck className="w-7 h-7 shrink-0 text-emerald-400" />
+                <ShieldCheck className="w-6 h-6 shrink-0 text-emerald-400" />
               ) : (
-                <ShieldAlert className="w-7 h-7 shrink-0 text-[#FF3B30]" />
+                <ShieldAlert
+                  className={`w-6 h-6 shrink-0 ${
+                    isOverdue ? 'text-[#FF3B30]' : 'text-amber-400'
+                  }`}
+                />
               )}
-              <div className="text-sm font-black">
+              <div className="text-sm font-semibold">
                 {record.status === 'checked_in'
                   ? t.statusSafe
                   : isOverdue
-                  ? t.statusOverdue
-                  : t.statusActive}
+                    ? t.statusOverdue
+                    : t.statusActive}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#131A22] p-4 space-y-3 text-sm">
-              <div>
-                <div className="text-xs text-slate-400">{t.hiker}</div>
-                <div className="font-bold text-white text-base">{record.hikerName}</div>
+            {/* Structured Key-Value Incident Table */}
+            <div className="surface-card divide-y divide-white/[0.06] overflow-hidden text-sm">
+              <div className="px-4 py-3">
+                <div className="text-[11px] text-slate-400">{t.hiker}</div>
+                <div className="font-semibold text-white text-base mt-0.5">{record.hikerName}</div>
               </div>
+
               {route && (
-                <div>
-                  <div className="text-xs text-slate-400">{t.route}</div>
-                  <div className="font-bold text-white">{route.name[lang]}</div>
+                <div className="px-4 py-3">
+                  <div className="text-[11px] text-slate-400">{t.route}</div>
+                  <div className="font-medium text-white mt-0.5">{route.name[lang]}</div>
                 </div>
               )}
-              <div>
-                <div className="text-xs text-slate-400">{t.deadline}</div>
-                <div className="font-mono text-amber-300 font-bold">
+
+              <div className="px-4 py-3">
+                <div className="text-[11px] text-slate-400">{t.deadline}</div>
+                <div className="font-mono tabular-nums text-amber-300 font-semibold mt-0.5">
                   {formatBishkekDateTime(record.deadlineAt)}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400">
+                <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5">
                   {new Date(record.deadlineAt).toLocaleString()}
                 </div>
               </div>
-              <div>
-                <div className="text-xs text-slate-400">{t.clothing}</div>
-                <div className="text-slate-200">{record.clothingDesc}</div>
+
+              <div className="px-4 py-3">
+                <div className="text-[11px] text-slate-400">{t.clothing}</div>
+                <div className="text-slate-200 mt-0.5">{record.clothingDesc}</div>
                 {record.photoDataUrl && (
                   <img
                     src={record.photoDataUrl}
                     alt="Hiker clothing"
-                    className="mt-2 h-40 w-40 rounded-xl object-cover border border-slate-700"
+                    className="mt-2.5 h-40 w-40 rounded-xl object-cover ring-1 ring-white/15"
                   />
                 )}
               </div>
+
               {record.lastLat !== undefined &&
                 record.lastLat !== null &&
                 record.lastLon !== undefined &&
                 record.lastLon !== null && (
-                  <div>
-                    <div className="text-xs text-slate-400">{t.lastKnown}</div>
-                    <div className="font-mono text-white font-bold">
+                  <div className="px-4 py-3">
+                    <div className="text-[11px] text-slate-400">{t.lastKnown}</div>
+                    <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
                       {record.lastLat.toFixed(5)}, {record.lastLon.toFixed(5)}
                       {record.lastAlt ? ` (${Math.round(record.lastAlt)} м)` : ''}
                     </div>
                     {record.lastUpdatedAt && (
-                      <div className="text-xs text-slate-400 mt-0.5">
+                      <div className="text-xs text-slate-400 tabular-nums mt-0.5">
                         {t.lastUpdatedLabel}: {new Date(record.lastUpdatedAt).toLocaleString()}
                       </div>
                     )}
@@ -242,53 +250,55 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                       href={`https://maps.google.com/?q=${record.lastLat},${record.lastLon}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-2 text-xs font-bold text-white"
+                      className="btn-tactile mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-3.5 py-2 text-xs font-semibold text-slate-950"
                     >
                       <MapPin className="w-4 h-4" />
-                      {t.openGoogleMaps}
+                      <span>{t.openGoogleMaps}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 )}
             </div>
 
-            <div className="rounded-2xl border border-red-500/40 bg-[#131A22] p-4 space-y-3">
-              <div className="text-sm font-bold text-white">{t.emercomTitle}</div>
-              <ol className="space-y-2 text-sm text-slate-200 list-decimal pl-5">
+            {/* 112 Dispatcher Action Card */}
+            <div className="surface-card ring-1 ring-[#FF3B30]/35 p-4 sm:p-5 space-y-3.5">
+              <div className="text-sm font-semibold text-white">{t.emercomTitle}</div>
+              <ol className="space-y-2 text-sm text-slate-200 list-decimal pl-5 leading-relaxed">
                 {t.emercomSteps.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
               </ol>
+
               <a
                 href="tel:112"
-                className="w-full min-h-14 rounded-xl bg-[#FF3B30] hover:bg-red-600 text-white font-black text-base flex items-center justify-center gap-2"
+                className="btn-tactile w-full min-h-14 rounded-xl bg-[#FF3B30] hover:bg-[#e5352b] text-white font-bold text-base flex items-center justify-center gap-2"
               >
                 <PhoneCall className="w-5 h-5" />
-                {t.call112}
+                <span>{t.call112}</span>
               </a>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => void copyBrief()}
-                  className="min-h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {briefCopied ? (
                     <Check className="w-4 h-4 text-emerald-400" />
                   ) : (
-                    <Copy className="w-4 h-4" />
+                    <Copy className="w-4 h-4 text-slate-400" />
                   )}
-                  {briefCopied ? t.briefCopied : t.copyEmercomBriefBtn}
+                  <span>{briefCopied ? t.briefCopied : t.copyEmercomBriefBtn}</span>
                 </button>
 
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(emercomBrief)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="min-h-11 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+                  className="btn-tactile min-h-11 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/30 text-xs font-medium text-emerald-200 flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-4 h-4 text-emerald-400" />
-                  {t.shareWhatsapp112Btn}
+                  <span>{t.shareWhatsapp112Btn}</span>
                 </a>
               </div>
             </div>

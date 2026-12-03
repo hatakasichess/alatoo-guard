@@ -7,11 +7,11 @@ import { isValidKyrgyzstanCoord } from '../utils/reports';
 const AUTHOR_STORAGE_KEY = 'alatoo_guard_author_name';
 const CARRIER_CHIPS = ['O!', 'Beeline', 'Mega', '2G/SMS', '4G/LTE'];
 
-const TYPE_STYLE: Record<RescuePointType, { dot: string; activeBorder: string }> = {
-  signal: { dot: '#38BDF8', activeBorder: 'border-sky-400 bg-sky-500/15 text-white' },
-  shelter: { dot: '#22C55E', activeBorder: 'border-emerald-400 bg-emerald-500/15 text-white' },
-  water: { dot: '#06B6D4', activeBorder: 'border-cyan-400 bg-cyan-500/15 text-white' },
-  hazard: { dot: '#FF3B30', activeBorder: 'border-red-500 bg-red-500/20 text-white' }
+const TYPE_STYLE: Record<RescuePointType, { dot: string; activeRing: string }> = {
+  signal: { dot: '#38BDF8', activeRing: 'ring-sky-400/50 bg-sky-500/12 text-white' },
+  shelter: { dot: '#22C55E', activeRing: 'ring-emerald-400/50 bg-emerald-500/12 text-white' },
+  water: { dot: '#06B6D4', activeRing: 'ring-cyan-400/50 bg-cyan-500/12 text-white' },
+  hazard: { dot: '#FF3B30', activeRing: 'ring-red-400/60 bg-[#FF3B30]/15 text-white' }
 };
 
 export interface ReportDraftPayload {
@@ -114,24 +114,33 @@ export function ReportPointModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl border border-slate-700 bg-[#131A22] p-4 sm:p-5 shadow-2xl space-y-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="report-modal-title"
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-[24px] sm:rounded-2xl bg-[#10151C] ring-1 ring-white/[0.1] p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] space-y-4">
+        <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-white/15 sm:hidden" aria-hidden="true" />
+
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <MapPin className="w-5 h-5 text-sky-400 shrink-0" />
-            <h2 className="text-base font-black text-white">{c.modalTitle}</h2>
+            <h2 id="report-modal-title" className="text-base font-semibold text-white">
+              {c.modalTitle}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={c.cancelPick}
-            className="h-9 w-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"
+            className="btn-tactile h-9 w-9 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-slate-300 flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="rounded-xl bg-sky-500/10 border border-sky-500/30 p-2.5 flex items-start gap-2 text-[11px] text-sky-200 leading-relaxed">
+        <div className="border-l-2 border-sky-400/70 pl-3 py-0.5 flex items-start gap-2 text-xs text-slate-300 leading-relaxed">
           <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
           <span>{c.modalSafetyNote}</span>
         </div>
@@ -139,7 +148,7 @@ export function ReportPointModal({
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
           {/* Type selector */}
           <div className="space-y-1.5">
-            <div className="text-xs font-bold text-slate-300">{c.typeLabel}</div>
+            <div className="text-xs font-medium text-slate-300">{c.typeLabel}</div>
             <div className="grid grid-cols-2 gap-2">
               {(['signal', 'shelter', 'water', 'hazard'] as RescuePointType[]).map((item) => {
                 const active = type === item;
@@ -147,14 +156,16 @@ export function ReportPointModal({
                   <button
                     key={item}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setType(item)}
-                    className={`min-h-11 rounded-xl border px-3 text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
+                    className={`btn-tactile min-h-11 rounded-xl ring-1 ring-inset px-3 text-xs font-medium flex items-center gap-2 cursor-pointer ${
                       active
-                        ? TYPE_STYLE[item].activeBorder
-                        : 'border-slate-800 bg-[#0B0F14] text-slate-400 hover:text-slate-200'
+                        ? TYPE_STYLE[item].activeRing
+                        : 'ring-white/[0.07] bg-[#090D12] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     <span
+                      aria-hidden="true"
                       className="h-2.5 w-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: TYPE_STYLE[item].dot }}
                     />
@@ -166,11 +177,11 @@ export function ReportPointModal({
           </div>
 
           {/* Coordinates + Map Picker */}
-          <div className="rounded-xl bg-[#0B0F14] border border-slate-800 p-3 space-y-2">
+          <div className="surface-inset p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-[11px] font-bold text-slate-400">{c.coordsLabel}</div>
-                <div className="font-mono text-xs font-bold text-emerald-300">
+                <div className="text-[11px] font-medium text-slate-400">{c.coordsLabel}</div>
+                <div className="font-mono tabular-nums text-xs font-semibold text-emerald-300 mt-0.5">
                   {lat.toFixed(5)}, {lon.toFixed(5)}
                 </div>
               </div>
@@ -179,10 +190,10 @@ export function ReportPointModal({
                   <button
                     type="button"
                     onClick={handleUseGpsClick}
-                    className="min-h-9 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 text-[11px] font-bold text-slate-200 flex items-center gap-1 cursor-pointer"
+                    className="btn-tactile min-h-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] px-2.5 text-[11px] font-medium text-slate-200 flex items-center gap-1 cursor-pointer"
                   >
                     <Crosshair className="w-3.5 h-3.5 text-emerald-400" />
-                    {c.useMyGpsBtn}
+                    <span>{c.useMyGpsBtn}</span>
                   </button>
                 )}
                 <button
@@ -197,10 +208,10 @@ export function ReportPointModal({
                       authorName
                     })
                   }
-                  className="min-h-9 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 border border-sky-500/40 px-2.5 text-[11px] font-bold text-sky-200 flex items-center gap-1 cursor-pointer"
+                  className="btn-tactile min-h-9 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 ring-1 ring-inset ring-sky-400/35 px-2.5 text-[11px] font-medium text-sky-200 flex items-center gap-1 cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                  {c.pickOnMapBtn}
+                  <span>{c.pickOnMapBtn}</span>
                 </button>
               </div>
             </div>
@@ -208,8 +219,11 @@ export function ReportPointModal({
 
           {/* Title */}
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">{c.titleLabel}</label>
+            <label htmlFor="report-title-input" className="block text-xs font-medium text-slate-300 mb-1">
+              {c.titleLabel}
+            </label>
             <input
+              id="report-title-input"
               type="text"
               required
               minLength={2}
@@ -217,14 +231,16 @@ export function ReportPointModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={c.titlePlaceholders[type]}
-              className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              className="field-input w-full min-h-11 px-3"
             />
           </div>
 
           {/* Carrier chips (only for signal) */}
           {type === 'signal' && (
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-300">{c.operatorLabel}</label>
+              <label htmlFor="report-operator-input" className="block text-xs font-medium text-slate-300">
+                {c.operatorLabel}
+              </label>
               <div className="flex flex-wrap gap-1.5">
                 {CARRIER_CHIPS.map((chip) => {
                   const active = operatorInfo.includes(chip);
@@ -232,11 +248,12 @@ export function ReportPointModal({
                     <button
                       key={chip}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => toggleCarrierChip(chip)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold border cursor-pointer ${
+                      className={`btn-tactile rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset cursor-pointer ${
                         active
-                          ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                          : 'bg-[#0B0F14] border-slate-700 text-slate-400 hover:text-white'
+                          ? 'bg-sky-500/20 ring-sky-400/50 text-sky-200'
+                          : 'bg-[#090D12] ring-white/[0.08] text-slate-400 hover:text-white'
                       }`}
                     >
                       {chip}
@@ -245,12 +262,13 @@ export function ReportPointModal({
                 })}
               </div>
               <input
+                id="report-operator-input"
                 type="text"
                 maxLength={80}
                 value={operatorInfo}
                 onChange={(e) => setOperatorInfo(e.target.value)}
                 placeholder="O!, Beeline, 2G/SMS"
-                className="w-full min-h-10 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                className="field-input w-full min-h-11 px-3"
               />
             </div>
           )}
@@ -258,46 +276,53 @@ export function ReportPointModal({
           {/* Elevation & Author */}
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label htmlFor="report-elev-input" className="block text-xs font-medium text-slate-300 mb-1">
                 {c.elevationLabel}
               </label>
               <input
+                id="report-elev-input"
                 type="number"
                 min={0}
                 max={7500}
                 value={elevationM}
                 onChange={(e) => setElevationM(e.target.value)}
-                className="w-full min-h-10 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white focus:outline-none focus:border-sky-500"
+                className="field-input tabular-nums w-full min-h-11 px-3"
               />
             </div>
             <div className="col-span-2">
-              <label className="block text-xs font-bold text-slate-300 mb-1">{c.authorLabel}</label>
+              <label htmlFor="report-author-input" className="block text-xs font-medium text-slate-300 mb-1">
+                {c.authorLabel}
+              </label>
               <input
+                id="report-author-input"
                 type="text"
                 maxLength={80}
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 placeholder={c.authorPlaceholder}
-                className="w-full min-h-10 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+                className="field-input w-full min-h-11 px-3"
               />
             </div>
           </div>
 
           {/* Note */}
           <div>
-            <label className="block text-xs font-bold text-slate-300 mb-1">{c.noteLabel}</label>
+            <label htmlFor="report-note-input" className="block text-xs font-medium text-slate-300 mb-1">
+              {c.noteLabel}
+            </label>
             <textarea
+              id="report-note-input"
               rows={2}
               maxLength={400}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={c.notePlaceholder}
-              className="w-full rounded-xl bg-[#0B0F14] border border-slate-700 p-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              className="field-input w-full p-3"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl bg-red-500/15 border border-red-500/40 px-3 py-2 text-xs font-bold text-red-300">
+            <div className="rounded-xl bg-[#FF3B30]/15 ring-1 ring-[#FF3B30]/40 px-3 py-2 text-xs font-medium text-red-200">
               {error}
             </div>
           )}
@@ -305,7 +330,7 @@ export function ReportPointModal({
           <button
             type="submit"
             disabled={submitting || title.trim().length < 2}
-            className="w-full min-h-12 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white font-black text-sm cursor-pointer"
+            className="btn-tactile w-full min-h-12 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-semibold text-sm cursor-pointer"
           >
             {submitting ? c.submittingBtn : c.submitBtn}
           </button>
