@@ -90,6 +90,27 @@ const ROUTES_INPUT = [
       [41.33725, 72.92873],
       [41.3582, 72.9468]
     ]
+  },
+  {
+    id: 'osh-tulpar-travellers',
+    waypoints: [
+      [39.50715, 72.93673],
+      [39.4372, 72.89935]
+    ]
+  },
+  {
+    id: 'talas-beshtash',
+    waypoints: [
+      [42.3485, 72.3095],
+      [42.2405, 72.392]
+    ]
+  },
+  {
+    id: 'batken-aigultash',
+    waypoints: [
+      [39.94585, 70.9308],
+      [39.96463, 70.96992]
+    ]
   }
 ];
 
@@ -184,8 +205,8 @@ async function fetchValhallaLeg(a, b) {
     headers: { 'Content-Type': 'application/json', 'User-Agent': 'AlaTooGuard/1.0' },
     body: JSON.stringify({
       locations: [
-        { lat: a[0], lon: a[1], radius: 400 },
-        { lat: b[0], lon: b[1], radius: 400 }
+        { lat: a[0], lon: a[1], radius: 600 },
+        { lat: b[0], lon: b[1], radius: 600 }
       ],
       costing: 'pedestrian',
       costing_options: {

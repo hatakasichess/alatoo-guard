@@ -1,16 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Clock, Map as MapIcon, Mountain, Wifi, WifiOff } from 'lucide-react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Clock, Map as MapIcon, Mountain, ShieldAlert, Wifi, WifiOff } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
-import { db, type CommunityReportRecord, type PendingReportRecord } from './db/database';
+import {
+  db,
+  type CommunityReportRecord,
+  type PendingReportRecord,
+  type SafetyTimerRecord
+} from './db/database';
 import { GuidesView } from './features/guides/GuidesView';
-import { MapView } from './features/map/MapView';
 import { RoutesView } from './features/routes/RoutesView';
 import { SOSView } from './features/sos/SOSView';
 import { RescueView } from './features/timer/RescueView';
 import { TimerView } from './features/timer/TimerView';
 import { TRANSLATIONS } from './i18n/translations';
+
+const MapView = lazy(() =>
+  import('./features/map/MapView').then((m) => ({ default: m.MapView }))
+);
 import {
   confirmCommunityReport,
   createCloudSession,
@@ -63,6 +71,7 @@ export function App() {
   const [customRoutes, setCustomRoutes] = useState<MountainRoute[]>([]);
   const [verifiedReports, setVerifiedReports] = useState<CommunityReportRecord[]>([]);
   const [pendingReports, setPendingReports] = useState<PendingReportRecord[]>([]);
+  const [nearDeadlineTimer, setNearDeadlineTimer] = useState<SafetyTimerRecord | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string>(MOUNTAIN_ROUTES[0].id);
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [sosActive, setSosActive] = useState(false);
@@ -407,6 +416,63 @@ export function App() {
     setDisclaimerAccepted(true);
   };
 
+  // Pre-deadline safety check-in reminder (<= 30 min and <= 10 min remaining)
+  useEffect(() => {
+    let active = true;
+    const checkDeadline = async () => {
+      const activeTimers = await db.safetyTimers.where('status').equals('active').toArray();
+      if (!active) return;
+      const timer = activeTimers[0] ?? null;
+      if (!timer) {
+        setNearDeadlineTimer(null);
+        return;
+      }
+
+      const remainingMs = timer.deadlineAt - Date.now();
+      if (remainingMs > 0 && remainingMs <= 30 * 60 * 1000) {
+        setNearDeadlineTimer(timer);
+        const minsLeft = Math.max(1, Math.ceil(remainingMs / 60000));
+        const threshold = remainingMs <= 10 * 60 * 1000 ? 10 : 30;
+        const flagKey = `alatoo_reminded_${threshold}_${timer.id}`;
+        if (!localStorage.getItem(flagKey)) {
+          localStorage.setItem(flagKey, '1');
+          if ('vibrate' in navigator) {
+            navigator.vibrate([250, 120, 250]);
+          }
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try {
+              new Notification('AlaToo Guard', {
+                body: `${t.timer.reminderBanner} (~${minsLeft} min)`
+              });
+            } catch {
+              // ignore restricted notification contexts
+            }
+          }
+        }
+      } else {
+        setNearDeadlineTimer(null);
+      }
+    };
+
+    void checkDeadline();
+    const id = window.setInterval(() => void checkDeadline(), 20000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
+  }, [t.timer.reminderBanner, activeTab]);
+
+  const handleQuickSafeCheckIn = async () => {
+    if (!nearDeadlineTimer) return;
+    await db.safetyTimers.update(nearDeadlineTimer.id, { status: 'checked_in' });
+    if (nearDeadlineTimer.editSecret) {
+      void patchCloudSession(nearDeadlineTimer.id, nearDeadlineTimer.editSecret, {
+        status: 'checked_in'
+      });
+    }
+    setNearDeadlineTimer(null);
+  };
+
   if (rescueToken) {
     return (
       <RescueView
@@ -485,6 +551,24 @@ export function App() {
         </div>
       </header>
 
+      {nearDeadlineTimer && (
+        <div className="bg-amber-500/15 border-b border-amber-500/40 px-3.5 py-2.5">
+          <div className="mx-auto max-w-2xl flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
+              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+              <span>{t.timer.reminderBanner}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleQuickSafeCheckIn()}
+              className="min-h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 text-xs font-black text-white cursor-pointer"
+            >
+              {t.timer.reminderCheckInBtn}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-24">
         {activeTab === 'routes' && (
@@ -507,31 +591,39 @@ export function App() {
         )}
 
         {activeTab === 'map' && (
-          <MapView
-            lang={lang}
-            t={t.map}
-            routes={allRoutes}
-            selectedRouteId={selectedRouteId}
-            onSelectRoute={setSelectedRouteId}
-            gpsFix={effectiveFix}
-            gpsError={gpsError}
-            isTracking={isTracking}
-            onToggleTracking={() => {
-              if (!isTracking) {
-                trackingSessionRef.current = crypto.randomUUID();
-                lastLoggedAtRef.current = 0;
-              }
-              setIsTracking((prev) => !prev);
-            }}
-            ecoMode={ecoMode}
-            onToggleEcoMode={() => setEcoMode((prev) => !prev)}
-            simFix={simFix}
-            onSetSimFix={setSimFix}
-            verifiedReports={verifiedReports}
-            pendingReports={pendingReports}
-            onCreateReport={handleCreateReport}
-            onConfirmReport={handleConfirmReport}
-          />
+          <Suspense
+            fallback={
+              <div className="h-[380px] rounded-2xl border border-slate-800 bg-[#131A22] flex items-center justify-center text-xs font-bold text-slate-400">
+                {t.tabs.map}...
+              </div>
+            }
+          >
+            <MapView
+              lang={lang}
+              t={t.map}
+              routes={allRoutes}
+              selectedRouteId={selectedRouteId}
+              onSelectRoute={setSelectedRouteId}
+              gpsFix={effectiveFix}
+              gpsError={gpsError}
+              isTracking={isTracking}
+              onToggleTracking={() => {
+                if (!isTracking) {
+                  trackingSessionRef.current = crypto.randomUUID();
+                  lastLoggedAtRef.current = 0;
+                }
+                setIsTracking((prev) => !prev);
+              }}
+              ecoMode={ecoMode}
+              onToggleEcoMode={() => setEcoMode((prev) => !prev)}
+              simFix={simFix}
+              onSetSimFix={setSimFix}
+              verifiedReports={verifiedReports}
+              pendingReports={pendingReports}
+              onCreateReport={handleCreateReport}
+              onConfirmReport={handleConfirmReport}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'timer' && (

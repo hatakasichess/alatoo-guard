@@ -7,6 +7,8 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  Mail,
+  MessageCircle,
   Plus,
   Send,
   ShieldAlert,
@@ -23,7 +25,7 @@ import {
   patchCloudSession
 } from '../../services/cloudSync';
 import type { LiveGpsFix } from '../../types/gps';
-import type { Language } from '../../utils/geo';
+import { formatBishkekDateTime, type Language } from '../../utils/geo';
 
 interface TimerViewProps {
   lang: Language;
@@ -197,6 +199,9 @@ export function TimerView({
     record.telegramLinked = cloudRes.telegramLinked;
 
     await db.safetyTimers.put(record);
+    if ('Notification' in window && Notification.permission === 'default') {
+      void Notification.requestPermission().catch(() => {});
+    }
     await loadTimers();
   };
 
@@ -236,22 +241,17 @@ export function TimerView({
 
   const buildShareText = (timer: SafetyTimerRecord): string => {
     const route = findRoute(timer.routeId);
-    const deadlineFmt = new Date(timer.deadlineAt).toLocaleString([], {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    const deadlineBishkek = formatBishkekDateTime(timer.deadlineAt);
     const rescueUrl = `${window.location.origin}/#/rescue/${timer.token}`;
     const botInvite = botUsername ? `https://t.me/${botUsername}?start=watch_${timer.token}` : null;
     return [
       `AlaToo Guard • Safety Timer`,
       `Hiker: ${timer.hikerName}`,
       `Route: ${route.name[lang]} (${route.minElevationM}-${route.maxElevationM}m)`,
-      `Deadline: ${deadlineFmt}`,
+      `Deadline: ${deadlineBishkek}`,
       `Clothing: ${timer.clothingDesc}`,
       `Start GPS: ${timer.lastLat?.toFixed(5)}, ${timer.lastLon?.toFixed(5)}`,
-      `If no check-in by ${deadlineFmt}, call 112 (EMERCOM KG).`,
+      `If no check-in by ${deadlineBishkek}, call 112 (EMERCOM KG).`,
       `Rescue card: ${rescueUrl}`,
       ...(botInvite ? [`Telegram auto-alert bot: ${botInvite}`] : [])
     ].join('\n');
@@ -309,6 +309,9 @@ export function TimerView({
               }`}
             >
               {formatRemaining(remainingMs)}
+            </div>
+            <div className="text-[11px] font-mono text-amber-300 mt-1">
+              {t.bishkekTimeHint}: {formatBishkekDateTime(activeTimer.deadlineAt)}
             </div>
           </div>
 
@@ -413,6 +416,30 @@ export function TimerView({
               <Send className="w-4 h-4" />
               {t.sendTelegramBtn}
             </a>
+
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="min-h-11 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+            >
+              <MessageCircle className="w-4 h-4 text-emerald-400" />
+              {t.sendWhatsappBtn}
+            </a>
+
+            {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(activeTimer.contactPhoneOrTg) && (
+              <a
+                href={`mailto:${encodeURIComponent(
+                  activeTimer.contactPhoneOrTg
+                )}?subject=${encodeURIComponent(
+                  `AlaToo Guard • ${activeTimer.hikerName}`
+                )}&body=${encodeURIComponent(shareText)}`}
+                className="min-h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5"
+              >
+                <Mail className="w-4 h-4 text-sky-400" />
+                {t.sendEmailBtn}
+              </a>
+            )}
           </div>
 
           <button
@@ -478,6 +505,11 @@ export function TimerView({
               onChange={(e) => setDeadlineStr(e.target.value)}
               className="w-full min-h-11 rounded-xl bg-[#0B0F14] border border-slate-700 px-3 text-sm text-white"
             />
+            {Number.isFinite(new Date(deadlineStr).getTime()) && (
+              <div className="text-[11px] font-mono text-sky-300 mt-1">
+                {t.bishkekTimeHint}: {formatBishkekDateTime(new Date(deadlineStr).getTime())}
+              </div>
+            )}
           </div>
         </div>
 

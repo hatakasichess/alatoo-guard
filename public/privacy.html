@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AlaToo Guard — Privacy Policy / Политика конфиденциальности</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b0f14;
+        color: #e2e8f0;
+        line-height: 1.6;
+        padding: 24px 16px;
+      }
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+        background: #131a22;
+        border: 1px solid #1e293b;
+        border-radius: 16px;
+        padding: 24px;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin-top: 0;
+        color: #fff;
+      }
+      h2 {
+        font-size: 1.05rem;
+        margin-top: 1.5rem;
+        color: #38bdf8;
+      }
+      a {
+        color: #38bdf8;
+      }
+      .muted {
+        color: #94a3b8;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>AlaToo Guard — Политика конфиденциальности / Privacy Policy</h1>
+      <p class="muted">Обновлено / Updated: 2026-12-03 • Проект с открытым исходным кодом для безопасности в горах Кыргызстана.</p>
+
+      <h2>1. Геолокация и фоновый GPS / Location &amp; Background GPS</h2>
+      <p>
+        Координаты GPS обрабатываются локально в памяти устройства (IndexedDB) для записи обратного следа, предупреждений о сходе с тропы и работы оффлайн-компаса SOS. В нативном Android-приложении фоновый GPS запускается только по явному нажатию кнопки записи трека и отображает постоянное уведомление.
+      </p>
+      <p class="muted">
+        GPS coordinates are processed locally on your device for backtrack recording, off-trail alerts, and the offline SOS compass. Background GPS on Android only runs when you explicitly start trail recording with an active foreground service notification.
+      </p>
+
+      <h2>2. Таймер «Я вернулся» / Dead Man’s Switch Safety Timer</h2>
+      <p>
+        Когда вы добровольно запускаете таймер безопасности и есть интернет, ваше имя, описание одежды, приложенное фото, контрольное время, контакт близкого и последние координаты передаются на сервер AlaToo Guard (Cloudflare D1) исключительно для отправки тревоги доверенному контакту при просрочке. Все записи автоматически и безвозвратно удаляются через <strong>7 дней</strong>.
+      </p>
+      <p class="muted">
+        Only when you arm the optional Dead Man’s Switch timer online are your session details stored in Cloudflare D1 to notify your designated contact if check-in is missed. All safety sessions auto-expire and delete after <strong>7 days</strong>.
+      </p>
+
+      <h2>3. Камера и фонарик / Camera &amp; Torch</h2>
+      <p>
+        Доступ к камере используется только для включения аппаратной светодиодной вспышки в режиме SOS или добровольной съёмки/выбора фото одежды перед походом.
+      </p>
+
+      <h2>4. Точки сообщества и IP-лимиты / Community Reports &amp; Anti-Spam</h2>
+      <p>
+        Отправленные точки связи, воды, укрытий и опасностей проверяются модератором перед публикацией. Для защиты от спама и накрутки голосов IP-адрес преобразуется в односторонний криптографический SHA-256 хэш на короткий срок — исходный IP не сохраняется.
+      </p>
+
+      <h2>5. Отсутствие рекламы и трекеров / Zero Ads or Trackers</h2>
+      <p>
+        AlaToo Guard не содержит рекламы, аналитических SDK и не продаёт данные третьим лицам. Код открыт на GitHub: <a href="https://github.com/hatakasichess/alatoo-guard">hatakasichess/alatoo-guard</a>.
+      </p>
+
+      <p><a href="/">← Вернуться в AlaToo Guard / Back to App</a></p>
+    </main>
+  </body>
+</html>

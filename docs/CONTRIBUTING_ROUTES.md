@@ -2,20 +2,30 @@
 
 > **Zero-Hallucination Rule:** Never invent or guess shelter coordinates, cell coverage spots, or emergency phone numbers. Only submit points verified on the ground by mountaineers, guides, or park rangers.
 
-## How to Submit a Route or Signal Point
+## Fast Way: Report Directly Inside the App
+
+You can report verified **Signal Spots (`O! / Beeline / Mega`)**, **Shelters**, **Water Sources**, and **Trail Hazards** directly from the **Map** tab (`+ Signal / Hazard`) — even **offline** in the mountains. Submissions queue locally and go to `@AlaTooGuardBot` moderation before becoming visible to all hikers.
+
+## Submitting Full Routes (Pull Request / Issue)
 
 1. Open an Issue or Pull Request in `hatakasichess/alatoo-guard`.
 2. Provide:
    - **Region & Route Name** (in Kyrgyz, Russian, and English if possible)
    - **GPX track or verified `[lon, lat]` polyline**
    - **Elevation range (min/max in meters)** and realistic round-trip duration
-   - **Rescue Points** (`signal`, `shelter`, `water`, `hazard`) with exact WGS84 coordinates (`lat`, `lon`), operator info if it's a signal spot (O!, Beeline, Mega), and season notes (e.g., snowmelt, avalanche risk, border permit requirement).
+   - **Rescue Points** (`signal`, `shelter`, `water`, `hazard`) with exact WGS84 coordinates (`lat`, `lon`), operator info if it's a signal spot (`O!`, `Beeline`, `Mega`), and season/border-permit notes.
+
+## Current Coverage (All 7 Regions of Kyrgyzstan)
+- **Chuy:** Ala-Archa (Ak-Sai Waterfall, Ratsek Hut, Peak Uchitel), Alamedin Waterfall, Issyk-Ata, Kegeti (Kol-Tor)
+- **Issyk-Kul:** Karakol -> Ala-Kul, Jeti-Oguz -> Kok-Zhaiyk
+- **Naryn:** Kyzart -> Son-Kul, Kok-Kiya -> Kel-Suu (border permit notice)
+- **Jalal-Abad:** Sary-Chelek Biosphere Reserve, Arslanbob Waterfall & Walnut Forest
+- **Osh / Alay:** Tulpar-Kol -> Travellers Pass (Peak Lenin Base, border permit notice)
+- **Talas:** Besh-Tash National Park Gorge
+- **Batken:** Kara-Bulak -> Aigul-Tash Reserve
 
 ## Priority Routes Needed Next
-- Ala-Archa — Peak Uchitel (4527 m)
-- Issyk-Ata — Waterfall & Gorge
 - Chong-Kemin Valley Trails
-- Kel-Suu Lake (Naryn — include border permit warning!)
-- Son-Kul Horse & Trekking Approaches (Kochkor / Kyzart)
-- Arslanbob Sacred Walnut Forest & Panorama
-- Sary-Chelek Biosphere Trails
+- Sary-Chet-Ertash / Ak-Shyirak Alpine Approaches
+- Ak-Suu Traverse (Issyk-Kul)
+- Sarkent National Park (Batken / Leilek)

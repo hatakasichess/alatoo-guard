@@ -18,6 +18,7 @@ export interface TranslationDict {
     body1: string;
     body2: string;
     body3: string;
+    privacyLinkLabel: string;
     accept: string;
   };
   routes: {
@@ -44,7 +45,10 @@ export interface TranslationDict {
     weatherUnavailable: string;
     baselineNotice: string;
     borderPermit: string;
-    regions: Record<'all' | 'chuy' | 'issykkul' | 'naryn' | 'jalalabad' | 'custom', string>;
+    regions: Record<
+      'all' | 'chuy' | 'issykkul' | 'naryn' | 'jalalabad' | 'osh' | 'talas' | 'batken' | 'custom',
+      string
+    >;
     importGpx: string;
     gpxImported: string;
     gpxInvalid: string;
@@ -143,6 +147,11 @@ export interface TranslationDict {
     copyCardBtn: string;
     copied: string;
     sendTelegramBtn: string;
+    sendWhatsappBtn: string;
+    sendEmailBtn: string;
+    bishkekTimeHint: string;
+    reminderBanner: string;
+    reminderCheckInBtn: string;
     previewRescueBtn: string;
     cloudSynced: string;
     localOnlyNotice: string;
@@ -174,6 +183,9 @@ export interface TranslationDict {
     emercomSteps: string[];
     call112: string;
     openGoogleMaps: string;
+    copyEmercomBriefBtn: string;
+    shareWhatsapp112Btn: string;
+    briefCopied: string;
     notFound: string;
     ttlNotice: string;
   };
@@ -243,6 +255,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Координаттар жана байланыш чекиттери коомчулук тарабынан чогултулган. Аба ырайын текшерип, маршрутка жалгыз чыкпоого аракет кылыңыз.',
       body3:
         'Шарттар начарласа же караңгы кире баштаса, кеч боло электе артка кайтыңыз.',
+      privacyLinkLabel: 'Купуялуулук саясаты',
       accept: 'Түшүндүм, улантуу'
     },
     routes: {
@@ -280,6 +293,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         issykkul: 'Ысык-Көл',
         naryn: 'Нарын',
         jalalabad: 'Жалал-Абад',
+        osh: 'Ош / Алай',
+        talas: 'Талас',
+        batken: 'Баткен',
         custom: 'Менин GPX'
       },
       importGpx: 'GPX кошуу',
@@ -365,8 +381,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       deadlineLabel: 'Кайтуу мөөнөтү',
       contactName: 'Жакын адамдын аты',
       contactPlaceholder: 'Мисалы: Апам / Досум Азамат',
-      contactChannel: 'Байланыш (Телефон же @Telegram)',
-      contactChannelPlaceholder: '+996 555 123 456 же @username',
+      contactChannel: 'Байланыш (@Telegram, WhatsApp тел. же Email)',
+      contactChannelPlaceholder: '@username, +996 555 123 456 же email@...',
       clothingLabel: 'Кийимиңиздин өңү жана белгилери (издөө үчүн маанилүү!)',
       clothingPlaceholder: 'Сары куртка, кара рюкзак, көк шым, 2 киши',
       photoLabel: 'Кийимиңиздин сүрөтү (милдеттүү эмес)',
@@ -382,6 +398,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       copyCardBtn: 'Маалыматты көчүрүү',
       copied: 'Көчүрүлдү!',
       sendTelegramBtn: 'Telegram аркылуу жөнөтүү',
+      sendWhatsappBtn: 'WhatsApp аркылуу',
+      sendEmailBtn: 'Email жөнөтүү',
+      bishkekTimeHint: 'Бишкек убактысы (КР)',
+      reminderBanner: 'Контролдук убакытка аз калды! Коопсуз болсоңуз белги бериңиз:',
+      reminderCheckInBtn: 'Мен коопсузмун',
       previewRescueBtn: 'Куткаруу барагын көрүү',
       cloudSynced: 'Серверге сакталды (авто-билдирүү даяр)',
       localOnlyNotice:
@@ -419,6 +440,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       ],
       call112: '112ге чалуу',
       openGoogleMaps: 'Картада ачуу',
+      copyEmercomBriefBtn: '112 (ӨКМ) үчүн сводканы көчүрүү',
+      shareWhatsapp112Btn: 'WhatsApp аркылуу бөлүшүү',
+      briefCopied: 'Сводка көчүрүлдү!',
       notFound: 'Бул куткаруу токени табылган жок же мөөнөтү бүткөн.',
       ttlNotice: 'Купуялуулук үчүн бул барак 7 күндөн кийин автоматтык түрдө өчүрүлөт.'
     },
@@ -486,6 +510,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Точки связи и укрытия собраны сообществом. Всегда проверяйте погоду перед выходом и старайтесь не ходить в горы в одиночку.',
       body3:
         'Если портится погода или темнеет — поворачивайте назад, не рискуйте жизнью.',
+      privacyLinkLabel: 'Политика конфиденциальности',
       accept: 'Понимаю, продолжить'
     },
     routes: {
@@ -523,6 +548,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         issykkul: 'Иссык-Куль',
         naryn: 'Нарын',
         jalalabad: 'Джалал-Абад',
+        osh: 'Ош / Алай',
+        talas: 'Талас',
+        batken: 'Баткен',
         custom: 'Мои GPX'
       },
       importGpx: 'Импорт .GPX',
@@ -608,8 +636,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       deadlineLabel: 'Контрольное время возврата',
       contactName: 'Контакт близкого',
       contactPlaceholder: 'Например: Мама / Друг Азамат',
-      contactChannel: 'Телефон или @Telegram близкого',
-      contactChannelPlaceholder: '+996 555 123 456 или @username',
+      contactChannel: 'Телефон, @Telegram или Email близкого',
+      contactChannelPlaceholder: '@username, +996 555 123 456 или email@...',
       clothingLabel: 'Описание одежды и группы (критично для поиска!)',
       clothingPlaceholder: 'Жёлтая куртка, чёрный рюкзак, синие штаны, нас двое',
       photoLabel: 'Фото одежды перед выходом (необязательно)',
@@ -625,6 +653,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       copyCardBtn: 'Скопировать карточку',
       copied: 'Скопировано!',
       sendTelegramBtn: 'Отправить в Telegram',
+      sendWhatsappBtn: 'Отправить в WhatsApp',
+      sendEmailBtn: 'Отправить по Email',
+      bishkekTimeHint: 'По Бишкеку (КР)',
+      reminderBanner: 'Скоро контрольное время! Если вы спустились, отметьтесь:',
+      reminderCheckInBtn: 'Я в безопасности',
       previewRescueBtn: 'Открыть страницу тревоги',
       cloudSynced: 'Синхронизировано с сервером',
       localOnlyNotice:
@@ -662,6 +695,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       ],
       call112: 'Позвонить 112',
       openGoogleMaps: 'Открыть в Google Maps',
+      copyEmercomBriefBtn: 'Скопировать сводку для МЧС 112',
+      shareWhatsapp112Btn: 'Переслать в WhatsApp',
+      briefCopied: 'Сводка скопирована!',
       notFound: 'Карточка тревоги не найдена или истёк срок хранения.',
       ttlNotice: 'Для приватности данные тревоги автоматически удаляются через 7 дней.'
     },
@@ -729,6 +765,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Signal spots and shelters are community baseline data. Always check high-altitude weather and avoid hiking alone.',
       body3:
         'If weather worsens or daylight runs low, turn back early.',
+      privacyLinkLabel: 'Privacy Policy',
       accept: 'I Understand, Continue'
     },
     routes: {
@@ -766,6 +803,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         issykkul: 'Issyk-Kul',
         naryn: 'Naryn',
         jalalabad: 'Jalal-Abad',
+        osh: 'Osh / Alay',
+        talas: 'Talas',
+        batken: 'Batken',
         custom: 'My GPX'
       },
       importGpx: 'Import .GPX',
@@ -851,8 +891,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       deadlineLabel: 'Expected Return Deadline',
       contactName: 'Emergency Contact Name',
       contactPlaceholder: 'e.g. Mom / Azamat',
-      contactChannel: 'Contact Phone or @Telegram',
-      contactChannelPlaceholder: '+996 555 123 456 or @username',
+      contactChannel: 'Contact Phone, @Telegram, or Email',
+      contactChannelPlaceholder: '@username, +996 555 123 456, or email@...',
       clothingLabel: 'Clothing & Gear Description (critical for SAR drones!)',
       clothingPlaceholder: 'Yellow jacket, black backpack, blue pants, 2 hikers',
       photoLabel: 'Pre-hike Clothing Photo (optional)',
@@ -868,6 +908,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       copyCardBtn: 'Copy Safety Card',
       copied: 'Copied!',
       sendTelegramBtn: 'Share via Telegram',
+      sendWhatsappBtn: 'Share via WhatsApp',
+      sendEmailBtn: 'Send via Email',
+      bishkekTimeHint: 'Bishkek time (KG)',
+      reminderBanner: 'Check-in deadline approaching! Confirm if you are safe:',
+      reminderCheckInBtn: 'I Am Safe',
       previewRescueBtn: 'Preview Rescue Page',
       cloudSynced: 'Synced to cloud backend',
       localOnlyNotice:
@@ -905,6 +950,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       ],
       call112: 'Call 112',
       openGoogleMaps: 'Open in Google Maps',
+      copyEmercomBriefBtn: 'Copy 112 SAR Dispatcher Brief',
+      shareWhatsapp112Btn: 'Share via WhatsApp',
+      briefCopied: 'Brief copied!',
       notFound: 'Rescue session not found or expired.',
       ttlNotice: 'For privacy, rescue links auto-expire 7 days after resolution.'
     },

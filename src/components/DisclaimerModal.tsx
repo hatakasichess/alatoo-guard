@@ -17,10 +17,21 @@ export function DisclaimerModal({ t, onAccept }: DisclaimerModalProps) {
           <h2 className="text-lg font-bold text-white leading-snug">{t.title}</h2>
         </div>
 
-        <div className="space-y-3 text-sm text-slate-300 leading-relaxed mb-5">
+        <div className="space-y-3 text-sm text-slate-300 leading-relaxed mb-4">
           <p>{t.body1}</p>
           <p>{t.body2}</p>
           <p className="text-amber-300 font-medium">{t.body3}</p>
+        </div>
+
+        <div className="mb-4 text-center">
+          <a
+            href="/privacy.html"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-semibold text-sky-400 hover:text-sky-300 underline"
+          >
+            {t.privacyLinkLabel}
+          </a>
         </div>
 
         <button

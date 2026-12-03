@@ -130,6 +130,71 @@ export function formatDMS(lat: number, lon: number): string {
   return `${toDMSPart(lat, 'N', 'S')} ${toDMSPart(lon, 'E', 'W')}`;
 }
 
+/**
+ * Formats an epoch timestamp in Bishkek time (Asia/Bishkek, UTC+6) so hikers and contacts abroad
+ * never misread deadlines across timezones.
+ */
+export function formatBishkekDateTime(ms: number): string {
+  try {
+    const formatted = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: 'Asia/Bishkek',
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(new Date(ms));
+    return `${formatted} (UTC+6)`;
+  } catch {
+    return new Date(ms).toISOString();
+  }
+}
+
+export interface EmercomBriefParams {
+  hikerName: string;
+  routeName: string;
+  minElevM: number;
+  maxElevM: number;
+  deadlineAt: number;
+  clothingDesc: string;
+  lastLat?: number | null;
+  lastLon?: number | null;
+  lastAlt?: number | null;
+  rescueUrl: string;
+}
+
+/**
+ * Builds a structured EMERCOM KG (112) search-and-rescue brief ready to copy or share via WhatsApp.
+ */
+export function buildEmercomBrief(params: EmercomBriefParams): string {
+  const hasCoords =
+    params.lastLat !== null &&
+    params.lastLat !== undefined &&
+    params.lastLon !== null &&
+    params.lastLon !== undefined;
+
+  const coordLine = hasCoords
+    ? `${params.lastLat!.toFixed(5)}, ${params.lastLon!.toFixed(5)} (${formatDMS(
+        params.lastLat!,
+        params.lastLon!
+      )})${params.lastAlt ? ` • ${Math.round(params.lastAlt)} м` : ''}`
+    : 'Координаты не переданы';
+
+  const mapsLine = hasCoords
+    ? `https://maps.google.com/?q=${params.lastLat},${params.lastLon}`
+    : null;
+
+  return [
+    `🚨 СВОДКА ДЛЯ МЧС КР (112) — ALATOO GUARD`,
+    `Турист: ${params.hikerName}`,
+    `Маршрут: ${params.routeName} (${params.minElevM}–${params.maxElevM} м)`,
+    `Контрольное время (Бишкек): ${formatBishkekDateTime(params.deadlineAt)}`,
+    `Одежда / приметы: ${params.clothingDesc || '—'}`,
+    `Последние GPS-координаты: ${coordLine}`,
+    ...(mapsLine ? [`Карта: ${mapsLine}`] : []),
+    `Карточка тревоги: ${params.rescueUrl}`
+  ].join('\n');
+}
+
 export function findNearestPoint<T extends { lat: number; lon: number }>(
   origin: LatLon,
   points: T[]

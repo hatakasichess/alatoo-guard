@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   Cloud,
+  Copy,
   ExternalLink,
   MapPin,
+  MessageCircle,
   PhoneCall,
   ShieldAlert,
   ShieldCheck
@@ -12,7 +15,11 @@ import { type MountainRoute } from '../../data/routes';
 import { db, type SafetyTimerStatus } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { getCloudRescueSession } from '../../services/cloudSync';
-import type { Language } from '../../utils/geo';
+import {
+  buildEmercomBrief,
+  formatBishkekDateTime,
+  type Language
+} from '../../utils/geo';
 
 interface RescueViewProps {
   lang: Language;
@@ -39,6 +46,7 @@ interface RescueDisplayData {
 
 export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) {
   const [record, setRecord] = useState<RescueDisplayData | null | undefined>(undefined);
+  const [briefCopied, setBriefCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -105,6 +113,33 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
     (record.status === 'overdue' ||
       (record.status === 'active' && Date.now() > record.deadlineAt));
 
+  const emercomBrief =
+    record && route
+      ? buildEmercomBrief({
+          hikerName: record.hikerName,
+          routeName: route.name[lang],
+          minElevM: route.minElevationM,
+          maxElevM: route.maxElevationM,
+          deadlineAt: record.deadlineAt,
+          clothingDesc: record.clothingDesc,
+          lastLat: record.lastLat,
+          lastLon: record.lastLon,
+          lastAlt: record.lastAlt,
+          rescueUrl: `${window.location.origin}/#/rescue/${record.token}`
+        })
+      : '';
+
+  const copyBrief = async () => {
+    if (!emercomBrief) return;
+    try {
+      await navigator.clipboard.writeText(emercomBrief);
+      setBriefCopied(true);
+      window.setTimeout(() => setBriefCopied(false), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#0B0F14] text-white p-4">
       <div className="mx-auto max-w-lg space-y-4 pb-10">
@@ -170,7 +205,10 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
               )}
               <div>
                 <div className="text-xs text-slate-400">{t.deadline}</div>
-                <div className="font-mono text-amber-300">
+                <div className="font-mono text-amber-300 font-bold">
+                  {formatBishkekDateTime(record.deadlineAt)}
+                </div>
+                <div className="text-[11px] font-mono text-slate-400">
                   {new Date(record.deadlineAt).toLocaleString()}
                 </div>
               </div>
@@ -228,6 +266,31 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                 <PhoneCall className="w-5 h-5" />
                 {t.call112}
               </a>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => void copyBrief()}
+                  className="min-h-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {briefCopied ? (
+                    <Check className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                  {briefCopied ? t.briefCopied : t.copyEmercomBriefBtn}
+                </button>
+
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(emercomBrief)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-11 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-xs font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+                >
+                  <MessageCircle className="w-4 h-4 text-emerald-400" />
+                  {t.shareWhatsapp112Btn}
+                </a>
+              </div>
             </div>
 
             <div className="text-xs text-slate-500 text-center">{t.ttlNotice}</div>

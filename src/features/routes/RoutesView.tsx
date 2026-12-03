@@ -164,8 +164,8 @@ export function RoutesView({
   };
 
   const filterKeys: Array<'all' | RegionCode> = hasCustomRoutes
-    ? ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad', 'custom']
-    : ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad'];
+    ? ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad', 'osh', 'talas', 'batken', 'custom']
+    : ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad', 'osh', 'talas', 'batken'];
 
   return (
     <div className="space-y-4 pb-6">

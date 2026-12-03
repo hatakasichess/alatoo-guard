@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildEmercomBrief,
   buildSosSmsBody,
   calculateBearing,
   distanceToPolylineMeters,
+  formatBishkekDateTime,
   formatDMS,
   haversineMeters
 } from './geo';
@@ -64,5 +66,28 @@ describe('geo safety utilities', () => {
     expect(body).toContain('SOS!');
     expect(body).toContain('42.53391,74.53082');
     expect(body).toContain('ALT:3386m');
+  });
+
+  it('formats timestamps strictly in Bishkek UTC+6 and builds standardized 112 SAR brief', () => {
+    const utcMs = Date.UTC(2026, 11, 3, 12, 30); // 18:30 in Bishkek (UTC+6)
+    const bishkek = formatBishkekDateTime(utcMs);
+    expect(bishkek).toBe('03.12, 18:30 (UTC+6)');
+
+    const brief = buildEmercomBrief({
+      hikerName: 'Айбек',
+      routeName: 'Ала-Арча — Ак-Сай',
+      minElevM: 2159,
+      maxElevM: 2797,
+      deadlineAt: utcMs,
+      clothingDesc: 'Красная куртка',
+      lastLat: 42.548,
+      lastLon: 74.482,
+      lastAlt: 2400,
+      rescueUrl: 'https://alatoo-guard.pages.dev/#/rescue/abc123'
+    });
+    expect(brief).toContain('112');
+    expect(brief).toContain('03.12, 18:30 (UTC+6)');
+    expect(brief).toContain('42.54800, 74.48200');
+    expect(brief).toContain('https://maps.google.com/?q=42.548,74.482');
   });
 });

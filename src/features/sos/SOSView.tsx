@@ -173,9 +173,14 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     [routes]
   );
 
+  const safeRouteLandmarks = useMemo(
+    () => route.rescuePoints.filter((p) => p.type !== 'hazard'),
+    [route.rescuePoints]
+  );
+
   const nearestSignal = findNearestPoint(effectiveCoord, allSignals);
   const nearestShelter = findNearestPoint(effectiveCoord, allShelters);
-  const nearestAny = findNearestPoint(effectiveCoord, route.rescuePoints);
+  const nearestAny = findNearestPoint(effectiveCoord, safeRouteLandmarks);
 
   const smsBody = buildSosSmsBody({
     lat: effectiveCoord.lat,

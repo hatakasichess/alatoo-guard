@@ -2,7 +2,15 @@ import type { Language } from '../utils/geo';
 import trailGeometriesRaw from './trailGeometries.json';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
-export type RegionCode = 'chuy' | 'issykkul' | 'naryn' | 'jalalabad' | 'custom';
+export type RegionCode =
+  | 'chuy'
+  | 'issykkul'
+  | 'naryn'
+  | 'jalalabad'
+  | 'osh'
+  | 'talas'
+  | 'batken'
+  | 'custom';
 
 export interface RescuePoint {
   id: string;
@@ -903,6 +911,178 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
           ky: 'Таштар суудан тайгак болот.',
           ru: 'Скользкие камни от водяной пыли.',
           en: 'Rocks are slick from waterfall mist.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'osh-tulpar-travellers',
+    smsCode: 'LENIN-PASS',
+    regionCode: 'osh',
+    borderPermitRequired: true,
+    region: {
+      ky: 'Ош облусу • Алай өрөөнү (Ленин чокусу)',
+      ru: 'Ошская обл. • Алай / Пик Ленина',
+      en: 'Osh Region • Alay / Peak Lenin Base'
+    },
+    name: {
+      ky: 'Тулпар-Көл — Саякатчылар ашуусу (4128 м)',
+      ru: 'Тулпар-Кёль — Перевал Путешественников',
+      en: 'Tulpar-Kol — Travellers Pass (4128 m)'
+    },
+    summary: {
+      ky: 'Ачык-Таш базалык лагеринен бийик ашууга чыгуу. Бийиктик оорусу (4100м+) жана аба ырайы кескин өзгөрөт.',
+      ru: 'Высокогорный трек через Базовый лагерь (Ачик-Таш). Выше 4000 м высок риск горной болезни и резкой метели.',
+      en: 'High-altitude trek via Achik-Tash Base Camp. Rapid weather shifts & altitude sickness risk above 4000 m.'
+    },
+    difficulty: 'hard',
+    estimatedHours: 6.5,
+    ...GEO['osh-tulpar-travellers'],
+    rescuePoints: [
+      {
+        id: 'tulparkol-camp-signal',
+        type: 'signal',
+        ...GEO['osh-tulpar-travellers'].trailhead,
+        elevationM: GEO['osh-tulpar-travellers'].minElevationM,
+        name: {
+          ky: 'Тулпар-Көл боз үй лагери (Байланыш / МЧС посту)',
+          ru: 'Лагерь Тулпар-Кёль / Ачик-Таш (Связь)',
+          en: 'Tulpar-Kol / Achik-Tash Yurt Camp (Signal)'
+        },
+        note: {
+          ky: 'Жайкы сезондо базалык лагерде медик, радио байланыш жана спутник бар.',
+          ru: 'Летом работают гиды, медпункт, радиосвязь и связь на возвышенностях.',
+          en: 'Summer season yurt camps, base medics, and VHF radio support.'
+        }
+      },
+      {
+        id: 'travellers-pass-hazard',
+        type: 'hazard',
+        ...GEO['osh-tulpar-travellers'].summit,
+        elevationM: GEO['osh-tulpar-travellers'].maxElevationM,
+        name: {
+          ky: 'Саякатчылар ашуусу (Бийиктик 4120м+)',
+          ru: 'Перевал Путешественников (Высота 4120м+)',
+          en: 'Travellers Pass (4120m+ Exposure)'
+        },
+        note: {
+          ky: 'Катуу шамал, кар жана бийиктик оорусу коркунучу. Түштөн кийин аба ырайы бузулат.',
+          ru: 'Сильный ветер, осыпи, риск гипоксии и пурги во второй половине дня.',
+          en: 'High wind, loose scree, hypoxia & afternoon whiteout hazard.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'talas-beshtash',
+    smsCode: 'BESHTASH',
+    regionCode: 'talas',
+    region: {
+      ky: 'Талас облусу • Беш-Таш улуттук паркы',
+      ru: 'Таласская обл. • Нацпарк Беш-Таш',
+      en: 'Talas Region • Besh-Tash National Park'
+    },
+    name: {
+      ky: 'Беш-Таш капчыгайы — Тоо көлү',
+      ru: 'Беш-Таш — Ущелье и горный маршрут',
+      en: 'Besh-Tash Gorge & Alpine Approach'
+    },
+    summary: {
+      ky: 'Талас Ала-Тоосунун узун капчыгайы. Төмөнкү бөлүгүндө токой жана суу мол, өйдөлөгөндө байланыш өчөт.',
+      ru: 'Живописное ущелье Таласского Ала-Тоо. Вдоль реки есть родники; выше кордона сотовая связь пропадает.',
+      en: 'Scenic gorge in Talas Ala-Too. Reliable river water along the valley; cell signal drops above the park gate.'
+    },
+    difficulty: 'moderate',
+    estimatedHours: 5.5,
+    ...GEO['talas-beshtash'],
+    rescuePoints: [
+      {
+        id: 'beshtash-gate-signal',
+        type: 'signal',
+        ...GEO['talas-beshtash'].trailhead,
+        elevationM: GEO['talas-beshtash'].minElevationM,
+        name: {
+          ky: 'Беш-Таш паркынын кире бериши (Байланыш)',
+          ru: 'Кордон нацпарка Беш-Таш (Связь)',
+          en: 'Besh-Tash Park Ranger Post (Signal)'
+        },
+        note: {
+          ky: 'Парк кызматкерлеринин посту жана акыркы туруктуу байланыш.',
+          ru: 'Пост егерей нацпарка и последняя точка устойчивой сотовой связи.',
+          en: 'Park ranger checkpoint and last reliable mobile signal.'
+        }
+      },
+      {
+        id: 'beshtash-river-water',
+        type: 'water',
+        ...midPointOf('talas-beshtash', 0.45),
+        elevationM: 2050,
+        name: {
+          ky: 'Беш-Таш дарыясынын жээги (Суу)',
+          ru: 'Долина реки Беш-Таш (Вода)',
+          en: 'Besh-Tash River Valley (Water)'
+        },
+        note: {
+          ky: 'Сууну кайнатып же чыпкалап ичүү сунушталат.',
+          ru: 'Чистый поток; желательно кипятить или фильтровать из-за пастбищ выше.',
+          en: 'Glacial stream; filter or boil due to summer pastures upstream.'
+        }
+      }
+    ]
+  },
+  {
+    id: 'batken-aigultash',
+    smsCode: 'AIGUL-BTK',
+    regionCode: 'batken',
+    region: {
+      ky: 'Баткен облусу • Айгүл-Таш коругу',
+      ru: 'Баткенская обл. • Гора Айгуль-Таш',
+      en: 'Batken Region • Aigul-Tash Reserve'
+    },
+    name: {
+      ky: 'Кара-Булак — Айгүл-Таш чокусу',
+      ru: 'Кара-Булак — Заповедник Айгуль-Таш',
+      en: 'Kara-Bulak — Aigul-Tash Reserve'
+    },
+    summary: {
+      ky: 'Айгүл гүлү өскөн уникалдуу аскалуу тоо. Жайында абдан ысык, суу өтө аз — жетиштүү суу ала жүрүңүз.',
+      ru: 'Уникальный горный склон с цветком Айгуль. Летом сильная жара и нет источников воды — берите запас минимум 2 л.',
+      en: 'Rocky reserve famous for the endemic Aigul flower. Very hot & dry in summer — carry at least 2L of water.'
+    },
+    difficulty: 'moderate',
+    estimatedHours: 3.5,
+    ...GEO['batken-aigultash'],
+    rescuePoints: [
+      {
+        id: 'karabulak-signal',
+        type: 'signal',
+        ...GEO['batken-aigultash'].trailhead,
+        elevationM: GEO['batken-aigultash'].minElevationM,
+        name: {
+          ky: 'Кара-Булак айылы (Туруктуу 4G)',
+          ru: 'Село Кара-Булак (Устойчивая связь 4G)',
+          en: 'Kara-Bulak Village (Reliable 4G)'
+        },
+        note: {
+          ky: 'Тоого чыгар алдындагы соңку суу жана байланыш чекити.',
+          ru: 'Последняя точка набора воды и стабильного 4G перед подъёмом.',
+          en: 'Last water refill point and stable 4G before the ascent.'
+        }
+      },
+      {
+        id: 'aigultash-heat-hazard',
+        type: 'hazard',
+        ...GEO['batken-aigultash'].summit,
+        elevationM: GEO['batken-aigultash'].maxElevationM,
+        name: {
+          ky: 'Күн уруу жана суу тартыштыгы',
+          ru: 'Безводный склон / Риск теплового удара',
+          en: 'Dry Exposed Ridge / Heatstroke Risk'
+        },
+        note: {
+          ky: 'Көлөкө жана булак жок. Таштар кургак жана сыйгалак.',
+          ru: 'Нет тени и родников. Крутая осыпь и высокий риск обезвоживания летом.',
+          en: 'No shade or springs. Loose rock and dehydration risk in warm months.'
         }
       }
     ]

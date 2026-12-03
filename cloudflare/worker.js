@@ -13,7 +13,10 @@ const ROUTE_NAMES = {
   'sonkul-kyzart': 'Кызарт — Озеро Сон-Кёль',
   'naryn-kelsuu': 'Кок-Кыя — Озеро Кёль-Суу',
   'jalalabad-sarychelek': 'Сары-Челек — Заповедное озеро',
-  'jalalabad-arslanbob': 'Арсланбоб — Водопады и ореховый лес'
+  'jalalabad-arslanbob': 'Арсланбоб — Водопады и ореховый лес',
+  'osh-tulpar-travellers': 'Ош / Алай — Тулпар-Кёль → Пер. Путешественников',
+  'talas-beshtash': 'Талас — Ущелье и озеро Беш-Таш',
+  'batken-aigultash': 'Баткен — Гора Айгуль-Таш'
 };
 
 const TYPE_LABELS_RU = {
@@ -923,6 +926,49 @@ async function handleTelegramWebhook(request, env, ctx) {
   return jsonResponse(request, { ok: true });
 }
 
+async function sendEmailAlert(resendApiKey, fromEmail, toEmail, row, appBaseUrl) {
+  if (!resendApiKey || !toEmail) return false;
+  try {
+    const routeLabel = ROUTE_NAMES[row.route_id] ?? row.route_id;
+    const rescueUrl = `${appBaseUrl}/#/rescue/${row.rescue_token}`;
+    const hasCoords = row.last_lat !== null && row.last_lon !== null;
+    const coordsText = hasCoords
+      ? `${Number(row.last_lat).toFixed(5)}, ${Number(row.last_lon).toFixed(5)} (https://maps.google.com/?q=${row.last_lat},${row.last_lon})`
+      : 'Нет координат';
+
+    const html = [
+      `<h2>🚨 ALATOO GUARD — ТРЕВОГА!</h2>`,
+      `<p>Человек не отметился в контрольное время (Dead Man's Switch).</p>`,
+      `<ul>`,
+      `<li><strong>Турист:</strong> ${escapeHtml(row.hiker_name)}</li>`,
+      `<li><strong>Маршрут:</strong> ${escapeHtml(routeLabel)}</li>`,
+      `<li><strong>Дедлайн:</strong> ${escapeHtml(formatDeadlineBishkek(row.deadline_at))}</li>`,
+      `<li><strong>Одежда/приметы:</strong> ${escapeHtml(row.clothing_desc || '—')}</li>`,
+      `<li><strong>Последний GPS:</strong> ${escapeHtml(coordsText)}</li>`,
+      `</ul>`,
+      `<p><a href="${rescueUrl}">Открыть карточку спасения</a></p>`,
+      `<p>Попробуйте позвонить/SMS. Если нет ответа — срочно звоните <strong>112 (МЧС КР)</strong>.</p>`
+    ].join('\n');
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        subject: `🚨 AlaToo Guard: Тревога — ${row.hiker_name}`,
+        html
+      })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function runOverdueCheck(env) {
   const now = Date.now();
   await env.DB.prepare('DELETE FROM safety_sessions WHERE expires_at < ?').bind(now).run();
@@ -983,6 +1029,24 @@ async function runOverdueCheck(env) {
     )
       .bind(crypto.randomUUID(), row.id, recipient || row.contact_channel || 'none', sentStatus, now)
       .run();
+
+    const contactEmail = String(row.contact_channel ?? '').trim();
+    if (env.RESEND_API_KEY && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      const emailSent = await sendEmailAlert(
+        env.RESEND_API_KEY,
+        env.RESEND_FROM_EMAIL || 'AlaToo Guard <onboarding@resend.dev>',
+        contactEmail,
+        row,
+        appBaseUrl
+      );
+      if (emailSent) alerted++;
+      await env.DB.prepare(
+        `INSERT INTO rescue_alerts (id, session_id, channel, recipient, status, created_at)
+         VALUES (?, ?, 'email', ?, ?, ?)`
+      )
+        .bind(crypto.randomUUID(), row.id, contactEmail, emailSent ? 'sent' : 'email_failed', now)
+        .run();
+    }
   }
 
   return { checked: results.length, alerted };
