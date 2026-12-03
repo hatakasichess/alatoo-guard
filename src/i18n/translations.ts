@@ -108,6 +108,7 @@ export interface TranslationDict {
       invalidCoordsError: string;
       toastQueuedOffline: string;
       toastSentModeration: string;
+      toastRateLimited: string;
       verifiedBadge: string;
       pendingBadge: string;
       offlinePendingBadge: string;
@@ -345,6 +346,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         invalidCoordsError: 'Координаттар Кыргызстандын аймагында болушу керек.',
         toastQueuedOffline: 'Оффлайн сакталды — интернет чыкканда автоматтык жөнөтүлөт.',
         toastSentModeration: '@AlaTooGuardBot модераторуна жөнөтүлдү! Өз картаңызда көрүнүп турат.',
+        toastRateLimited: 'Лимиттен ашты (саатына 5 чекит). Телефонго сакталды — кийинчерээк жөнөтүлөт.',
         verifiedBadge: 'Текшерилди',
         pendingBadge: 'Модерацияда (сизге гана көрүнөт)',
         offlinePendingBadge: 'Оффлайн кезекте',
@@ -587,6 +589,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         invalidCoordsError: 'Координаты должны находиться в пределах Кыргызстана.',
         toastQueuedOffline: 'Сохранено оффлайн — отправится автоматически при появлении сети.',
         toastSentModeration: 'Отправлено модератору @AlaTooGuardBot! Точка уже видна на вашей карте.',
+        toastRateLimited: 'Лимит отправок (5 в час). Точка сохранена локально и отправится позже.',
         verifiedBadge: 'Проверено',
         pendingBadge: 'На модерации (видите только вы)',
         offlinePendingBadge: 'В очереди оффлайн',
@@ -829,6 +832,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         invalidCoordsError: 'Coordinates must be inside Kyrgyzstan.',
         toastQueuedOffline: 'Saved offline — will sync automatically when signal returns.',
         toastSentModeration: 'Sent to @AlaTooGuardBot for moderation! Visible on your map now.',
+        toastRateLimited: 'Rate limit reached (5/hour). Saved locally and will sync later.',
         verifiedBadge: 'Verified',
         pendingBadge: 'Pending moderation (visible to you)',
         offlinePendingBadge: 'Queued offline',

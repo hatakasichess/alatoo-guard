@@ -3,6 +3,7 @@ import type {
   PendingReportRecord,
   SafetyTimerRecord
 } from '../db/database';
+import type { CloudReportStatus } from '../utils/reports';
 
 export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
@@ -134,7 +135,7 @@ export async function fetchVerifiedReports(): Promise<CommunityReportRecord[] | 
 
 export async function submitCommunityReport(
   report: PendingReportRecord
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; rateLimited?: boolean; error?: string }> {
   if (!navigator.onLine) {
     return { ok: false, error: 'Offline' };
   }
@@ -158,10 +159,32 @@ export async function submitCommunityReport(
     const data = (await res.json()) as { ok?: boolean; error?: string };
     return {
       ok: res.ok && Boolean(data.ok),
+      rateLimited: res.status === 429,
       error: data.error
     };
   } catch {
     return { ok: false, error: 'Network error' };
+  }
+}
+
+export async function fetchReportStatuses(
+  ids: string[]
+): Promise<Record<string, CloudReportStatus> | null> {
+  if (!navigator.onLine || ids.length === 0) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/reports/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      statuses?: Record<string, CloudReportStatus>;
+    };
+    return data.ok && data.statuses ? data.statuses : null;
+  } catch {
+    return null;
   }
 }
 

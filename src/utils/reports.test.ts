@@ -5,7 +5,8 @@ import {
   communityReportToRescuePoint,
   filterUnsyncedOrUnverifiedPending,
   isReportNearRoute,
-  isValidKyrgyzstanCoord
+  isValidKyrgyzstanCoord,
+  resolvePendingIdsToRemove
 } from './reports';
 
 const SAMPLE_ROUTE: Pick<MountainRoute, 'id' | 'bbox'> = {
@@ -112,5 +113,38 @@ describe('reports helpers', () => {
     const remaining = filterUnsyncedOrUnverifiedPending(pending, verified);
     expect(remaining).toHaveLength(1);
     expect(remaining[0].id).toBe('rep-2');
+  });
+
+  it('removes synced pending reports when rejected or not_found while keeping unsynced and pending items', () => {
+    const base: PendingReportRecord = {
+      id: 'x',
+      routeId: 'ala-archa-aksai',
+      type: 'hazard',
+      lat: 42.54,
+      lon: 74.48,
+      elevationM: 2300,
+      title: 'Test',
+      note: '',
+      operatorInfo: '',
+      authorName: 'Guide',
+      createdAt: 1000,
+      syncedToCloud: true
+    };
+
+    const pending: PendingReportRecord[] = [
+      { ...base, id: 'rep-pending', syncedToCloud: true },
+      { ...base, id: 'rep-rejected', syncedToCloud: true },
+      { ...base, id: 'rep-gone', syncedToCloud: true },
+      { ...base, id: 'rep-offline', syncedToCloud: false }
+    ];
+
+    const idsToRemove = resolvePendingIdsToRemove(pending, [], {
+      'rep-pending': 'pending',
+      'rep-rejected': 'rejected',
+      'rep-gone': 'not_found',
+      'rep-offline': 'not_found'
+    });
+
+    expect(idsToRemove).toEqual(['rep-rejected', 'rep-gone']);
   });
 });

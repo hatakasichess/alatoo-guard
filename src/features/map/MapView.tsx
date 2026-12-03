@@ -79,7 +79,7 @@ interface MapViewProps {
   pendingReports: PendingReportRecord[];
   onCreateReport: (
     draft: Omit<PendingReportRecord, 'id' | 'routeId' | 'createdAt' | 'syncedToCloud'>
-  ) => Promise<{ synced: boolean }>;
+  ) => Promise<{ synced: boolean; rateLimited?: boolean }>;
   onConfirmReport: (id: string) => Promise<number | null>;
 }
 
@@ -745,7 +745,11 @@ export function MapView({
     setReportModalOpen(false);
     setModalDraft(undefined);
     setReportToast(
-      res.synced ? t.community.toastSentModeration : t.community.toastQueuedOffline
+      res.rateLimited
+        ? t.community.toastRateLimited
+        : res.synced
+          ? t.community.toastSentModeration
+          : t.community.toastQueuedOffline
     );
     window.setTimeout(() => setReportToast(null), 6000);
   };

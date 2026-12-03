@@ -28,8 +28,9 @@ function getAllowedOrigin(origin) {
   if (
     origin === 'https://alatoo-guard.pages.dev' ||
     /^https:\/\/[a-z0-9-]+\.alatoo-guard\.pages\.dev$/i.test(origin) ||
-    /^http:\/\/localhost(:\d+)?$/i.test(origin) ||
-    /^http:\/\/127\.0\.0\.1(:\d+)?$/i.test(origin)
+    /^https?:\/\/localhost(:\d+)?$/i.test(origin) ||
+    /^https?:\/\/127\.0\.0\.1(:\d+)?$/i.test(origin) ||
+    /^(capacitor|ionic):\/\/localhost$/i.test(origin)
   ) {
     return origin;
   }
@@ -41,15 +42,18 @@ function corsHeaders(request) {
   return {
     'Access-Control-Allow-Origin': getAllowedOrigin(origin),
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Edit-Secret',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Edit-Secret, X-Admin-Secret',
     Vary: 'Origin'
   };
 }
 
-function jsonResponse(request, data, status = 200) {
+function jsonResponse(request, data, status = 200, extraHeaders = {}) {
   return Response.json(data, {
     status,
-    headers: corsHeaders(request)
+    headers: {
+      ...corsHeaders(request),
+      ...extraHeaders
+    }
   });
 }
 
@@ -86,6 +90,47 @@ async function hmacSha256Hex(key, message) {
 async function timingSafeEqualStr(a, b) {
   const [hashA, hashB] = await Promise.all([sha256Buffer(a), sha256Buffer(b)]);
   return crypto.subtle.timingSafeEqual(hashA, hashB);
+}
+
+async function getClientIpHash(request, namespace) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  return await sha256Hex(`${namespace}:${ip}`);
+}
+
+async function consumeRateLimit(db, bucketKey, maxCount, windowMs, now) {
+  const row = await db
+    .prepare('SELECT count, reset_at FROM rate_limits WHERE bucket_key = ?')
+    .bind(bucketKey)
+    .first();
+
+  if (!row || Number(row.reset_at) <= now) {
+    await db
+      .prepare('INSERT OR REPLACE INTO rate_limits (bucket_key, count, reset_at) VALUES (?, 1, ?)')
+      .bind(bucketKey, now + windowMs)
+      .run();
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  if (Number(row.count) >= maxCount) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((Number(row.reset_at) - now) / 1000))
+    };
+  }
+
+  const upd = await db
+    .prepare('UPDATE rate_limits SET count = count + 1 WHERE bucket_key = ? AND count < ?')
+    .bind(bucketKey, maxCount)
+    .run();
+
+  if (!upd.meta?.changes) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((Number(row.reset_at) - now) / 1000))
+    };
+  }
+
+  return { allowed: true, retryAfterSec: 0 };
 }
 
 function escapeHtml(text) {
@@ -259,6 +304,17 @@ async function handleCreateSession(request, env, ctx) {
   }
 
   const now = Date.now();
+  const ipHash = await getClientIpHash(request, 'alatoo-rl-v1');
+  const rl = await consumeRateLimit(env.DB, `session:${ipHash}`, 10, 3600 * 1000, now);
+  if (!rl.allowed) {
+    return jsonResponse(
+      request,
+      { ok: false, error: 'Too many sessions created. Try again later.' },
+      429,
+      { 'Retry-After': String(rl.retryAfterSec) }
+    );
+  }
+
   const expiresAt = now + 7 * 24 * 3600 * 1000;
   const editSecretHash = await sha256Hex(editSecret);
   const telegramChatId = await resolveTelegramChatId(env.DB, contactChannel);
@@ -414,6 +470,19 @@ async function handleGetRescue(request, env, token) {
 }
 
 async function handleRegisterTelegramWebhook(request, env) {
+  const providedSecret = request.headers.get('X-Admin-Secret') ?? '';
+  const hasAdminSecret = Boolean(env.ADMIN_API_SECRET);
+  const hasBotToken = Boolean(env.TELEGRAM_BOT_TOKEN);
+
+  const authorized =
+    providedSecret.length >= 16 &&
+    ((hasAdminSecret && (await timingSafeEqualStr(providedSecret, String(env.ADMIN_API_SECRET)))) ||
+      (hasBotToken && (await timingSafeEqualStr(providedSecret, String(env.TELEGRAM_BOT_TOKEN)))));
+
+  if (!authorized) {
+    return jsonResponse(request, { ok: false, error: 'Unauthorized' }, 401);
+  }
+
   if (!env.TELEGRAM_BOT_TOKEN) {
     return jsonResponse(
       request,
@@ -423,7 +492,8 @@ async function handleRegisterTelegramWebhook(request, env) {
   }
 
   const secretToken = (await hmacSha256Hex(env.TELEGRAM_BOT_TOKEN, 'alatoo-tg-webhook-v1')).slice(0, 48);
-  const webhookUrl = `${new URL(request.url).origin}/api/telegram/webhook`;
+  const webhookOrigin = env.WEBHOOK_ORIGIN || 'https://alatoo-guard-api.hatakasichess.workers.dev';
+  const webhookUrl = `${webhookOrigin}/api/telegram/webhook`;
 
   const setRes = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
     method: 'POST',
@@ -511,7 +581,30 @@ async function handleCreateReport(request, env, ctx) {
     return jsonResponse(request, { ok: false, error: 'Coordinates outside Kyrgyzstan bounds' }, 400);
   }
 
+  const existing = await env.DB.prepare('SELECT status FROM community_reports WHERE id = ?')
+    .bind(id)
+    .first();
+  if (existing) {
+    return jsonResponse(request, {
+      ok: true,
+      id,
+      status: existing.status,
+      deduplicated: true
+    });
+  }
+
   const now = Date.now();
+  const ipHash = await getClientIpHash(request, 'alatoo-rl-v1');
+  const rl = await consumeRateLimit(env.DB, `report:${ipHash}`, 5, 3600 * 1000, now);
+  if (!rl.allowed) {
+    return jsonResponse(
+      request,
+      { ok: false, error: 'Rate limit exceeded (max 5 reports per hour)' },
+      429,
+      { 'Retry-After': String(rl.retryAfterSec) }
+    );
+  }
+
   const expiresAt = type === 'hazard' ? now + 45 * 24 * 3600 * 1000 : null;
 
   const insertRes = await env.DB.prepare(
@@ -574,30 +667,86 @@ async function handleCreateReport(request, env, ctx) {
   return jsonResponse(request, { ok: true, id, status: 'pending' });
 }
 
+async function handleGetReportStatuses(request, env) {
+  const body = await request.json();
+  const rawIds = Array.isArray(body?.ids) ? body.ids : [];
+  const validIds = [...new Set(rawIds.map((v) => String(v ?? '').trim()).filter((id) => /^[a-zA-Z0-9_-]{8,64}$/.test(id)))].slice(0, 50);
+
+  if (validIds.length === 0) {
+    return jsonResponse(request, { ok: true, statuses: {} });
+  }
+
+  const placeholders = validIds.map(() => '?').join(', ');
+  const { results } = await env.DB.prepare(
+    `SELECT id, status FROM community_reports WHERE id IN (${placeholders})`
+  )
+    .bind(...validIds)
+    .all();
+
+  const foundMap = new Map((results || []).map((r) => [r.id, r.status]));
+  const statuses = {};
+  for (const id of validIds) {
+    statuses[id] = foundMap.get(id) ?? 'not_found';
+  }
+
+  return jsonResponse(request, { ok: true, statuses });
+}
+
 async function handleConfirmReport(request, env, reportId) {
   const now = Date.now();
-  const hazardExpiry = now + 45 * 24 * 3600 * 1000;
+  const rlIpHash = await getClientIpHash(request, 'alatoo-rl-v1');
+  const rl = await consumeRateLimit(env.DB, `confirm:${rlIpHash}`, 30, 3600 * 1000, now);
+  if (!rl.allowed) {
+    return jsonResponse(
+      request,
+      { ok: false, error: 'Too many confirmations. Try again later.' },
+      429,
+      { 'Retry-After': String(rl.retryAfterSec) }
+    );
+  }
 
-  await env.DB.prepare(
-    `UPDATE community_reports
-     SET confirmations = confirmations + 1,
-         expires_at = CASE WHEN type = 'hazard' THEN ? ELSE expires_at END
-     WHERE id = ? AND status = 'verified'`
-  )
-    .bind(hazardExpiry, reportId)
-    .run();
-
-  const row = await env.DB.prepare(
+  const existing = await env.DB.prepare(
     `SELECT confirmations FROM community_reports WHERE id = ? AND status = 'verified'`
   )
     .bind(reportId)
     .first();
 
-  if (!row) {
+  if (!existing) {
     return jsonResponse(request, { ok: false, error: 'Report not found' }, 404);
   }
 
-  return jsonResponse(request, { ok: true, confirmations: row.confirmations });
+  const voterHash = await getClientIpHash(request, 'alatoo-vote-v1');
+  const voteInsert = await env.DB.prepare(
+    `INSERT OR IGNORE INTO report_confirmations (report_id, voter_hash, created_at)
+     VALUES (?, ?, ?)`
+  )
+    .bind(reportId, voterHash, now)
+    .run();
+
+  const isNewVote = Boolean(voteInsert.meta?.changes > 0);
+  if (isNewVote) {
+    const hazardExpiry = now + 45 * 24 * 3600 * 1000;
+    await env.DB.prepare(
+      `UPDATE community_reports
+       SET confirmations = confirmations + 1,
+           expires_at = CASE WHEN type = 'hazard' THEN ? ELSE expires_at END
+       WHERE id = ? AND status = 'verified'`
+    )
+      .bind(hazardExpiry, reportId)
+      .run();
+  }
+
+  const updated = await env.DB.prepare(
+    `SELECT confirmations FROM community_reports WHERE id = ? AND status = 'verified'`
+  )
+    .bind(reportId)
+    .first();
+
+  return jsonResponse(request, {
+    ok: true,
+    confirmations: updated ? updated.confirmations : existing.confirmations,
+    alreadyConfirmed: !isNewVote
+  });
 }
 
 async function handleTelegramWebhook(request, env, ctx) {
@@ -782,6 +931,10 @@ async function runOverdueCheck(env) {
   )
     .bind(now - 7 * 24 * 3600 * 1000, now)
     .run();
+  await env.DB.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').bind(now).run();
+  await env.DB.prepare(
+    'DELETE FROM report_confirmations WHERE report_id NOT IN (SELECT id FROM community_reports)'
+  ).run();
 
   const { results } = await env.DB.prepare(
     `SELECT * FROM safety_sessions WHERE status = 'active' AND deadline_at <= ? LIMIT 25`
@@ -871,12 +1024,19 @@ export default {
         return await handleCreateReport(request, env, ctx);
       }
 
+      if (request.method === 'POST' && path === '/api/reports/status') {
+        return await handleGetReportStatuses(request, env);
+      }
+
       const confirmMatch = path.match(/^\/api\/reports\/([^/]+)\/confirm$/);
       if (request.method === 'POST' && confirmMatch) {
         return await handleConfirmReport(request, env, decodeURIComponent(confirmMatch[1]));
       }
 
-      if ((request.method === 'GET' || request.method === 'POST') && path === '/api/telegram/register-webhook') {
+      if (path === '/api/telegram/register-webhook') {
+        if (request.method !== 'POST') {
+          return jsonResponse(request, { ok: false, error: 'Method not allowed' }, 405);
+        }
         return await handleRegisterTelegramWebhook(request, env);
       }
 

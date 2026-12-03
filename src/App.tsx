@@ -14,6 +14,7 @@ import { TRANSLATIONS } from './i18n/translations';
 import {
   confirmCommunityReport,
   createCloudSession,
+  fetchReportStatuses,
   fetchVerifiedReports,
   patchCloudSession,
   submitCommunityReport
@@ -28,7 +29,8 @@ import type { Language } from './utils/geo';
 import {
   communityReportToRescuePoint,
   filterUnsyncedOrUnverifiedPending,
-  isReportNearRoute
+  isReportNearRoute,
+  resolvePendingIdsToRemove
 } from './utils/reports';
 
 type ActiveTab = 'routes' | 'map' | 'timer' | 'guides';
@@ -114,7 +116,7 @@ export function App() {
       .then(setPendingReports);
   }, []);
 
-  // Sync offline pending reports & refresh verified community points whenever online
+  // Sync offline pending reports & refresh verified/rejected statuses whenever online
   useEffect(() => {
     if (!isOnline) return;
     let cancelled = false;
@@ -129,40 +131,67 @@ export function App() {
         const res = await submitCommunityReport(report);
         if (res.ok) {
           await db.pendingReports.update(report.id, { syncedToCloud: true });
+        } else if (res.rateLimited) {
+          break;
         }
       }
 
       const freshVerified = await fetchVerifiedReports();
-      if (cancelled || !freshVerified) return;
+      if (cancelled) return;
+
+      const allPending = await db.pendingReports.toArray();
+      const syncedIds = allPending.filter((p) => p.syncedToCloud).map((p) => p.id);
+      const statuses = syncedIds.length > 0 ? await fetchReportStatuses(syncedIds) : null;
+      if (cancelled) return;
+
+      const idsToRemove = resolvePendingIdsToRemove(allPending, freshVerified ?? [], statuses);
 
       await db.transaction('rw', db.verifiedReportsCache, db.pendingReports, async () => {
-        await db.verifiedReportsCache.clear();
-        if (freshVerified.length > 0) {
-          await db.verifiedReportsCache.bulkPut(freshVerified);
-          await db.pendingReports.bulkDelete(freshVerified.map((r) => r.id));
+        if (freshVerified) {
+          await db.verifiedReportsCache.clear();
+          if (freshVerified.length > 0) {
+            await db.verifiedReportsCache.bulkPut(freshVerified);
+          }
+        }
+        if (idsToRemove.length > 0) {
+          await db.pendingReports.bulkDelete(idsToRemove);
         }
       });
 
       if (cancelled) return;
-      setVerifiedReports(freshVerified);
+      if (freshVerified) {
+        setVerifiedReports(freshVerified);
+      }
       const remainingPending = await db.pendingReports
         .orderBy('createdAt')
         .reverse()
         .toArray();
       if (!cancelled) {
-        setPendingReports(filterUnsyncedOrUnverifiedPending(remainingPending, freshVerified));
+        setPendingReports(
+          filterUnsyncedOrUnverifiedPending(remainingPending, freshVerified ?? verifiedReports)
+        );
       }
     };
 
     void syncCommunityReports();
+    const intervalId =
+      activeTab === 'map'
+        ? window.setInterval(() => {
+            void syncCommunityReports();
+          }, 60000)
+        : undefined;
+
     return () => {
       cancelled = true;
+      if (intervalId !== undefined) {
+        window.clearInterval(intervalId);
+      }
     };
-  }, [isOnline]);
+  }, [isOnline, activeTab]);
 
   const handleCreateReport = async (
     draft: Omit<PendingReportRecord, 'id' | 'routeId' | 'createdAt' | 'syncedToCloud'>
-  ): Promise<{ synced: boolean }> => {
+  ): Promise<{ synced: boolean; rateLimited?: boolean }> => {
     const newRecord: PendingReportRecord = {
       id: crypto.randomUUID(),
       routeId: selectedRouteId,
@@ -182,6 +211,9 @@ export function App() {
           prev.map((p) => (p.id === newRecord.id ? { ...p, syncedToCloud: true } : p))
         );
         return { synced: true };
+      }
+      if (res.rateLimited) {
+        return { synced: false, rateLimited: true };
       }
     }
 
