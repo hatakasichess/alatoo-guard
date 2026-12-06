@@ -242,6 +242,7 @@ export interface TranslationDict {
     compassHeading: string;
     whistleStart: string;
     whistleStop: string;
+    whistleActiveHint: string;
     strobeStart: string;
     strobeStop: string;
     torchStart: string;
@@ -538,6 +539,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       compassHeading: 'Багыт',
       whistleStart: 'Ышкырык 3кГц (SOS)',
       whistleStop: 'Ышкырыкты өчүрүү',
+      whistleActiveHint: 'Акустикалык маяк иштеп жатат • 3.0–3.2 кГц (SOS Морзе)',
       strobeStart: 'Экран жаркылдагы (SOS)',
       strobeStop: 'Жаркылдакты өчүрүү',
       torchStart: 'Кол чырак SOS (вспышка)',
@@ -832,6 +834,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       compassHeading: 'Курс',
       whistleStart: 'Свисток 3кГц (SOS)',
       whistleStop: 'Выключить свисток',
+      whistleActiveHint: 'Акустический маяк активен • 3.0–3.2 кГц (Морзе SOS)',
       strobeStart: 'Стробоскоп экрана (SOS)',
       strobeStop: 'Выключить стробоскоп',
       torchStart: 'Фонарик SOS (вспышка)',
@@ -1126,6 +1129,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       compassHeading: 'Heading',
       whistleStart: '3kHz Rescue Whistle',
       whistleStop: 'Stop Whistle',
+      whistleActiveHint: 'Acoustic beacon active • 3.0–3.2 kHz (SOS Morse)',
       strobeStart: 'Screen SOS Strobe',
       strobeStop: 'Stop Strobe',
       torchStart: 'Camera Torch SOS',

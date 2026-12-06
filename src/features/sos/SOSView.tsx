@@ -26,7 +26,7 @@ import {
   type Language
 } from '../../utils/geo';
 import { startSosTorch, stopSosTorch } from '../../utils/flashlight';
-import { startSosWhistle, stopSosWhistle } from '../../utils/whistle';
+import { SOS_MORSE_PATTERN, startSosWhistle, stopSosWhistle } from '../../utils/whistle';
 
 interface SOSViewProps {
   lang: Language;
@@ -48,6 +48,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   const [issueCode, setIssueCode] = useState<IssueCode>('LOST');
   const [copied, setCopied] = useState(false);
   const [whistleOn, setWhistleOn] = useState(false);
+  const [whistleStep, setWhistleStep] = useState<number | null>(null);
   const [torchOn, setTorchOn] = useState(false);
   const [torchFallbackNotice, setTorchFallbackNotice] = useState(false);
   const [strobeOn, setStrobeOn] = useState(false);
@@ -132,9 +133,11 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     if (whistleOn) {
       stopSosWhistle();
       setWhistleOn(false);
+      setWhistleStep(null);
     } else {
-      const ok = await startSosWhistle();
+      const ok = await startSosWhistle((step) => setWhistleStep(step));
       setWhistleOn(ok);
+      if (!ok) setWhistleStep(null);
     }
   };
 
@@ -248,6 +251,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
               stopSosWhistle();
               void stopSosTorch();
               setWhistleOn(false);
+              setWhistleStep(null);
               setTorchOn(false);
               setStrobeOn(false);
               onExit();
@@ -467,6 +471,39 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
 
         {/* Signaling tools */}
         <div className="space-y-2.5">
+          {whistleOn && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl bg-zinc-950 border border-[#FF3B30]/60 px-3.5 py-3 space-y-2"
+            >
+              <div className="text-[11px] font-medium text-red-200 text-center">
+                {t.whistleActiveHint}
+              </div>
+              <div
+                aria-hidden="true"
+                className="flex items-center justify-center gap-1.5"
+              >
+                {SOS_MORSE_PATTERN.map((step) => {
+                  const isSounding = whistleStep === step.index;
+                  const isGroupEnd = step.index === 2 || step.index === 5;
+                  return (
+                    <span
+                      key={step.index}
+                      className={`inline-block rounded-full transition-all duration-75 ${
+                        step.kind === 'dash' ? 'w-6 h-2.5' : 'w-2.5 h-2.5'
+                      } ${isGroupEnd ? 'mr-2' : ''} ${
+                        isSounding
+                          ? 'bg-[#FF3B30] ring-2 ring-white shadow-[0_0_10px_rgba(255,59,48,0.9)] scale-110'
+                          : 'bg-zinc-700/70'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {torchFallbackNotice && (
             <div className="rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs font-medium text-amber-200">
               {t.torchUnsupported}
