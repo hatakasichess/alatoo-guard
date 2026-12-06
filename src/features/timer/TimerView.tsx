@@ -202,7 +202,10 @@ export function TimerView({
       telegramLinked: false
     };
 
-    const cloudRes = await createCloudSession(record);
+    const cloudRes = await createCloudSession(record, {
+      routeName: route.name[lang],
+      lang
+    });
     record.syncedToCloud = cloudRes.ok;
     record.telegramLinked = cloudRes.telegramLinked;
 
@@ -251,14 +254,46 @@ export function TimerView({
     const route = findRoute(timer.routeId);
     const deadlineBishkek = formatBishkekDateTime(timer.deadlineAt);
     const rescueUrl = `${window.location.origin}/#/rescue/${timer.token}`;
-    const botInvite = botUsername ? `https://t.me/${botUsername}?start=watch_${timer.token}` : null;
+    const botInvite = botUsername
+      ? `https://t.me/${botUsername}?start=watch_${timer.token}_${lang}`
+      : null;
+    const coords = `${timer.lastLat?.toFixed(5)}, ${timer.lastLon?.toFixed(5)}`;
+
+    if (lang === 'ky') {
+      return [
+        `AlaToo Guard • Коопсуздук таймери`,
+        `Турист: ${timer.hikerName}`,
+        `Маршрут: ${route.name.ky} (${route.minElevationM}-${route.maxElevationM} м)`,
+        `Кайтуу мөөнөтү: ${deadlineBishkek}`,
+        `Кийим: ${timer.clothingDesc}`,
+        `Старт GPS: ${coords}`,
+        `Эгер ${deadlineBishkek} чейин байланышка чыкпасам, 112ге (ӨКМ КР) чалыңыз.`,
+        `Куткаруу баракчасы: ${rescueUrl}`,
+        ...(botInvite ? [`Telegram авто-тревога боту: ${botInvite}`] : [])
+      ].join('\n');
+    }
+
+    if (lang === 'ru') {
+      return [
+        `AlaToo Guard • Таймер безопасности`,
+        `Турист: ${timer.hikerName}`,
+        `Маршрут: ${route.name.ru} (${route.minElevationM}-${route.maxElevationM} м)`,
+        `Контрольное время: ${deadlineBishkek}`,
+        `Одежда: ${timer.clothingDesc}`,
+        `Старт GPS: ${coords}`,
+        `Если не выйду на связь до ${deadlineBishkek}, звоните 112 (МЧС КР).`,
+        `Карточка спасения: ${rescueUrl}`,
+        ...(botInvite ? [`Telegram бот авто-тревоги: ${botInvite}`] : [])
+      ].join('\n');
+    }
+
     return [
       `AlaToo Guard • Safety Timer`,
       `Hiker: ${timer.hikerName}`,
-      `Route: ${route.name[lang]} (${route.minElevationM}-${route.maxElevationM}m)`,
+      `Route: ${route.name.en} (${route.minElevationM}-${route.maxElevationM}m)`,
       `Deadline: ${deadlineBishkek}`,
       `Clothing: ${timer.clothingDesc}`,
-      `Start GPS: ${timer.lastLat?.toFixed(5)}, ${timer.lastLon?.toFixed(5)}`,
+      `Start GPS: ${coords}`,
       `If no check-in by ${deadlineBishkek}, call 112 (EMERCOM KG).`,
       `Rescue card: ${rescueUrl}`,
       ...(botInvite ? [`Telegram auto-alert bot: ${botInvite}`] : [])
@@ -281,7 +316,7 @@ export function TimerView({
     const route = findRoute(activeTimer.routeId);
     const shareText = buildShareText(activeTimer);
     const botDeepLink = botUsername
-      ? `https://t.me/${botUsername}?start=watch_${activeTimer.token}`
+      ? `https://t.me/${botUsername}?start=watch_${activeTimer.token}_${lang}`
       : null;
 
     return (

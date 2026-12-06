@@ -4,6 +4,7 @@ import type {
   SafetyTimerRecord
 } from '../db/database';
 import type { CloudReportStatus } from '../utils/reports';
+import type { Language } from '../utils/geo';
 
 export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
@@ -46,7 +47,8 @@ export async function getCloudConfig(): Promise<CloudConfigResponse | null> {
 }
 
 export async function createCloudSession(
-  timer: SafetyTimerRecord
+  timer: SafetyTimerRecord,
+  meta?: { routeName?: string; lang?: Language }
 ): Promise<{ ok: boolean; telegramLinked: boolean }> {
   if (!navigator.onLine || !timer.editSecret) {
     return { ok: false, telegramLinked: false };
@@ -60,6 +62,8 @@ export async function createCloudSession(
         editSecret: timer.editSecret,
         rescueToken: timer.token,
         routeId: timer.routeId,
+        routeName: meta?.routeName ?? undefined,
+        lang: meta?.lang ?? undefined,
         hikerName: timer.hikerName,
         contactName: timer.contactName,
         contactChannel: timer.contactPhoneOrTg,
@@ -134,7 +138,8 @@ export async function fetchVerifiedReports(): Promise<CommunityReportRecord[] | 
 }
 
 export async function submitCommunityReport(
-  report: PendingReportRecord
+  report: PendingReportRecord,
+  routeName?: string
 ): Promise<{ ok: boolean; rateLimited?: boolean; error?: string }> {
   if (!navigator.onLine) {
     return { ok: false, error: 'Offline' };
@@ -146,6 +151,7 @@ export async function submitCommunityReport(
       body: JSON.stringify({
         id: report.id,
         routeId: report.routeId,
+        routeName: routeName ?? undefined,
         type: report.type,
         lat: report.lat,
         lon: report.lon,

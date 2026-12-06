@@ -137,7 +137,8 @@ export function App() {
 
       for (const report of unsynced) {
         if (cancelled) return;
-        const res = await submitCommunityReport(report);
+        const routeName = allRoutes.find((r) => r.id === report.routeId)?.name.ru;
+        const res = await submitCommunityReport(report, routeName);
         if (res.ok) {
           await db.pendingReports.update(report.id, { syncedToCloud: true });
         } else if (res.rateLimited) {
@@ -213,7 +214,8 @@ export function App() {
     setPendingReports((prev) => [newRecord, ...prev]);
 
     if (isOnline) {
-      const res = await submitCommunityReport(newRecord);
+      const routeName = allRoutes.find((r) => r.id === newRecord.routeId)?.name.ru;
+      const res = await submitCommunityReport(newRecord, routeName);
       if (res.ok) {
         await db.pendingReports.update(newRecord.id, { syncedToCloud: true });
         setPendingReports((prev) =>

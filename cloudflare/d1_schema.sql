@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS safety_sessions (
   edit_secret_hash TEXT NOT NULL,
   rescue_token TEXT NOT NULL UNIQUE,
   route_id TEXT NOT NULL,
+  route_name TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT 'ru',
   hiker_name TEXT NOT NULL,
   contact_name TEXT NOT NULL,
   contact_channel TEXT NOT NULL DEFAULT '',
@@ -35,6 +37,7 @@ CREATE TABLE IF NOT EXISTS telegram_subscribers (
   chat_id TEXT PRIMARY KEY,
   username_lower TEXT,
   first_name TEXT,
+  lang TEXT NOT NULL DEFAULT 'ru',
   updated_at INTEGER NOT NULL
 );
 
