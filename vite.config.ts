@@ -21,7 +21,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'privacy.html'],
+      includeAssets: ['icon.svg', 'favicon-32x32.png', 'apple-touch-icon.png', 'privacy.html'],
       manifest: {
         name: 'AlaToo Guard',
         short_name: 'AlaTooGuard',
@@ -33,15 +33,34 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
+            src: 'pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any'
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
+          },
+          {
             src: 'icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable'
+            purpose: 'any'
           }
         ]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
+        globIgnores: ['**/bot-avatar.png'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/([a-c]\.)?tile\.opentopomap\.org\/.*/i,
