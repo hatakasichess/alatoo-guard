@@ -3,7 +3,13 @@ import type { MountainRoute } from '../data/routes';
 import { computeTightRouteBounds, getTilesForBounds } from '../utils/geo';
 
 export const TILE_CACHE_NAME = 'mountain-map-tiles-v2';
+export const VECTOR_TILE_CACHE_NAME = 'mountain-vector-tiles-v1';
+export const VECTOR_META_CACHE_NAME = 'mountain-vector-meta-v1';
 const LEGACY_TILE_CACHE_NAME = 'mountain-map-tiles';
+
+const OPENFREEMAP_PLANET_URL = 'https://tiles.openfreemap.org/planet';
+const CORE_FONT_RANGES = ['0-255', '1024-1279', '8192-8447'];
+const CORE_FONT_STACKS = ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic'];
 
 export interface DownloadProgress {
   done: number;
@@ -34,9 +40,64 @@ async function fetchCorsTile(url: string): Promise<Response | null> {
   return null;
 }
 
+async function precacheVectorPackForBounds(
+  paddedBounds: [number, number, number, number]
+): Promise<void> {
+  if (!('caches' in window)) return;
+  try {
+    const metaCache = await caches.open(VECTOR_META_CACHE_NAME);
+    const vecCache = await caches.open(VECTOR_TILE_CACHE_NAME);
+
+    // 1. Pre-cache OpenFreeMap planet TileJSON and resolve vector tile URL template
+    const planetRes = await fetchCorsTile(OPENFREEMAP_PLANET_URL);
+    if (!planetRes) return;
+    await metaCache.put(OPENFREEMAP_PLANET_URL, planetRes.clone());
+
+    const tileJson = (await planetRes.json()) as { tiles?: string[] };
+    const template = tileJson.tiles?.[0];
+    if (template) {
+      const vectorTiles = getTilesForBounds(paddedBounds, [8, 10, 12, 13, 14], 40);
+      const batchSize = 8;
+      for (let i = 0; i < vectorTiles.length; i += batchSize) {
+        const batch = vectorTiles.slice(i, i + batchSize);
+        await Promise.all(
+          batch.map(async ({ z, x, y }) => {
+            const url = template
+              .replace('{z}', String(z))
+              .replace('{x}', String(x))
+              .replace('{y}', String(y));
+            if (await vecCache.match(url)) return;
+            const res = await fetchCorsTile(url);
+            if (res) await vecCache.put(url, res);
+          })
+        );
+      }
+    }
+
+    // 2. Pre-cache Latin + Cyrillic (Kyrgyz/Russian) + General Punctuation Noto Sans font glyphs
+    const glyphUrls: string[] = [];
+    for (const stack of CORE_FONT_STACKS) {
+      for (const range of CORE_FONT_RANGES) {
+        glyphUrls.push(
+          `https://tiles.openfreemap.org/fonts/${encodeURIComponent(stack)}/${range}.pbf`
+        );
+      }
+    }
+    await Promise.all(
+      glyphUrls.map(async (url) => {
+        if (await vecCache.match(url)) return;
+        const res = await fetchCorsTile(url);
+        if (res) await vecCache.put(url, res);
+      })
+    );
+  } catch {
+    // Best-effort vector precache; raster tiles + tactical grid remain available offline.
+  }
+}
+
 /**
  * Pre-downloads CORS-compatible mountain map tiles into Cache Storage for offline MapLibre rendering.
- * Prefers crisp OpenStreetMap tiles (fast CDN, zoom 12..15) with OpenTopoMap fallback.
+ * Prefers crisp OpenStreetMap & multilingual vector tiles with OpenTopoMap fallback.
  */
 export async function downloadRouteOfflinePack(
   route: MountainRoute,
@@ -87,6 +148,8 @@ export async function downloadRouteOfflinePack(
       })
     );
   }
+
+  await precacheVectorPackForBounds(paddedBounds);
 
   await db.offlinePacks.put({
     routeId: route.id,

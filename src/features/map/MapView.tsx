@@ -18,10 +18,18 @@ import {
   X
 } from 'lucide-react';
 import { ReportPointModal, type ReportDraftPayload } from '../../components/ReportPointModal';
+import { buildKgGazetteerGeoJSON } from '../../data/kgMapLabels';
 import {
+  MOUNTAIN_ROUTES,
   type MountainRoute,
   type RescuePointType
 } from '../../data/routes';
+import {
+  applyBasemapVisibility,
+  applyMapLanguage,
+  buildMapStyle,
+  type BasemapMode
+} from './mapStyle';
 import {
   db,
   type BreadcrumbRecord,
@@ -54,8 +62,6 @@ import { filterUnsyncedOrUnverifiedPending, isReportNearRoute } from '../../util
 const CONFIRMED_REPORTS_KEY = 'alatoo_confirmed_reports_v1';
 const BASEMAP_STORAGE_KEY = 'alatoo_map_basemap_v1';
 
-type BasemapMode = 'clean' | 'topo';
-
 const FIT_BOUNDS_PADDING = { top: 68, bottom: 48, left: 72, right: 68 };
 
 function getConfirmedSet(): Set<string> {
@@ -79,7 +85,12 @@ function markConfirmedLocally(id: string): void {
   }
 }
 
-function buildEndpointElement(label: string, elevationM: number, dotColor: string): HTMLDivElement {
+function buildEndpointElement(
+  label: string,
+  elevationM: number,
+  dotColor: string,
+  elevUnit: string
+): HTMLDivElement {
   const el = document.createElement('div');
   el.className = 'route-endpoint-pill';
 
@@ -89,7 +100,7 @@ function buildEndpointElement(label: string, elevationM: number, dotColor: strin
   el.appendChild(dot);
 
   const text = document.createElement('span');
-  text.textContent = `${label} · ${elevationM} м`;
+  text.textContent = `${label} · ${elevationM} ${elevUnit}`;
   el.appendChild(text);
 
   return el;
@@ -205,6 +216,7 @@ export function MapView({
     }
   });
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [vectorFallback, setVectorFallback] = useState(false);
 
   const [visibleLayers, setVisibleLayers] = useState<Record<RescuePointType, boolean>>({
     signal: true,
@@ -232,14 +244,17 @@ export function MapView({
   const pickModeRef = useRef(false);
   const basemapRef = useRef<BasemapMode>(basemap);
   const topoErrorsRef = useRef(0);
+  const vectorErrorsRef = useRef(0);
+  const langRef = useRef<Language>(lang);
   const onConfirmRef = useRef(onConfirmReport);
   const onSelectRouteRef = useRef(onSelectRoute);
   const tRef = useRef(t);
   const fallbackElevRef = useRef(route.minElevationM);
-  const isFirstRouteEffectRef = useRef(true);
+  const fittedRouteIdRef = useRef<string | null>(route.id);
 
   pickModeRef.current = pickMode;
   basemapRef.current = basemap;
+  langRef.current = lang;
   onConfirmRef.current = onConfirmReport;
   onSelectRouteRef.current = onSelectRoute;
   tRef.current = t;
@@ -313,6 +328,16 @@ export function MapView({
     };
   }, [isTracking, gpsFix?.timestamp]);
 
+  // Clear cached/offline vector fallback flag when device regains connectivity
+  useEffect(() => {
+    const handleOnline = () => {
+      vectorErrorsRef.current = 0;
+      setVectorFallback(false);
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
+
   // Initialize MapLibre once with zero-latency inline style + tight initial camera bounds
   useEffect(() => {
     const containerEl = mapContainerRef.current;
@@ -321,6 +346,7 @@ export function MapView({
     const initialBounds = computeTightRouteBounds(route.polyline, route.rescuePoints);
     const initialGrid = buildTacticalGridGeoJSON(initialBounds);
     const initialBasemap = basemapRef.current;
+    const gazetteerData = buildKgGazetteerGeoJSON(MOUNTAIN_ROUTES);
 
     const map = new maplibregl.Map({
       container: containerEl,
@@ -332,258 +358,14 @@ export function MapView({
       minZoom: 5,
       maxZoom: 18,
       attributionControl: false,
-      style: {
-        version: 8,
-        sources: {
-          'tactical-grid-source': {
-            type: 'geojson',
-            data: initialGrid
-          },
-          'osm-clean': {
-            type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            maxzoom: 18,
-            attribution: '© OpenStreetMap'
-          },
-          opentopomap: {
-            type: 'raster',
-            tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            maxzoom: 15,
-            attribution: '© OpenTopoMap (CC-BY-SA) • © OpenStreetMap'
-          },
-          'osm-gps-traces': {
-            type: 'raster',
-            tiles: ['https://gps-tile.openstreetmap.org/lines/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            maxzoom: 18
-          },
-          'route-variants-source': {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] }
-          },
-          'route-source': {
-            type: 'geojson',
-            data: buildRouteGeoJSON(route.polyline)
-          },
-          'route-arrows-source': {
-            type: 'geojson',
-            data: buildArrowsGeoJSON(route.polyline)
-          },
-          'route-endpoints-source': {
-            type: 'geojson',
-            data: buildEndpointsGeoJSON(route.polyline)
-          },
-          'breadcrumb-source': {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] }
-          },
-          'rescue-points-source': {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] }
-          },
-          'user-location-source': {
-            type: 'geojson',
-            data: { type: 'FeatureCollection', features: [] }
-          }
-        },
-        layers: [
-          {
-            id: 'background',
-            type: 'background',
-            paint: { 'background-color': '#0B1219' }
-          },
-          {
-            id: 'tactical-grid-line',
-            type: 'line',
-            source: 'tactical-grid-source',
-            paint: {
-              'line-color': 'rgba(56, 189, 248, 0.09)',
-              'line-width': 1
-            }
-          },
-          {
-            id: 'osm-clean-layer',
-            type: 'raster',
-            source: 'osm-clean',
-            layout: {
-              visibility: initialBasemap === 'clean' ? 'visible' : 'none'
-            },
-            paint: {
-              'raster-opacity': 1,
-              'raster-fade-duration': 120
-            }
-          },
-          {
-            id: 'topo-tiles',
-            type: 'raster',
-            source: 'opentopomap',
-            layout: {
-              visibility: initialBasemap === 'topo' ? 'visible' : 'none'
-            },
-            paint: {
-              'raster-opacity': 1,
-              'raster-fade-duration': 120
-            }
-          },
-          {
-            id: 'osm-gps-traces-layer',
-            type: 'raster',
-            source: 'osm-gps-traces',
-            layout: {
-              visibility: 'none'
-            },
-            paint: {
-              'raster-opacity': 0.88,
-              'raster-fade-duration': 120
-            }
-          },
-          {
-            id: 'route-variants-casing',
-            type: 'line',
-            source: 'route-variants-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#060B11',
-              'line-opacity': 0.72,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 7, 17, 9]
-            }
-          },
-          {
-            id: 'route-variants-line',
-            type: 'line',
-            source: 'route-variants-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#38BDF8',
-              'line-opacity': 0.9,
-              'line-dasharray': [2.2, 1.8],
-              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 3.8, 17, 5]
-            }
-          },
-          {
-            id: 'route-casing',
-            type: 'line',
-            source: 'route-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#060B11',
-              'line-opacity': 0.92,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 11, 17, 15]
-            }
-          },
-          {
-            id: 'route-border',
-            type: 'line',
-            source: 'route-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#FFFFFF',
-              'line-opacity': 0.96,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 14, 8, 17, 11]
-            }
-          },
-          {
-            id: 'route-line',
-            type: 'line',
-            source: 'route-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#FF5500',
-              'line-opacity': 1,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 14, 5.2, 17, 7.5]
-            }
-          },
-          {
-            id: 'route-arrows-casing',
-            type: 'line',
-            source: 'route-arrows-source',
-            minzoom: 12,
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#060B11',
-              'line-width': 4
-            }
-          },
-          {
-            id: 'route-arrows-line',
-            type: 'line',
-            source: 'route-arrows-source',
-            minzoom: 12,
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#FFFFFF',
-              'line-width': 2
-            }
-          },
-          {
-            id: 'breadcrumb-casing',
-            type: 'line',
-            source: 'breadcrumb-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#060B11',
-              'line-width': 5.5,
-              'line-opacity': 0.85
-            }
-          },
-          {
-            id: 'breadcrumb-line',
-            type: 'line',
-            source: 'breadcrumb-source',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: {
-              'line-color': '#FFD60A',
-              'line-width': 3.5,
-              'line-dasharray': [2, 1.5]
-            }
-          },
-          {
-            id: 'route-endpoints-circle',
-            type: 'circle',
-            source: 'route-endpoints-source',
-            paint: {
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6.5, 14, 8, 17, 10],
-              'circle-color': ['get', 'color'],
-              'circle-stroke-width': 2.5,
-              'circle-stroke-color': '#FFFFFF'
-            }
-          },
-          {
-            id: 'rescue-points-circle',
-            type: 'circle',
-            source: 'rescue-points-source',
-            paint: {
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6.5, 14, 8.5, 17, 10.5],
-              'circle-color': ['get', 'color'],
-              'circle-stroke-width': 2.5,
-              'circle-stroke-color': ['coalesce', ['get', 'strokeColor'], '#080B0F']
-            }
-          },
-          {
-            id: 'user-location-halo',
-            type: 'circle',
-            source: 'user-location-source',
-            paint: {
-              'circle-radius': 15,
-              'circle-color': '#38BDF8',
-              'circle-opacity': 0.25
-            }
-          },
-          {
-            id: 'user-location-dot',
-            type: 'circle',
-            source: 'user-location-source',
-            paint: {
-              'circle-radius': 7,
-              'circle-color': '#FFFFFF',
-              'circle-stroke-width': 3,
-              'circle-stroke-color': '#0284C7'
-            }
-          }
-        ]
-      }
+      style: buildMapStyle({
+        lang: langRef.current,
+        initialBasemap,
+        initialGrid,
+        initialRoutePolyline: route.polyline,
+        initialArrowsCoordinates: buildRouteDirectionChevrons(route.polyline, 700),
+        gazetteerData
+      })
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
@@ -624,7 +406,8 @@ export function MapView({
 
       const h = document.createElement('div');
       h.className = 'font-bold text-xs text-white';
-      h.textContent = `${props.title ?? ''} (${props.elevationM ?? 0} м)`;
+      const popupUnit = langRef.current === 'en' ? 'm' : 'м';
+      h.textContent = `${props.title ?? ''} (${props.elevationM ?? 0} ${popupUnit})`;
       container.appendChild(h);
 
       if (props.operatorInfo) {
@@ -725,7 +508,7 @@ export function MapView({
       map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
     });
 
-    // Auto-fallback from throttled OpenTopoMap tiles to crisp OSM trails
+    // Auto-fallback from throttled OpenTopoMap tiles to crisp vector map, or to cached OSM raster offline
     map.on('error', (ev) => {
       const sourceId = (ev as { sourceId?: string }).sourceId;
       if (sourceId === 'opentopomap' && basemapRef.current === 'topo') {
@@ -735,6 +518,11 @@ export function MapView({
           setBasemap('clean');
           setFallbackNotice(tRef.current.tileFallbackNotice);
           window.setTimeout(() => setFallbackNotice(null), 5000);
+        }
+      } else if (sourceId === 'openmaptiles' && basemapRef.current === 'clean') {
+        vectorErrorsRef.current += 1;
+        if (typeof navigator !== 'undefined' && (!navigator.onLine || vectorErrorsRef.current >= 4)) {
+          setVectorFallback(true);
         }
       }
     });
@@ -775,53 +563,36 @@ export function MapView({
     };
   }, []);
 
-  // Toggle raster basemap visibility smoothly
+  // Toggle vector vs raster basemap visibility synchronously without blocking on streaming tiles
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     topoErrorsRef.current = 0;
 
-    const applyVisibility = () => {
-      if (map.getLayer('osm-clean-layer')) {
-        map.setLayoutProperty(
-          'osm-clean-layer',
-          'visibility',
-          basemap === 'clean' ? 'visible' : 'none'
-        );
-      }
-      if (map.getLayer('topo-tiles')) {
-        map.setLayoutProperty(
-          'topo-tiles',
-          'visibility',
-          basemap === 'topo' ? 'visible' : 'none'
-        );
-      }
-    };
+    applyBasemapVisibility(map, basemap, vectorFallback);
+    map.triggerRepaint();
+  }, [basemap, vectorFallback, mapReady]);
 
-    if (map.isStyleLoaded()) {
-      applyVisibility();
-    } else {
-      map.once('styledata', applyVisibility);
-    }
-  }, [basemap, mapReady]);
+  // Switch map geographic labels dynamically when app language changes (КЫР / РУС / ENG)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    applyMapLanguage(map, lang);
+    map.triggerRepaint();
+  }, [lang, mapReady]);
 
   // Toggle Public OSM community GPS traces overlay visibility
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    const applyTraceVisibility = () => {
-      if (map.getLayer('osm-gps-traces-layer')) {
-        map.setLayoutProperty(
-          'osm-gps-traces-layer',
-          'visibility',
-          showPublicGpsTraces ? 'visible' : 'none'
-        );
-      }
-    };
-    if (map.isStyleLoaded()) {
-      applyTraceVisibility();
-    } else {
-      map.once('styledata', applyTraceVisibility);
+    if (map.getLayer('osm-gps-traces-layer')) {
+      map.setLayoutProperty(
+        'osm-gps-traces-layer',
+        'visibility',
+        showPublicGpsTraces ? 'visible' : 'none'
+      );
+      map.triggerRepaint();
     }
   }, [showPublicGpsTraces, mapReady]);
 
@@ -872,9 +643,10 @@ export function MapView({
     if (route.polyline.length >= 2) {
       const start = route.polyline[0];
       const finish = route.polyline[route.polyline.length - 1];
+      const elevUnit = lang === 'en' ? 'm' : 'м';
 
       startMarkerRef.current = new maplibregl.Marker({
-        element: buildEndpointElement(t.startMarker, route.minElevationM, '#10B981'),
+        element: buildEndpointElement(t.startMarker, route.minElevationM, '#10B981', elevUnit),
         anchor: 'top',
         offset: [0, 12]
       })
@@ -882,7 +654,7 @@ export function MapView({
         .addTo(map);
 
       finishMarkerRef.current = new maplibregl.Marker({
-        element: buildEndpointElement(t.finishMarker, route.maxElevationM, '#FF5500'),
+        element: buildEndpointElement(t.finishMarker, route.maxElevationM, '#FF5500', elevUnit),
         anchor: 'bottom',
         offset: [0, -12]
       })
@@ -890,21 +662,15 @@ export function MapView({
         .addTo(map);
     }
 
-    if (isFirstRouteEffectRef.current) {
-      isFirstRouteEffectRef.current = false;
-      map.fitBounds(tightBounds, {
-        padding: FIT_BOUNDS_PADDING,
-        maxZoom: 16.2,
-        duration: 0
-      });
-    } else {
+    if (fittedRouteIdRef.current !== route.id) {
+      fittedRouteIdRef.current = route.id;
       map.fitBounds(tightBounds, {
         padding: FIT_BOUNDS_PADDING,
         maxZoom: 16.2,
         duration: 450
       });
     }
-  }, [route, corridorSiblings, mapReady, t.startMarker, t.finishMarker]);
+  }, [route, corridorSiblings, mapReady, lang, t.startMarker, t.finishMarker]);
 
   // Update rescue points layer (baseline + verified community + local pending)
   useEffect(() => {
@@ -1357,7 +1123,7 @@ export function MapView({
             onClick={() => onSetSimFix(null)}
             className="underline underline-offset-4 text-amber-100 cursor-pointer"
           >
-            Disable
+            {t.simDisable}
           </button>
         </div>
       )}
@@ -1450,7 +1216,13 @@ export function MapView({
             <button
               type="button"
               aria-pressed={basemap === 'clean'}
-              onClick={() => setBasemap('clean')}
+              onClick={() => {
+                vectorErrorsRef.current = 0;
+                if (typeof navigator === 'undefined' || navigator.onLine) {
+                  setVectorFallback(false);
+                }
+                setBasemap('clean');
+              }}
               className={`btn-tactile px-2.5 py-1 rounded-lg cursor-pointer ${
                 basemap === 'clean'
                   ? 'bg-white text-slate-950 font-semibold'
@@ -1498,7 +1270,9 @@ export function MapView({
             {gpsFix ? (
               <span className="font-mono tabular-nums text-emerald-300">
                 {gpsFix.lat.toFixed(5)}, {gpsFix.lon.toFixed(5)}
-                {gpsFix.altitudeM !== null ? ` · ${Math.round(gpsFix.altitudeM)} м` : ''}
+                {gpsFix.altitudeM !== null
+                  ? ` · ${Math.round(gpsFix.altitudeM)} ${lang === 'en' ? 'm' : 'м'}`
+                  : ''}
               </span>
             ) : gpsError ? (
               <span className="text-amber-300">{t.gpsError}</span>

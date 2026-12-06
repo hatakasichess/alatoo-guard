@@ -86,6 +86,35 @@ export default defineConfig({
             }
           },
           {
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/planet$/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'mountain-vector-meta-v1',
+              networkTimeoutSeconds: 4,
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 7
+              },
+              cacheableResponse: {
+                statuses: [200]
+              }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/(planet\/|fonts\/|natural_earth\/|sprites\/).*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mountain-vector-tiles-v1',
+              expiration: {
+                maxEntries: 3500,
+                maxAgeSeconds: 60 * 60 * 24 * 30
+              },
+              cacheableResponse: {
+                statuses: [200]
+              }
+            }
+          },
+          {
             urlPattern: /^https:\/\/api\.open-meteo\.com\/.*/i,
             handler: 'NetworkFirst',
             options: {

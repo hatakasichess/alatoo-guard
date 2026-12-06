@@ -94,6 +94,7 @@ export interface TranslationDict {
     gpsWaiting: string;
     gpsError: string;
     simulatedBadge: string;
+    simDisable: string;
     simTitle: string;
     simEnable: string;
     simTrailhead: string;
@@ -381,6 +382,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpsWaiting: 'GPS спутниктерин издөөдө...',
       gpsError: 'GPS жеткиликсиз. Телефондун геолокациясын күйгүзүңүз.',
       simulatedBadge: 'СИМУЛЯЦИЯ GPS (ТЕСТ)',
+      simDisable: 'Өчүрүү',
       simTitle: 'GPS Симулятор (Бөлмөдө текшерүү үчүн)',
       simEnable: 'Симуляцияны күйгүзүү',
       simTrailhead: 'Маршрут башы',
@@ -674,6 +676,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpsWaiting: 'Поиск спутников GPS...',
       gpsError: 'Нет доступа к GPS. Разрешите геолокацию на устройстве.',
       simulatedBadge: 'СИМУЛЯЦИЯ GPS (ТЕСТ)',
+      simDisable: 'Отключить',
       simTitle: 'GPS-симулятор (для теста в помещении)',
       simEnable: 'Включить симуляцию',
       simTrailhead: 'Начало тропы',
@@ -967,6 +970,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpsWaiting: 'Acquiring GPS satellites...',
       gpsError: 'GPS unavailable. Enable location services.',
       simulatedBadge: 'SIMULATED GPS (TEST)',
+      simDisable: 'Disable',
       simTitle: 'GPS Simulator (Indoor Testing)',
       simEnable: 'Enable Simulation',
       simTrailhead: 'Trailhead',
