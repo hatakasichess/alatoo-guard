@@ -31,6 +31,7 @@ import { groupRoutesForSelect } from '../../utils/routeGrouping';
 interface TimerViewProps {
   lang: Language;
   t: TranslationDict['timer'];
+  telegramPromo: TranslationDict['telegramPromo'];
   routes: MountainRoute[];
   selectedRouteId: string;
   onSelectRoute: (routeId: string) => void;
@@ -95,6 +96,7 @@ const HISTORY_STATUS_DOT: Record<SafetyTimerRecord['status'], string> = {
 export function TimerView({
   lang,
   t,
+  telegramPromo,
   routes,
   selectedRouteId,
   onSelectRoute,
@@ -518,6 +520,33 @@ export function TimerView({
       <div>
         <h2 className="text-xl font-semibold text-white">{t.title}</h2>
         <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
+      </div>
+
+      <div className="rounded-xl bg-sky-500/[0.06] ring-1 ring-inset ring-sky-400/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <Bot className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+          <p className="text-xs text-slate-300 leading-relaxed">{telegramPromo.timerBotHint}</p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href={`https://t.me/${botUsername || 'AlaTooGuardBot'}`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile min-h-9 rounded-lg bg-sky-500 hover:bg-sky-400 px-3 text-xs font-semibold text-slate-950 inline-flex items-center gap-1.5"
+          >
+            <Bot className="w-3.5 h-3.5" />
+            <span>{telegramPromo.openBotBtn}</span>
+          </a>
+          <a
+            href="https://t.me/alatooguard"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface min-h-9 rounded-lg bg-white/[0.06] ring-1 ring-inset ring-white/[0.1] px-2.5 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <Send className="w-3.5 h-3.5 text-sky-400" />
+            <span>@alatooguard</span>
+          </a>
+        </div>
       </div>
 
       <form onSubmit={(e) => void handleActivate(e)} className="surface-card p-4 sm:p-5 space-y-4">

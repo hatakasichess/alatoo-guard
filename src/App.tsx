@@ -591,6 +591,7 @@ export function App() {
           <RoutesView
             lang={lang}
             t={t.routes}
+            telegramPromo={t.telegramPromo}
             routes={allRoutes}
             selectedRouteId={selectedRouteId}
             onSelectRouteAndOpenMap={(id) => {
@@ -646,6 +647,7 @@ export function App() {
           <TimerView
             lang={lang}
             t={t.timer}
+            telegramPromo={t.telegramPromo}
             routes={allRoutes}
             selectedRouteId={selectedRouteId}
             onSelectRoute={setSelectedRouteId}
@@ -657,7 +659,9 @@ export function App() {
           />
         )}
 
-        {activeTab === 'guides' && <GuidesView lang={lang} t={t.guides} />}
+        {activeTab === 'guides' && (
+          <GuidesView lang={lang} t={t.guides} telegramPromo={t.telegramPromo} />
+        )}
       </main>
 
       {/* Fixed Liquid Glass Bottom Navigation */}

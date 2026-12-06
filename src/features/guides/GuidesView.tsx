@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
   Bandage,
+  Bot,
   ChevronDown,
   CloudLightning,
   Compass,
   Mountain,
+  Send,
   Snowflake,
   WifiOff
 } from 'lucide-react';
@@ -15,6 +17,7 @@ import type { Language } from '../../utils/geo';
 interface GuidesViewProps {
   lang: Language;
   t: TranslationDict['guides'];
+  telegramPromo: TranslationDict['telegramPromo'];
 }
 
 function GuideIcon({ icon }: { icon: SurvivalGuide['icon'] }) {
@@ -32,7 +35,7 @@ function GuideIcon({ icon }: { icon: SurvivalGuide['icon'] }) {
   }
 }
 
-export function GuidesView({ lang, t }: GuidesViewProps) {
+export function GuidesView({ lang, t, telegramPromo }: GuidesViewProps) {
   const [openId, setOpenId] = useState<string>(SURVIVAL_GUIDES[0].id);
 
   return (
@@ -97,6 +100,35 @@ export function GuidesView({ lang, t }: GuidesViewProps) {
             </div>
           );
         })}
+      </div>
+
+      <div className="surface-card p-4 space-y-3 ring-1 ring-inset ring-sky-400/20">
+        <div>
+          <h3 className="text-sm font-semibold text-white">{telegramPromo.guidesCommunityTitle}</h3>
+          <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+            {telegramPromo.guidesCommunityDesc}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <a
+            href="https://t.me/alatooguard"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-2"
+          >
+            <Send className="w-4 h-4" />
+            <span>{telegramPromo.channelTitle}</span>
+          </a>
+          <a
+            href="https://t.me/AlaTooGuardBot"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.1] text-xs font-medium text-slate-200 flex items-center justify-center gap-2"
+          >
+            <Bot className="w-4 h-4 text-sky-400" />
+            <span>{telegramPromo.botChipLabel}</span>
+          </a>
+        </div>
       </div>
     </div>
   );

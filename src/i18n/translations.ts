@@ -257,6 +257,16 @@ export interface TranslationDict {
     };
     smsPreview: string;
   };
+  telegramPromo: {
+    channelTitle: string;
+    channelDesc: string;
+    subscribeBtn: string;
+    botChipLabel: string;
+    timerBotHint: string;
+    openBotBtn: string;
+    guidesCommunityTitle: string;
+    guidesCommunityDesc: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, TranslationDict> = {
@@ -553,6 +563,18 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         COLD: 'Үшүк / Суук'
       },
       smsPreview: 'SMS тексти (<160 белги):'
+    },
+    telegramPromo: {
+      channelTitle: 'Telegram-канал @alatooguard',
+      channelDesc: 'Чыйырлардын абалы, ашуулар боюнча маалымат жана жаңылыктар',
+      subscribeBtn: 'Катталуу',
+      botChipLabel: 'Бот @AlaTooGuardBot',
+      timerBotHint:
+        'Жакын адамыңыз @AlaTooGuardBot ботунда алдын ала Start басып койсо — авто-тревога @username аркылуу дароо кошулат.',
+      openBotBtn: 'Ботту ачуу',
+      guidesCommunityTitle: 'Telegram’дагы AlaToo Guard коомчулугу',
+      guidesCommunityDesc:
+        'Каналга катталып, тоого чыгарда 112/GPS авто-тревога ботун кошуп алыңыз.'
     }
   },
   ru: {
@@ -848,6 +870,18 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         COLD: 'Холод'
       },
       smsPreview: 'Текст SMS (<160 символов):'
+    },
+    telegramPromo: {
+      channelTitle: 'Telegram-канал @alatooguard',
+      channelDesc: 'Состояние троп, свежие сводки с перевалов и обновления проекта',
+      subscribeBtn: 'Подписаться',
+      botChipLabel: 'Бот @AlaTooGuardBot',
+      timerBotHint:
+        'Близкий может заранее нажать Start в @AlaTooGuardBot — тогда авто-тревога привяжется сразу по @username.',
+      openBotBtn: 'Открыть бота',
+      guidesCommunityTitle: 'Сообщество AlaToo Guard в Telegram',
+      guidesCommunityDesc:
+        'Подписывайтесь на канал новостей и подключите бота авто-тревоги 112/GPS перед выходом в горы.'
     }
   },
   en: {
@@ -1143,6 +1177,18 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         COLD: 'Hypothermia'
       },
       smsPreview: 'SMS Payload (<160 chars):'
+    },
+    telegramPromo: {
+      channelTitle: 'Telegram Channel @alatooguard',
+      channelDesc: 'Trail conditions, mountain pass updates & project news',
+      subscribeBtn: 'Subscribe',
+      botChipLabel: 'Bot @AlaTooGuardBot',
+      timerBotHint:
+        'Have your contact tap Start in @AlaTooGuardBot beforehand to link auto-alerts instantly by @username.',
+      openBotBtn: 'Open Bot',
+      guidesCommunityTitle: 'AlaToo Guard on Telegram',
+      guidesCommunityDesc:
+        'Follow our channel for trail updates and connect the 112/GPS safety bot before hiking.'
     }
   }
 };
