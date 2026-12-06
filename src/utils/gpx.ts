@@ -1,4 +1,4 @@
-import type { MountainRoute, RescuePoint } from '../data/routes';
+import type { MountainRoute, RescuePoint, RouteCategory } from '../data/routes';
 import { haversineMeters } from './geo';
 
 function decodeXmlEntities(str: string): string {
@@ -200,12 +200,19 @@ export function parseGpxToRoute(xmlText: string, fallbackName = 'Custom GPX Trai
     smsCode: (slug || 'GPX').toUpperCase().slice(0, 12),
     regionCode: 'custom',
     isCustom: true,
+    sourceTag: 'gpx',
+    activityTypes: inferGpxActivityTypes(cleanName, distanceKm, estimatedHours, maxElevationM),
     region: {
       ky: 'Өздүк GPX трек',
       ru: 'Мой GPX-трек',
       en: 'Custom GPX Trail'
     },
     name: { ky: cleanName, ru: cleanName, en: cleanName },
+    variantLabel: {
+      ky: `GPX · ${distanceKm} км`,
+      ru: `GPX · ${distanceKm} км`,
+      en: `GPX · ${distanceKm} km`
+    },
     summary: {
       ky: `GPX файлынан импорттолду (${polyline.length} чекит).`,
       ru: `Импортировано из GPX-файла (${polyline.length} точек).`,
@@ -231,6 +238,65 @@ export function parseGpxToRoute(xmlText: string, fallbackName = 'Custom GPX Trai
     polyline,
     rescuePoints
   };
+}
+
+function inferGpxActivityTypes(
+  name: string,
+  distanceKm: number,
+  estimatedHours: number,
+  maxElevationM: number
+): RouteCategory[] {
+  const cats = new Set<RouteCategory>();
+  const lower = name.toLowerCase();
+  cats.add(estimatedHours > 7.5 || distanceKm >= 14 ? 'multi_day' : 'day_hike');
+  if (/(lake|озер|көл|кол|kul|кель)/.test(lower)) cats.add('lake');
+  if (/(waterfall|водопад|шаркырат)/.test(lower)) cats.add('waterfall');
+  if (/(pass|peak|пик|перевал|ашуу|чоку|summit)/.test(lower) || maxElevationM >= 3600) {
+    cats.add('summit_pass');
+  }
+  if (/(canyon|gorge|каньон|ущел|капчыгай)/.test(lower)) cats.add('canyon_gorge');
+  if (/(hot|spring|арашан|ысык|источник)/.test(lower)) cats.add('hot_spring');
+  if (/(horse|mtb|bike|кон|вело|байк)/.test(lower)) cats.add('horse_mtb');
+  return [...cats];
+}
+
+/**
+ * Parses a GPX file containing one or multiple <trk> / <rte> elements into separate route variations
+ * (common in Wikiloc, Hiking.kg, and Topo GPS multi-track exports).
+ */
+export function parseGpxFileToRoutes(
+  xmlText: string,
+  fallbackName = 'Custom GPX Trail'
+): MountainRoute[] {
+  if (!xmlText || typeof xmlText !== 'string' || !xmlText.includes('<')) {
+    throw new Error('INVALID_GPX');
+  }
+
+  const trkBlocks = [...xmlText.matchAll(/<trk\b[^>]*>[\s\S]*?<\/trk>/gi)].map((m) => m[0]);
+  if (trkBlocks.length <= 1) {
+    return [parseGpxToRoute(xmlText, fallbackName)];
+  }
+
+  const topWaypoints = xmlText.match(/<wpt\b[^>]*?(?:\/>|>[\s\S]*?<\/wpt>)/gi)?.join('\n') ?? '';
+  const results: MountainRoute[] = [];
+
+  for (let i = 0; i < trkBlocks.length; i++) {
+    const wrapped = `<?xml version="1.0"?><gpx>${topWaypoints}${trkBlocks[i]}</gpx>`;
+    try {
+      const parsed = parseGpxToRoute(wrapped, `${fallbackName} #${i + 1}`);
+      results.push({
+        ...parsed,
+        id: `${parsed.id}-${i}`
+      });
+    } catch {
+      // skip empty sub-tracks
+    }
+  }
+
+  if (results.length === 0) {
+    throw new Error('EMPTY_GPX');
+  }
+  return results;
 }
 
 /**

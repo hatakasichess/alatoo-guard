@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportBreadcrumbsToGpx, parseGpxToRoute } from './gpx';
+import { exportBreadcrumbsToGpx, parseGpxFileToRoutes, parseGpxToRoute } from './gpx';
 
 describe('GPX parser & exporter', () => {
   it('parses <trkpt> tracks with elevations and <wpt> waypoints', () => {
@@ -68,5 +68,31 @@ describe('GPX parser & exporter', () => {
   it('throws clear errors for empty or invalid GPX input', () => {
     expect(() => parseGpxToRoute('not xml')).toThrow('INVALID_GPX');
     expect(() => parseGpxToRoute('<gpx><trk><trkseg></trkseg></trk></gpx>')).toThrow('EMPTY_GPX');
+  });
+
+  it('parses multi-<trk> GPX exports into multiple route variations', () => {
+    const multiGpx = `<?xml version="1.0" encoding="UTF-8"?>
+      <gpx version="1.1">
+        <trk>
+          <name>Boz-Uchuk Classic</name>
+          <trkseg>
+            <trkpt lat="42.5210" lon="78.8810"><ele>2450</ele></trkpt>
+            <trkpt lat="42.5320" lon="78.8950"><ele>3450</ele></trkpt>
+          </trkseg>
+        </trk>
+        <trk>
+          <name>Boz-Uchuk Ridge Pass</name>
+          <trkseg>
+            <trkpt lat="42.5210" lon="78.8810"><ele>2450</ele></trkpt>
+            <trkpt lat="42.5400" lon="78.9020"><ele>3620</ele></trkpt>
+          </trkseg>
+        </trk>
+      </gpx>`;
+
+    const routes = parseGpxFileToRoutes(multiGpx, 'Boz-Uchuk Pack');
+    expect(routes).toHaveLength(2);
+    expect(routes[0].name.en).toBe('Boz-Uchuk Classic');
+    expect(routes[1].name.en).toBe('Boz-Uchuk Ridge Pass');
+    expect(routes[0].id).not.toBe(routes[1].id);
   });
 });

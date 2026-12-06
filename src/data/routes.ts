@@ -1,4 +1,5 @@
 import type { Language } from '../utils/geo';
+import atlasRoutesRaw from './atlasRoutes.json';
 import trailGeometriesRaw from './trailGeometries.json';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
@@ -11,6 +12,16 @@ export type RegionCode =
   | 'talas'
   | 'batken'
   | 'custom';
+
+export type RouteCategory =
+  | 'day_hike'
+  | 'multi_day'
+  | 'lake'
+  | 'waterfall'
+  | 'summit_pass'
+  | 'canyon_gorge'
+  | 'hot_spring'
+  | 'horse_mtb';
 
 export interface RescuePoint {
   id: string;
@@ -27,6 +38,11 @@ export interface MountainRoute {
   smsCode: string;
   regionCode: RegionCode;
   isCustom?: boolean;
+  corridorId?: string;
+  variantLabel?: Record<Language, string>;
+  activityTypes?: RouteCategory[];
+  sourceTag?: 'curated' | 'osm' | 'gpx';
+  borderPermitRequired?: boolean;
   region: Record<Language, string>;
   name: Record<Language, string>;
   summary: Record<Language, string>;
@@ -35,7 +51,6 @@ export interface MountainRoute {
   estimatedHours: number;
   minElevationM: number;
   maxElevationM: number;
-  borderPermitRequired?: boolean;
   trailhead: { lat: number; lon: number };
   summit: { lat: number; lon: number };
   /** [minLon, minLat, maxLon, maxLat] */
@@ -69,11 +84,15 @@ function midPointOf(id: string, ratio = 0.5): { lat: number; lon: number } {
  * Community baseline mountain routes in Kyrgyzstan hydrated with real OpenStreetMap
  * trail geometries and Open-Meteo DEM elevation profiles.
  */
-export const MOUNTAIN_ROUTES: MountainRoute[] = [
+const FLAGSHIP_ROUTES: MountainRoute[] = [
   {
     id: 'ala-archa-aksai',
     smsCode: 'ALA-AKSAI',
     regionCode: 'chuy',
+    corridorId: 'ala-archa-aksai',
+    variantLabel: { ky: 'Классика', ru: 'Классика', en: 'Classic Trail' },
+    activityTypes: ['day_hike', 'waterfall', 'canyon_gorge'],
+    sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Ала-Арча улуттук паркы',
       ru: 'Чуйская обл. • Нацпарк Ала-Арча',
@@ -179,6 +198,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'ala-archa-ratsek',
     smsCode: 'ALA-RATSEK',
     regionCode: 'chuy',
+    corridorId: 'ala-archa-ratsek',
+    variantLabel: { ky: 'Классика (Шаркыратма аркылуу)', ru: 'Классика через водопад', en: 'Classic via Waterfall' },
+    activityTypes: ['day_hike', 'summit_pass', 'canyon_gorge'],
+    sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Ала-Арча',
       ru: 'Чуйская обл. • Ала-Арча',
@@ -268,6 +291,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'ala-archa-uchitel',
     smsCode: 'ALA-UCHITEL',
     regionCode: 'chuy',
+    corridorId: 'ala-archa-uchitel',
+    variantLabel: { ky: 'Альплагерь → Учитель', ru: 'Альплагерь → Пик Учитель', en: 'Full Ascent from Alplager' },
+    activityTypes: ['multi_day', 'summit_pass'],
+    sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Ала-Арча',
       ru: 'Чуйская обл. • Ала-Арча',
@@ -341,6 +368,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'alamedin-waterfall',
     smsCode: 'ALAMEDIN',
     regionCode: 'chuy',
+    corridorId: 'alamedin-gorge',
+    variantLabel: { ky: 'Шаркыратма', ru: 'До водопада', en: 'To Waterfall' },
+    activityTypes: ['day_hike', 'waterfall', 'canyon_gorge', 'hot_spring'],
+    sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Аламүдүн капчыгайы',
       ru: 'Чуйская обл. • Аламединское ущелье',
@@ -414,6 +445,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'issyk-ata-waterfall',
     smsCode: 'ISSYK-ATA',
     regionCode: 'chuy',
+    corridorId: 'issyk-ata-gorge',
+    variantLabel: { ky: 'Мрамор шаркыратмасы', ru: 'До Мраморного водопада', en: 'To Marble Waterfall' },
+    activityTypes: ['day_hike', 'waterfall', 'hot_spring'],
+    sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Ысык-Ата капчыгайы',
       ru: 'Чуйская обл. • Ущелье Иссык-Ата',
@@ -471,6 +506,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'kegeti-koltor',
     smsCode: 'KEGETI-KT',
     regionCode: 'chuy',
+    corridorId: 'kegeti-koltor',
+    variantLabel: { ky: 'Кегети → Көл-Төр', ru: 'Классика к озеру', en: 'Classic Lake Trail' },
+    activityTypes: ['day_hike', 'lake', 'canyon_gorge'],
+    sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Кегети капчыгайы',
       ru: 'Чуйская обл. • Ущелье Кегети',
@@ -544,6 +583,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'karakol-alakul',
     smsCode: 'ALAKUL',
     regionCode: 'issykkul',
+    corridorId: 'alakul-lake',
+    variantLabel: { ky: 'Каракол → Ала-Көл', ru: 'Каракол → Озеро (классика)', en: 'Karakol → Lake Classic' },
+    activityTypes: ['multi_day', 'lake', 'summit_pass'],
+    sourceTag: 'curated',
     region: {
       ky: 'Ысык-Көл облусу • Каракол',
       ru: 'Иссык-Кульская обл. • Каракол',
@@ -617,6 +660,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'jeti-oguz-kokzhaiyk',
     smsCode: 'JETI-OGUZ',
     regionCode: 'issykkul',
+    corridorId: 'jeti-oguz-kokzhaiyk',
+    variantLabel: { ky: 'Курорт → Көк-Жайык', ru: 'Курорт → Кок-Жайык', en: 'Resort → Kok-Zhaiyk' },
+    activityTypes: ['day_hike', 'waterfall', 'canyon_gorge'],
+    sourceTag: 'curated',
     region: {
       ky: 'Ысык-Көл облусу • Жети-Өгүз',
       ru: 'Иссык-Кульская обл. • Джети-Огуз',
@@ -674,6 +721,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'sonkul-kyzart',
     smsCode: 'SONKUL-KYZ',
     regionCode: 'naryn',
+    corridorId: 'sonkul-approaches',
+    variantLabel: { ky: 'Кызарт → Түндүк жээк', ru: 'Через Кызарт (Классика)', en: 'Via Kyzart Classic' },
+    activityTypes: ['multi_day', 'lake', 'horse_mtb', 'summit_pass'],
+    sourceTag: 'curated',
     region: {
       ky: 'Нарын облусу • Соң-Көл',
       ru: 'Нарынская обл. • Сон-Кёль',
@@ -747,6 +798,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'naryn-kelsuu',
     smsCode: 'KEL-SUU',
     regionCode: 'naryn',
+    corridorId: 'kel-suu-canyon',
+    variantLabel: { ky: 'Көк-Кыя → Көл-Суу', ru: 'Классика к озеру', en: 'Kok-Kiya Valley Classic' },
+    activityTypes: ['day_hike', 'lake', 'canyon_gorge'],
+    sourceTag: 'curated',
     borderPermitRequired: true,
     region: {
       ky: 'Нарын облусу • Көк-Кыя өрөөнү',
@@ -805,6 +860,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'jalalabad-sarychelek',
     smsCode: 'SARY-CHELEK',
     regionCode: 'jalalabad',
+    corridorId: 'sary-chelek-reserve',
+    variantLabel: { ky: 'Негизги жээк жолу', ru: 'Классика (основное озеро)', en: 'Main Lake Trail' },
+    activityTypes: ['day_hike', 'lake'],
+    sourceTag: 'curated',
     region: {
       ky: 'Жалал-Абад облусу • Сары-Челек коругу',
       ru: 'Джалал-Абадская обл. • Сары-Челек',
@@ -862,6 +921,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'jalalabad-arslanbob',
     smsCode: 'ARSLANBOB',
     regionCode: 'jalalabad',
+    corridorId: 'arslanbob-trails',
+    variantLabel: { ky: 'Шаркыратма & Токой', ru: 'Водопад и ореховый лес', en: 'Waterfall & Forest' },
+    activityTypes: ['day_hike', 'waterfall'],
+    sourceTag: 'curated',
     region: {
       ky: 'Жалал-Абад облусу • Арстанбап',
       ru: 'Джалал-Абадская обл. • Арсланбоб',
@@ -919,6 +982,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'osh-tulpar-travellers',
     smsCode: 'LENIN-PASS',
     regionCode: 'osh',
+    corridorId: 'peak-lenin-achiktash',
+    variantLabel: { ky: 'Саякатчылар ашуусу (4128 м)', ru: 'До пер. Путешественников', en: 'To Travellers Pass' },
+    activityTypes: ['day_hike', 'summit_pass', 'lake'],
+    sourceTag: 'curated',
     borderPermitRequired: true,
     region: {
       ky: 'Ош облусу • Алай өрөөнү (Ленин чокусу)',
@@ -977,6 +1044,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'talas-beshtash',
     smsCode: 'BESHTASH',
     regionCode: 'talas',
+    corridorId: 'besh-tash-park',
+    variantLabel: { ky: 'Негизги капчыгай', ru: 'Долина и горное озеро', en: 'Gorge & Lake Trail' },
+    activityTypes: ['day_hike', 'lake', 'canyon_gorge'],
+    sourceTag: 'curated',
     region: {
       ky: 'Талас облусу • Беш-Таш улуттук паркы',
       ru: 'Таласская обл. • Нацпарк Беш-Таш',
@@ -1034,6 +1105,10 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
     id: 'batken-aigultash',
     smsCode: 'AIGUL-BTK',
     regionCode: 'batken',
+    corridorId: 'aigul-tash-reserve',
+    variantLabel: { ky: 'Кара-Булактан чыгуу', ru: 'От Кара-Булака', en: 'From Kara-Bulak' },
+    activityTypes: ['day_hike', 'summit_pass'],
+    sourceTag: 'curated',
     region: {
       ky: 'Баткен облусу • Айгүл-Таш коругу',
       ru: 'Баткенская обл. • Гора Айгуль-Таш',
@@ -1087,6 +1162,14 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
       }
     ]
   }
+];
+
+const ATLAS_ROUTES = atlasRoutesRaw as unknown as MountainRoute[];
+const SEEN_ROUTE_IDS = new Set<string>(FLAGSHIP_ROUTES.map((r) => r.id));
+
+export const MOUNTAIN_ROUTES: MountainRoute[] = [
+  ...FLAGSHIP_ROUTES,
+  ...ATLAS_ROUTES.filter((r) => !SEEN_ROUTE_IDS.has(r.id))
 ];
 
 export function getRouteById(id: string): MountainRoute {

@@ -1,4 +1,6 @@
+import type { RouteCategory } from '../data/routes';
 import type { Language } from '../utils/geo';
+import type { RouteSortOption } from '../utils/routeGrouping';
 
 export interface TranslationDict {
   appName: string;
@@ -55,10 +57,26 @@ export interface TranslationDict {
     deleteCustom: string;
     elevationProfile: string;
     osmPointsBadge: string;
+    searchPlaceholder: string;
+    clearFilters: string;
+    noResults: string;
+    statsRoutes: string;
+    statsCorridors: string;
+    anyDifficulty: string;
+    variationsLabel: string;
+    showMoreBtn: string;
+    sourceCurated: string;
+    sourceOsm: string;
+    sourceGpx: string;
+    categories: Record<'all' | RouteCategory, string>;
+    sortOptions: Record<RouteSortOption, string>;
   };
   map: {
     title: string;
     selectRoute: string;
+    routeFilterPlaceholder: string;
+    publicGpsTracesChip: string;
+    variantsBarLabel: string;
     startTracking: string;
     stopTracking: string;
     clearTrack: string;
@@ -309,11 +327,43 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpxInvalid: 'GPX файл туура эмес же бош.',
       deleteCustom: 'Өчүрүү',
       elevationProfile: 'Бийиктик профили',
-      osmPointsBadge: 'тчк'
+      osmPointsBadge: 'тчк',
+      searchPlaceholder: 'Аталышы, көл, ашуу, капчыгай боюнча издөө...',
+      clearFilters: 'Чыпканы тазалоо',
+      noResults: 'Сиздин сурам боюнча маршрут табылган жок.',
+      statsRoutes: 'маршрут',
+      statsCorridors: 'багыт',
+      anyDifficulty: 'Бардык деңгээл',
+      variationsLabel: 'Маршрут варианттары',
+      showMoreBtn: 'Дагы көрсөтүү',
+      sourceCurated: 'Текшерилген',
+      sourceOsm: 'OSM',
+      sourceGpx: 'GPX',
+      categories: {
+        all: 'Бардык түрлөр',
+        day_hike: '1 күндүк',
+        multi_day: 'Көп күндүк',
+        lake: 'Көлдөр',
+        waterfall: 'Шаркыратма',
+        summit_pass: 'Ашуу / Чоку',
+        canyon_gorge: 'Каньон / Капчыгай',
+        hot_spring: 'Ысык булак',
+        horse_mtb: 'Ат / Вело'
+      },
+      sortOptions: {
+        featured: 'Популярдуу',
+        distance_asc: 'Аралык (кыска)',
+        distance_desc: 'Аралык (узун)',
+        elevation_desc: 'Эң бийик',
+        duration_asc: 'Убакыт (тез)'
+      }
     },
     map: {
       title: 'Оффлайн карта & Из',
       selectRoute: 'Маршрут',
+      routeFilterPlaceholder: 'Картадан маршрут издөө...',
+      publicGpsTracesChip: 'GPS тректер',
+      variantsBarLabel: 'Варианттар',
       startTracking: 'Изди жазуу',
       stopTracking: 'Токтотуу',
       clearTrack: 'Тазалоо',
@@ -570,11 +620,43 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpxInvalid: 'Файл .GPX повреждён или не содержит координат.',
       deleteCustom: 'Удалить',
       elevationProfile: 'Профиль высот',
-      osmPointsBadge: 'тчк'
+      osmPointsBadge: 'тчк',
+      searchPlaceholder: 'Поиск по тропам, озёрам, перевалам, ущельям...',
+      clearFilters: 'Сбросить фильтры',
+      noResults: 'По вашему запросу маршрутов не найдено.',
+      statsRoutes: 'маршрутов',
+      statsCorridors: 'направлений',
+      anyDifficulty: 'Любая сложность',
+      variationsLabel: 'Вариации маршрута',
+      showMoreBtn: 'Показать ещё',
+      sourceCurated: 'Проверенный',
+      sourceOsm: 'OSM',
+      sourceGpx: 'GPX',
+      categories: {
+        all: 'Все сценарии',
+        day_hike: 'На 1 день',
+        multi_day: 'Многодневные',
+        lake: 'Озёра',
+        waterfall: 'Водопады',
+        summit_pass: 'Перевалы / Пики',
+        canyon_gorge: 'Каньоны / Ущелья',
+        hot_spring: 'Источники',
+        horse_mtb: 'Конные / Вело'
+      },
+      sortOptions: {
+        featured: 'Популярные',
+        distance_asc: 'Сначала короткие',
+        distance_desc: 'Сначала длинные',
+        elevation_desc: 'По высоте (макс)',
+        duration_asc: 'Сначала быстрые'
+      }
     },
     map: {
       title: 'Оффлайн-карта и след',
       selectRoute: 'Маршрут',
+      routeFilterPlaceholder: 'Быстрый фильтр маршрута...',
+      publicGpsTracesChip: 'GPS-треки',
+      variantsBarLabel: 'Вариации',
       startTracking: 'Писать трек',
       stopTracking: 'Стоп трек',
       clearTrack: 'Сброс',
@@ -831,11 +913,43 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpxInvalid: 'Invalid or empty .GPX file.',
       deleteCustom: 'Delete',
       elevationProfile: 'Elevation Profile',
-      osmPointsBadge: 'pts'
+      osmPointsBadge: 'pts',
+      searchPlaceholder: 'Search trails, lakes, passes, canyons...',
+      clearFilters: 'Reset Filters',
+      noResults: 'No matching routes found.',
+      statsRoutes: 'routes',
+      statsCorridors: 'corridors',
+      anyDifficulty: 'Any difficulty',
+      variationsLabel: 'Route variations',
+      showMoreBtn: 'Show more',
+      sourceCurated: 'Verified',
+      sourceOsm: 'OSM',
+      sourceGpx: 'GPX',
+      categories: {
+        all: 'All Scenarios',
+        day_hike: 'Day Hike',
+        multi_day: 'Multi-Day',
+        lake: 'Lakes',
+        waterfall: 'Waterfalls',
+        summit_pass: 'Passes / Peaks',
+        canyon_gorge: 'Canyons / Gorges',
+        hot_spring: 'Hot Springs',
+        horse_mtb: 'Horse / MTB'
+      },
+      sortOptions: {
+        featured: 'Featured',
+        distance_asc: 'Shortest',
+        distance_desc: 'Longest',
+        elevation_desc: 'Highest peak',
+        duration_asc: 'Quickest'
+      }
     },
     map: {
       title: 'Offline Map & Backtrack',
       selectRoute: 'Route',
+      routeFilterPlaceholder: 'Filter routes on map...',
+      publicGpsTracesChip: 'GPS Tracks',
+      variantsBarLabel: 'Variations',
       startTracking: 'Record Trail',
       stopTracking: 'Stop',
       clearTrack: 'Clear',

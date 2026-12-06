@@ -7,10 +7,12 @@ import {
   ChevronUp,
   Crosshair,
   Download,
+  GitBranch,
   MapPinPlus,
   Maximize2,
   Navigation,
   Play,
+  Search,
   Square,
   Trash2,
   X
@@ -41,6 +43,12 @@ import {
   type Language
 } from '../../utils/geo';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
+import {
+  getVariantDisplayLabel,
+  groupRoutesByCorridor,
+  groupRoutesForSelect,
+  matchesRouteQuery
+} from '../../utils/routeGrouping';
 import { filterUnsyncedOrUnverifiedPending, isReportNearRoute } from '../../utils/reports';
 
 const CONFIRMED_REPORTS_KEY = 'alatoo_confirmed_reports_v1';
@@ -204,6 +212,8 @@ export function MapView({
     water: true,
     hazard: true
   });
+  const [showPublicGpsTraces, setShowPublicGpsTraces] = useState(false);
+  const [routeSearchFilter, setRouteSearchFilter] = useState('');
   const [breadcrumbs, setBreadcrumbs] = useState<BreadcrumbRecord[]>([]);
   const [simOpen, setSimOpen] = useState(false);
 
@@ -223,6 +233,7 @@ export function MapView({
   const basemapRef = useRef<BasemapMode>(basemap);
   const topoErrorsRef = useRef(0);
   const onConfirmRef = useRef(onConfirmReport);
+  const onSelectRouteRef = useRef(onSelectRoute);
   const tRef = useRef(t);
   const fallbackElevRef = useRef(route.minElevationM);
   const isFirstRouteEffectRef = useRef(true);
@@ -230,11 +241,31 @@ export function MapView({
   pickModeRef.current = pickMode;
   basemapRef.current = basemap;
   onConfirmRef.current = onConfirmReport;
+  onSelectRouteRef.current = onSelectRoute;
   tRef.current = t;
   fallbackElevRef.current =
     gpsFix?.altitudeM !== null && gpsFix?.altitudeM !== undefined
       ? Math.round(gpsFix.altitudeM)
       : route.minElevationM;
+
+  // Compute sibling variations belonging to the active corridor
+  const corridorSiblings = useMemo(() => {
+    const groups = groupRoutesByCorridor(routes);
+    const match = groups.find((g) => g.variants.some((v) => v.id === route.id));
+    return match ? match.variants : [route];
+  }, [routes, route]);
+
+  const filteredRoutesForSelect = useMemo(() => {
+    const q = routeSearchFilter.trim();
+    if (!q) return routes;
+    const matched = routes.filter((r) => r.id === route.id || matchesRouteQuery(r, q));
+    return matched.length > 0 ? matched : [route];
+  }, [routes, routeSearchFilter, route]);
+
+  const groupedSelectOptions = useMemo(
+    () => groupRoutesForSelect(filteredRoutesForSelect, lang),
+    [filteredRoutesForSelect, lang]
+  );
 
   useEffect(() => {
     void purgeLegacyOpaqueTileCache();
@@ -300,6 +331,7 @@ export function MapView({
       },
       minZoom: 5,
       maxZoom: 18,
+      attributionControl: false,
       style: {
         version: 8,
         sources: {
@@ -320,6 +352,16 @@ export function MapView({
             tileSize: 256,
             maxzoom: 15,
             attribution: '© OpenTopoMap (CC-BY-SA) • © OpenStreetMap'
+          },
+          'osm-gps-traces': {
+            type: 'raster',
+            tiles: ['https://gps-tile.openstreetmap.org/lines/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            maxzoom: 18
+          },
+          'route-variants-source': {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] }
           },
           'route-source': {
             type: 'geojson',
@@ -383,6 +425,41 @@ export function MapView({
             paint: {
               'raster-opacity': 1,
               'raster-fade-duration': 120
+            }
+          },
+          {
+            id: 'osm-gps-traces-layer',
+            type: 'raster',
+            source: 'osm-gps-traces',
+            layout: {
+              visibility: 'none'
+            },
+            paint: {
+              'raster-opacity': 0.88,
+              'raster-fade-duration': 120
+            }
+          },
+          {
+            id: 'route-variants-casing',
+            type: 'line',
+            source: 'route-variants-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#060B11',
+              'line-opacity': 0.72,
+              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 7, 17, 9]
+            }
+          },
+          {
+            id: 'route-variants-line',
+            type: 'line',
+            source: 'route-variants-source',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#38BDF8',
+              'line-opacity': 0.9,
+              'line-dasharray': [2.2, 1.8],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 3.8, 17, 5]
             }
           },
           {
@@ -510,6 +587,7 @@ export function MapView({
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
     // Interactive map handlers work immediately with inline style
     map.on('click', (e) => {
@@ -620,6 +698,24 @@ export function MapView({
       new maplibregl.Popup({ offset: 12 }).setLngLat(coords).setDOMContent(container).addTo(map);
     });
 
+    map.on('click', 'route-variants-line', (e) => {
+      if (pickModeRef.current) return;
+      const feature = e.features?.[0];
+      const variantId = feature?.properties?.variantId as string | undefined;
+      if (variantId) {
+        onSelectRouteRef.current(variantId);
+      }
+    });
+
+    map.on('mouseenter', 'route-variants-line', () => {
+      if (!pickModeRef.current) {
+        map.getCanvas().style.cursor = 'pointer';
+      }
+    });
+    map.on('mouseleave', 'route-variants-line', () => {
+      map.getCanvas().style.cursor = pickModeRef.current ? 'crosshair' : '';
+    });
+
     map.on('mouseenter', 'rescue-points-circle', () => {
       if (!pickModeRef.current) {
         map.getCanvas().style.cursor = 'pointer';
@@ -709,7 +805,27 @@ export function MapView({
     }
   }, [basemap, mapReady]);
 
-  // Sync route geometry, directional chevrons, tactical grid, endpoint elevation pills & tight camera fit
+  // Toggle Public OSM community GPS traces overlay visibility
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const applyTraceVisibility = () => {
+      if (map.getLayer('osm-gps-traces-layer')) {
+        map.setLayoutProperty(
+          'osm-gps-traces-layer',
+          'visibility',
+          showPublicGpsTraces ? 'visible' : 'none'
+        );
+      }
+    };
+    if (map.isStyleLoaded()) {
+      applyTraceVisibility();
+    } else {
+      map.once('styledata', applyTraceVisibility);
+    }
+  }, [showPublicGpsTraces, mapReady]);
+
+  // Sync route geometry, sibling variations, directional chevrons, grid, endpoint pills & camera fit
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -718,6 +834,24 @@ export function MapView({
 
     const gridSrc = map.getSource('tactical-grid-source') as maplibregl.GeoJSONSource | undefined;
     gridSrc?.setData(buildTacticalGridGeoJSON(tightBounds));
+
+    const variantsSrc = map.getSource('route-variants-source') as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    const siblingFeatures = corridorSiblings
+      .filter((v) => v.id !== route.id)
+      .map((v) => ({
+        type: 'Feature' as const,
+        properties: { variantId: v.id },
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: v.polyline
+        }
+      }));
+    variantsSrc?.setData({
+      type: 'FeatureCollection',
+      features: siblingFeatures
+    });
 
     const routeSrc = map.getSource('route-source') as maplibregl.GeoJSONSource | undefined;
     routeSrc?.setData(buildRouteGeoJSON(route.polyline));
@@ -770,7 +904,7 @@ export function MapView({
         duration: 450
       });
     }
-  }, [route, mapReady, t.startMarker, t.finishMarker]);
+  }, [route, corridorSiblings, mapReady, t.startMarker, t.finishMarker]);
 
   // Update rescue points layer (baseline + verified community + local pending)
   useEffect(() => {
@@ -1080,20 +1214,41 @@ export function MapView({
         />
       )}
 
-      {/* Route selector + action buttons */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <select
-          value={route.id}
-          onChange={(e) => onSelectRoute(e.target.value)}
-          aria-label={t.selectRoute}
-          className="field-input flex-1 min-w-[180px] min-h-11 px-3 font-medium"
-        >
-          {routes.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name[lang]}
-            </option>
-          ))}
-        </select>
+      {/* Quick Search + Grouped Route Selector + Action Buttons */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-[125px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] gap-2">
+          <div className="relative min-w-0">
+            <Search
+              aria-hidden="true"
+              className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              type="search"
+              value={routeSearchFilter}
+              onChange={(e) => setRouteSearchFilter(e.target.value)}
+              placeholder={t.routeFilterPlaceholder}
+              aria-label={t.routeFilterPlaceholder}
+              className="field-input w-full min-h-11 pl-8 pr-2 text-xs"
+            />
+          </div>
+
+          <select
+            value={route.id}
+            onChange={(e) => onSelectRoute(e.target.value)}
+            aria-label={t.selectRoute}
+            className="field-input w-full min-w-0 min-h-11 px-3 font-medium truncate"
+          >
+            {groupedSelectOptions.map((grp) => (
+              <optgroup key={grp.regionCode} label={grp.label}>
+                {grp.items.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name[lang]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
@@ -1128,6 +1283,42 @@ export function MapView({
             <span>{t.centerOnMe}</span>
           </button>
         </div>
+
+        {/* Corridor Variations Bar on Map */}
+        {corridorSiblings.length > 1 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 shrink-0 pr-0.5">
+              <GitBranch className="w-3.5 h-3.5 text-sky-400" />
+              <span>
+                {t.variantsBarLabel} ({corridorSiblings.length}):
+              </span>
+            </span>
+            {corridorSiblings.map((variant, idx) => {
+              const activeVar = variant.id === route.id;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  aria-pressed={activeVar}
+                  onClick={() => onSelectRoute(variant.id)}
+                  className={`btn-tactile shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
+                    activeVar
+                      ? 'bg-[#FF5500]/20 ring-1 ring-inset ring-[#FF5500]/70 text-white font-semibold'
+                      : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.08] text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      activeVar ? 'bg-[#FF5500]' : 'bg-sky-400'
+                    }`}
+                  />
+                  <span>{getVariantDisplayLabel(variant, idx, lang)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {reportToast && (
@@ -1229,6 +1420,24 @@ export function MapView({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            aria-pressed={showPublicGpsTraces}
+            onClick={() => setShowPublicGpsTraces((v) => !v)}
+            className={`btn-tactile rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
+              showPublicGpsTraces
+                ? 'bg-[#080B0F]/86 text-cyan-200 ring-1 ring-cyan-400/50'
+                : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: '#22D3EE' }}
+            />
+            <span>{t.publicGpsTracesChip}</span>
+          </button>
         </div>
 
         {/* Basemap segmented pill (Crisp / Topo) */}

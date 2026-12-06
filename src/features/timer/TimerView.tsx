@@ -26,6 +26,7 @@ import {
 } from '../../services/cloudSync';
 import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
+import { groupRoutesForSelect } from '../../utils/routeGrouping';
 
 interface TimerViewProps {
   lang: Language;
@@ -495,10 +496,14 @@ export function TimerView({
             onChange={(e) => onSelectRoute(e.target.value)}
             className="field-input w-full min-h-11 px-3"
           >
-            {routes.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name[lang]}
-              </option>
+            {groupRoutesForSelect(routes, lang).map((grp) => (
+              <optgroup key={grp.regionCode} label={grp.label}>
+                {grp.items.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name[lang]}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>

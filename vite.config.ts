@@ -10,7 +10,8 @@ export default defineConfig({
       output: {
         manualChunks: {
           maplibre: ['maplibre-gl'],
-          vendor: ['react', 'react-dom', 'dexie', 'lucide-react']
+          vendor: ['react', 'react-dom', 'dexie', 'lucide-react'],
+          'trail-atlas': ['./src/data/atlasRoutes.json', './src/data/trailGeometries.json']
         }
       }
     }
@@ -58,6 +59,20 @@ export default defineConfig({
           },
           {
             urlPattern: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mountain-map-tiles-v2',
+              expiration: {
+                maxEntries: 4000,
+                maxAgeSeconds: 60 * 60 * 24 * 30
+              },
+              cacheableResponse: {
+                statuses: [200]
+              }
+            }
+          },
+          {
+            urlPattern: /^https:\/\/gps-tile\.openstreetmap\.org\/lines\/.*/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'mountain-map-tiles-v2',

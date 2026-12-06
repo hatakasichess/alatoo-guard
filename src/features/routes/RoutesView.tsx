@@ -5,11 +5,14 @@ import {
   CloudSun,
   Download,
   FileUp,
+  GitBranch,
   MapPin,
+  Search,
   Shield,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
-import { type MountainRoute, type RegionCode } from '../../data/routes';
+import { type MountainRoute, type RegionCode, type RouteCategory } from '../../data/routes';
 import { db, type OfflinePackRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { downloadRouteOfflinePack } from '../../services/offlinePack';
@@ -20,7 +23,12 @@ import {
   type WeatherResult
 } from '../../services/weather';
 import type { Language } from '../../utils/geo';
-import { parseGpxToRoute } from '../../utils/gpx';
+import { parseGpxFileToRoutes } from '../../utils/gpx';
+import {
+  filterAndSortCorridors,
+  getVariantDisplayLabel,
+  type RouteSortOption
+} from '../../utils/routeGrouping';
 
 interface RoutesViewProps {
   lang: Language;
@@ -29,7 +37,7 @@ interface RoutesViewProps {
   selectedRouteId: string;
   onSelectRouteAndOpenMap: (routeId: string) => void;
   onSelectRouteAndStartTimer: (routeId: string) => void;
-  onImportCustomRoute: (route: MountainRoute) => Promise<void>;
+  onImportCustomRoutes: (routes: MountainRoute[]) => Promise<void>;
   onDeleteCustomRoute: (id: string) => Promise<void>;
 }
 
@@ -101,6 +109,18 @@ const DIFFICULTY_DOT_COLOR: Record<MountainRoute['difficulty'], string> = {
   hard: '#EF4444'
 };
 
+const CATEGORY_KEYS: Array<'all' | RouteCategory> = [
+  'all',
+  'day_hike',
+  'multi_day',
+  'lake',
+  'waterfall',
+  'summit_pass',
+  'canyon_gorge',
+  'hot_spring',
+  'horse_mtb'
+];
+
 export function RoutesView({
   lang,
   t,
@@ -108,23 +128,72 @@ export function RoutesView({
   selectedRouteId,
   onSelectRouteAndOpenMap,
   onSelectRouteAndStartTimer,
-  onImportCustomRoute,
+  onImportCustomRoutes,
   onDeleteCustomRoute
 }: RoutesViewProps) {
   const [packs, setPacks] = useState<Record<string, OfflinePackRecord>>({});
   const [weatherMap, setWeatherMap] = useState<Record<string, WeatherResult | null>>({});
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+
   const [regionFilter, setRegionFilter] = useState<'all' | RegionCode>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | RouteCategory>('all');
+  const [difficultyFilter, setDifficultyFilter] = useState<'all' | MountainRoute['difficulty']>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<RouteSortOption>('featured');
+  const [visibleLimit, setVisibleLimit] = useState(18);
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+
   const [gpxFeedback, setGpxFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const gpxInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasCustomRoutes = useMemo(() => routes.some((r) => r.isCustom), [routes]);
 
-  const filteredRoutes = useMemo(() => {
-    if (regionFilter === 'all') return routes;
-    return routes.filter((r) => r.regionCode === regionFilter);
-  }, [routes, regionFilter]);
+  const regionCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: routes.length };
+    for (const r of routes) {
+      counts[r.regionCode] = (counts[r.regionCode] ?? 0) + 1;
+    }
+    return counts;
+  }, [routes]);
+
+  const filteredCorridors = useMemo(
+    () =>
+      filterAndSortCorridors(routes, {
+        regionFilter,
+        categoryFilter,
+        difficultyFilter,
+        searchQuery,
+        sortBy
+      }),
+    [routes, regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]
+  );
+
+  const totalMatchingRoutes = useMemo(
+    () => filteredCorridors.reduce((acc, g) => acc + g.variants.length, 0),
+    [filteredCorridors]
+  );
+
+  // Reset pagination when filters/search change
+  useEffect(() => {
+    setVisibleLimit(18);
+  }, [regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]);
+
+  const visibleCorridors = useMemo(
+    () => filteredCorridors.slice(0, visibleLimit),
+    [filteredCorridors, visibleLimit]
+  );
+
+  // Resolve active displayed variant for each visible corridor
+  const visibleActiveRoutes = useMemo(() => {
+    return visibleCorridors.map((group) => {
+      const explicitId = selectedVariants[group.corridorKey];
+      const byExplicit = explicitId ? group.variants.find((v) => v.id === explicitId) : undefined;
+      const byGlobalSelected = group.variants.find((v) => v.id === selectedRouteId);
+      const activeRoute = byExplicit ?? byGlobalSelected ?? group.primary;
+      return { group, activeRoute };
+    });
+  }, [visibleCorridors, selectedVariants, selectedRouteId]);
 
   useEffect(() => {
     void (async () => {
@@ -137,20 +206,21 @@ export function RoutesView({
     })();
   }, []);
 
+  // Lazy-fetch summit weather ONLY for currently visible active corridor routes
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      for (const route of routes) {
-        if (weatherMap[route.id] !== undefined) continue;
-        const w = await getMountainWeather(route);
+      for (const { activeRoute } of visibleActiveRoutes) {
+        if (weatherMap[activeRoute.id] !== undefined) continue;
+        const w = await getMountainWeather(activeRoute);
         if (cancelled) return;
-        setWeatherMap((prev) => ({ ...prev, [route.id]: w }));
+        setWeatherMap((prev) => ({ ...prev, [activeRoute.id]: w }));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [routes]);
+  }, [visibleActiveRoutes]);
 
   const handleDownload = async (route: MountainRoute) => {
     if (downloadingId) return;
@@ -169,28 +239,60 @@ export function RoutesView({
   };
 
   const handleGpxImport = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = parseGpxToRoute(text, file.name);
-      await onImportCustomRoute(parsed);
-      setRegionFilter('custom');
-      setGpxFeedback({ ok: true, msg: `${t.gpxImported} (${parsed.name[lang]})` });
-    } catch {
-      setGpxFeedback({ ok: false, msg: t.gpxInvalid });
-    } finally {
-      e.target.value = '';
-      window.setTimeout(() => setGpxFeedback(null), 4000);
+    const files = [...(e.target.files ?? [])];
+    if (files.length === 0) return;
+    const imported: MountainRoute[] = [];
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        const parsedList = parseGpxFileToRoutes(text, file.name);
+        imported.push(...parsedList);
+      } catch {
+        // skip invalid file and continue batch
+      }
     }
+    e.target.value = '';
+
+    if (imported.length > 0) {
+      await onImportCustomRoutes(imported);
+      setRegionFilter('custom');
+      setCategoryFilter('all');
+      setDifficultyFilter('all');
+      setSearchQuery('');
+      setGpxFeedback({
+        ok: true,
+        msg:
+          imported.length === 1
+            ? `${t.gpxImported} (${imported[0].name[lang]})`
+            : `${t.gpxImported} (+${imported.length})`
+      });
+    } else {
+      setGpxFeedback({ ok: false, msg: t.gpxInvalid });
+    }
+    window.setTimeout(() => setGpxFeedback(null), 4500);
+  };
+
+  const resetAllFilters = () => {
+    setRegionFilter('all');
+    setCategoryFilter('all');
+    setDifficultyFilter('all');
+    setSearchQuery('');
+    setSortBy('featured');
   };
 
   const filterKeys: Array<'all' | RegionCode> = hasCustomRoutes
     ? ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad', 'osh', 'talas', 'batken', 'custom']
     : ['all', 'chuy', 'issykkul', 'naryn', 'jalalabad', 'osh', 'talas', 'batken'];
 
+  const hasActiveFilter =
+    regionFilter !== 'all' ||
+    categoryFilter !== 'all' ||
+    difficultyFilter !== 'all' ||
+    searchQuery.trim().length > 0 ||
+    sortBy !== 'featured';
+
   return (
-    <div className="space-y-4 pb-6">
+    <div className="space-y-3.5 pb-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-white">{t.title}</h2>
@@ -208,10 +310,37 @@ export function RoutesView({
         <input
           ref={gpxInputRef}
           type="file"
+          multiple
           accept=".gpx,.xml,application/gpx+xml,text/xml"
           onChange={(e) => void handleGpxImport(e)}
           className="hidden"
         />
+      </div>
+
+      {/* Instant Search Bar */}
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+        />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={t.searchPlaceholder}
+          aria-label={t.searchPlaceholder}
+          className="field-input w-full min-h-11 pl-10 pr-9"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label={t.clearFilters}
+            className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       {gpxFeedback && (
@@ -226,7 +355,7 @@ export function RoutesView({
         </div>
       )}
 
-      {/* Region Filter Strip: edge-to-edge horizontal scroll on mobile */}
+      {/* Region Filter Strip */}
       <div
         role="tablist"
         aria-label={t.title}
@@ -234,6 +363,7 @@ export function RoutesView({
       >
         {filterKeys.map((key) => {
           const active = regionFilter === key;
+          const cnt = regionCounts[key] ?? 0;
           return (
             <button
               key={key}
@@ -241,16 +371,108 @@ export function RoutesView({
               role="tab"
               aria-selected={active}
               onClick={() => setRegionFilter(key)}
-              className={`btn-tactile shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs cursor-pointer ${
+              className={`btn-tactile shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
                 active
                   ? 'bg-white text-slate-950 font-semibold shadow-xs'
                   : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.07] text-slate-400 font-medium hover:text-slate-200'
               }`}
             >
-              {t.regions[key]}
+              <span>{t.regions[key]}</span>
+              <span
+                className={`font-mono tabular-nums text-[10px] ${
+                  active ? 'text-slate-700' : 'text-slate-500'
+                }`}
+              >
+                {cnt}
+              </span>
             </button>
           );
         })}
+      </div>
+
+      {/* Use-Case Scenario Filter Strip */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap">
+        {CATEGORY_KEYS.map((cat) => {
+          const active = categoryFilter === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setCategoryFilter(cat)}
+              className={`btn-tactile shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium cursor-pointer ${
+                active
+                  ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/50 text-sky-200'
+                  : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.06] text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {t.categories[cat]}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Difficulty & Sort + Counter Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {(['all', 'easy', 'moderate', 'hard'] as const).map((diff) => {
+            const active = difficultyFilter === diff;
+            return (
+              <button
+                key={diff}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDifficultyFilter(diff)}
+                className={`btn-tactile shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                  active
+                    ? 'bg-white/[0.12] ring-1 ring-white/25 text-white'
+                    : 'bg-[#10151C] ring-1 ring-white/[0.06] text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {diff !== 'all' && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: DIFFICULTY_DOT_COLOR[diff] }}
+                  />
+                )}
+                <span>{diff === 'all' ? t.anyDifficulty : t.difficulty[diff]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as RouteSortOption)}
+          aria-label="Sort routes"
+          className="field-input min-h-9 px-2.5 text-xs font-medium shrink-0"
+        >
+          {(Object.keys(t.sortOptions) as RouteSortOption[]).map((k) => (
+            <option key={k} value={k}>
+              {t.sortOptions[k]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Result Counter Bar */}
+      <div className="flex items-center justify-between gap-2 text-xs text-slate-400 px-0.5">
+        <span className="tabular-nums">
+          <strong className="text-white font-semibold">{totalMatchingRoutes}</strong>{' '}
+          {t.statsRoutes} ·{' '}
+          <strong className="text-slate-200 font-medium">{filteredCorridors.length}</strong>{' '}
+          {t.statsCorridors}
+        </span>
+        {hasActiveFilter && (
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="text-sky-400 hover:text-sky-300 font-medium cursor-pointer"
+          >
+            {t.clearFilters}
+          </button>
+        )}
       </div>
 
       <div className="rounded-xl bg-amber-500/[0.06] ring-1 ring-amber-500/20 px-3.5 py-2.5 text-xs text-slate-300 flex items-start gap-2.5 leading-relaxed">
@@ -258,251 +480,321 @@ export function RoutesView({
         <span>{t.baselineNotice}</span>
       </div>
 
-      <div className="space-y-3.5">
-        {filteredRoutes.map((route) => {
-          const pack = packs[route.id];
-          const weather = weatherMap[route.id];
-          const isDownloading = downloadingId === route.id;
-          const downloadPct =
-            isDownloading && progress && progress.total > 0
-              ? Math.round((progress.done / progress.total) * 100)
-              : 0;
-          const isSelected = selectedRouteId === route.id;
-          const turnBack = weather
-            ? computeTurnBackTime(weather.data.sunsetIso, route.estimatedHours)
-            : null;
-          const prof = route.elevationProfile;
+      {filteredCorridors.length === 0 ? (
+        <div className="surface-card p-6 text-center space-y-3">
+          <div className="text-sm text-slate-300">{t.noResults}</div>
+          <button
+            type="button"
+            onClick={resetAllFilters}
+            className="btn-tactile min-h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs px-4 cursor-pointer"
+          >
+            {t.clearFilters}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3.5">
+          {visibleActiveRoutes.map(({ group, activeRoute: route }) => {
+            const pack = packs[route.id];
+            const weather = weatherMap[route.id];
+            const isDownloading = downloadingId === route.id;
+            const downloadPct =
+              isDownloading && progress && progress.total > 0
+                ? Math.round((progress.done / progress.total) * 100)
+                : 0;
+            const isSelected = selectedRouteId === route.id;
+            const turnBack = weather
+              ? computeTurnBackTime(weather.data.sunsetIso, route.estimatedHours)
+              : null;
+            const prof = route.elevationProfile;
+            const hasVariants = group.variants.length > 1;
+            const sourceLabel =
+              route.isCustom || route.sourceTag === 'gpx'
+                ? t.sourceGpx
+                : route.sourceTag === 'curated'
+                  ? t.sourceCurated
+                  : t.sourceOsm;
 
-          return (
-            <article
-              key={route.id}
-              className={`surface-card p-4 sm:p-5 transition-colors ${
-                isSelected ? 'ring-1 ring-sky-400/45' : ''
-              }`}
-            >
-              {/* Route Header */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium">
-                    <span className="text-sky-400">{route.region[lang]}</span>
-                    <span className="text-slate-600" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="font-mono tabular-nums text-slate-400">
-                      {route.isCustom ? 'GPX' : 'OSM'} · {route.polyline.length} {t.osmPointsBadge}
-                    </span>
-                  </div>
-                  <h3 className="text-[17px] sm:text-lg font-semibold text-white mt-0.5 leading-snug">
-                    {route.name[lang]}
-                  </h3>
-                </div>
-
-                {/* Dot-status difficulty indicator */}
-                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 shrink-0 pt-0.5">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: DIFFICULTY_DOT_COLOR[route.difficulty] }}
-                  />
-                  <span>{t.difficulty[route.difficulty]}</span>
-                </div>
-              </div>
-
-              <p className="text-[13px] sm:text-sm text-slate-300 mt-2 leading-relaxed">
-                {route.summary[lang]}
-              </p>
-
-              {route.borderPermitRequired && (
-                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 ring-1 ring-amber-500/25 px-2 py-0.5 text-[11px] font-medium text-amber-300">
-                  <AlertTriangle className="w-3 h-3 shrink-0" />
-                  <span>{t.borderPermit}</span>
-                </div>
-              )}
-
-              {/* Hairline-divided Telemetry Strip */}
-              <div className="mt-3.5 grid grid-cols-3 divide-x divide-white/[0.06] border-y border-white/[0.06] py-2.5">
-                <div className="pr-2.5">
-                  <div className="text-[11px] text-slate-400">{t.elevation}</div>
-                  <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
-                    {route.minElevationM}–{route.maxElevationM} м
-                  </div>
-                </div>
-                <div className="px-3">
-                  <div className="text-[11px] text-slate-400">{t.distance}</div>
-                  <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
-                    {route.distanceKm} км
-                  </div>
-                </div>
-                <div className="pl-3">
-                  <div className="text-[11px] text-slate-400">{t.duration}</div>
-                  <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
-                    ~{route.estimatedHours} ч
-                  </div>
-                </div>
-              </div>
-
-              {/* Crafted Elevation Profile */}
-              {prof && prof.length >= 2 && (
-                <div className="mt-3 pt-0.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                    <span>{t.elevationProfile}</span>
-                    <span className="font-mono tabular-nums text-slate-300">
-                      {prof[0]} м → {prof[prof.length - 1]} м
-                    </span>
-                  </div>
-                  <ElevationSparkline profile={prof} />
-                </div>
-              )}
-
-              {/* Unified Summit Weather & Turn-back Inset */}
-              <div className="surface-inset px-3.5 py-2.5 mt-3">
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mb-2">
-                  <span className="flex items-center gap-1.5 font-medium text-slate-200">
-                    <CloudSun className="w-3.5 h-3.5 text-sky-400" />
-                    {t.weatherTitle}
-                  </span>
-                  {weather?.source === 'cache' && (
-                    <span className="text-[11px] text-slate-500">{t.weatherCached}</span>
-                  )}
-                </div>
-
-                {weather ? (
-                  <div>
-                    <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 sm:grid-cols-4 sm:gap-x-0 sm:gap-y-0 sm:divide-x divide-white/[0.06]">
-                      <div className="sm:pr-2">
-                        <div className="text-[11px] text-slate-400">
-                          {t.weatherSummit}
-                        </div>
-                        <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
-                          {weather.data.currentTempC}°C
-                        </div>
-                      </div>
-                      <div className="sm:px-2">
-                        <div className="text-[11px] text-slate-400">{t.weatherNight}</div>
-                        <div
-                          className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
-                            weather.data.minTempTonightC <= 0 ? 'text-sky-300' : 'text-white'
-                          }`}
-                        >
-                          {weather.data.minTempTonightC}°C
-                        </div>
-                      </div>
-                      <div className="sm:px-2">
-                        <div className="text-[11px] text-slate-400">{t.weatherWind}</div>
-                        <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
-                          {weather.data.windSpeedKmh} km/h
-                        </div>
-                      </div>
-                      <div className="sm:pl-2">
-                        <div className="text-[11px] text-slate-400">
-                          {t.weatherSunset}
-                        </div>
-                        <div className="text-[13px] font-semibold text-amber-300 tabular-nums mt-0.5">
-                          {formatTimeHM(weather.data.sunsetIso)}
-                        </div>
-                      </div>
+            return (
+              <article
+                key={group.corridorKey}
+                className={`surface-card p-4 sm:p-5 transition-colors ${
+                  isSelected ? 'ring-1 ring-sky-400/45' : ''
+                }`}
+              >
+                {/* Route Header */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium">
+                      <span className="text-sky-400">{route.region[lang]}</span>
+                      <span className="text-slate-600" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="text-slate-400">{sourceLabel}</span>
+                      <span className="text-slate-600" aria-hidden="true">
+                        ·
+                      </span>
+                      <span className="font-mono tabular-nums text-slate-400">
+                        {route.polyline.length} {t.osmPointsBadge}
+                      </span>
                     </div>
-
-                    {turnBack && (
-                      <div className="border-t border-white/[0.05] mt-2.5 pt-2 flex items-center justify-between gap-2 text-xs">
-                        <span className="inline-flex items-center gap-1.5 text-slate-300">
-                          <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                              turnBack.isPastDeadline ? 'bg-amber-400' : 'bg-emerald-400'
-                            }`}
-                          />
-                          <span>
-                            {turnBack.isPastDeadline
-                              ? t.turnBackLate
-                              : `${t.turnBackBy}: ${turnBack.turnBackHM}`}
-                          </span>
-                        </span>
-                        <span className="font-mono tabular-nums font-medium text-slate-200 shrink-0">
-                          {turnBack.turnBackHM}
-                        </span>
-                      </div>
-                    )}
+                    <h3 className="text-[17px] sm:text-lg font-semibold text-white mt-0.5 leading-snug">
+                      {route.name[lang]}
+                    </h3>
                   </div>
-                ) : (
-                  <div className="text-xs text-slate-500">{t.weatherUnavailable}</div>
-                )}
-              </div>
 
-              {/* Action Hierarchy: 1 Primary CTA + Quiet Secondaries */}
-              <div className="mt-3.5 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => onSelectRouteAndOpenMap(route.id)}
-                  className="btn-tactile flex-1 min-w-[135px] min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold px-3.5 flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <MapPin className="w-4 h-4 shrink-0" />
-                  <span>{t.openMap}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onSelectRouteAndStartTimer(route.id)}
-                  className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-slate-200 text-xs font-medium px-3 flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span>{t.startTimer}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleDownload(route)}
-                  disabled={Boolean(downloadingId)}
-                  className={`btn-tactile relative overflow-hidden min-h-11 rounded-xl px-3 text-xs font-medium flex items-center justify-center gap-1.5 ring-1 ring-inset cursor-pointer tabular-nums ${
-                    pack
-                      ? 'bg-emerald-500/10 ring-emerald-500/35 text-emerald-300'
-                      : 'hover-surface bg-white/[0.05] ring-white/[0.09] text-slate-200'
-                  }`}
-                >
-                  {isDownloading && (
+                  {/* Dot-status difficulty indicator */}
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 shrink-0 pt-0.5">
                     <span
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-0 bg-sky-400/20 transition-all duration-150"
-                      style={{ width: `${downloadPct}%` }}
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: DIFFICULTY_DOT_COLOR[route.difficulty] }}
                     />
-                  )}
-                  {isDownloading ? (
-                    <>
-                      <Download className="w-3.5 h-3.5 relative z-10 text-sky-400" />
-                      <span className="relative z-10">
-                        {t.downloading} {downloadPct}%
-                      </span>
-                    </>
-                  ) : pack ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>
-                        {t.offlineReady} ({pack.tileCount})
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{t.downloadOffline}</span>
-                    </>
-                  )}
-                </button>
+                    <span>{t.difficulty[route.difficulty]}</span>
+                  </div>
+                </div>
 
-                {route.isCustom && (
+                {/* Corridor Variations Switcher */}
+                {hasVariants && (
+                  <div className="mt-2.5 pt-2 border-t border-white/[0.05] space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                      <GitBranch className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>
+                        {t.variationsLabel} ({group.variants.length}):
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      {group.variants.map((variant, vIdx) => {
+                        const activeVar = variant.id === route.id;
+                        return (
+                          <button
+                            key={variant.id}
+                            type="button"
+                            aria-pressed={activeVar}
+                            onClick={() =>
+                              setSelectedVariants((prev) => ({
+                                ...prev,
+                                [group.corridorKey]: variant.id
+                              }))
+                            }
+                            className={`btn-tactile shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
+                              activeVar
+                                ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/60 text-sky-200 font-semibold'
+                                : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.07] text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            <span>{getVariantDisplayLabel(variant, vIdx, lang)}</span>
+                            <span className="text-[10px] opacity-75">
+                              ({variant.distanceKm} {lang === 'en' ? 'km' : 'км'})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-[13px] sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                  {route.summary[lang]}
+                </p>
+
+                {route.borderPermitRequired && (
+                  <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 ring-1 ring-amber-500/25 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                    <span>{t.borderPermit}</span>
+                  </div>
+                )}
+
+                {/* Hairline-divided Telemetry Strip */}
+                <div className="mt-3.5 grid grid-cols-3 divide-x divide-white/[0.06] border-y border-white/[0.06] py-2.5">
+                  <div className="pr-2.5">
+                    <div className="text-[11px] text-slate-400">{t.elevation}</div>
+                    <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
+                      {route.minElevationM}–{route.maxElevationM} м
+                    </div>
+                  </div>
+                  <div className="px-3">
+                    <div className="text-[11px] text-slate-400">{t.distance}</div>
+                    <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
+                      {route.distanceKm} {lang === 'en' ? 'km' : 'км'}
+                    </div>
+                  </div>
+                  <div className="pl-3">
+                    <div className="text-[11px] text-slate-400">{t.duration}</div>
+                    <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
+                      ~{route.estimatedHours} {lang === 'en' ? 'h' : 'ч'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Crafted Elevation Profile */}
+                {prof && prof.length >= 2 && (
+                  <div className="mt-3 pt-0.5">
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                      <span>{t.elevationProfile}</span>
+                      <span className="font-mono tabular-nums text-slate-300">
+                        {prof[0]} м → {prof[prof.length - 1]} м
+                      </span>
+                    </div>
+                    <ElevationSparkline profile={prof} />
+                  </div>
+                )}
+
+                {/* Unified Summit Weather & Turn-back Inset */}
+                <div className="surface-inset px-3.5 py-2.5 mt-3">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mb-2">
+                    <span className="flex items-center gap-1.5 font-medium text-slate-200">
+                      <CloudSun className="w-3.5 h-3.5 text-sky-400" />
+                      {t.weatherTitle}
+                    </span>
+                    {weather?.source === 'cache' && (
+                      <span className="text-[11px] text-slate-500">{t.weatherCached}</span>
+                    )}
+                  </div>
+
+                  {weather ? (
+                    <div>
+                      <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 sm:grid-cols-4 sm:gap-x-0 sm:gap-y-0 sm:divide-x divide-white/[0.06]">
+                        <div className="sm:pr-2">
+                          <div className="text-[11px] text-slate-400">{t.weatherSummit}</div>
+                          <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
+                            {weather.data.currentTempC}°C
+                          </div>
+                        </div>
+                        <div className="sm:px-2">
+                          <div className="text-[11px] text-slate-400">{t.weatherNight}</div>
+                          <div
+                            className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
+                              weather.data.minTempTonightC <= 0 ? 'text-sky-300' : 'text-white'
+                            }`}
+                          >
+                            {weather.data.minTempTonightC}°C
+                          </div>
+                        </div>
+                        <div className="sm:px-2">
+                          <div className="text-[11px] text-slate-400">{t.weatherWind}</div>
+                          <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
+                            {weather.data.windSpeedKmh} km/h
+                          </div>
+                        </div>
+                        <div className="sm:pl-2">
+                          <div className="text-[11px] text-slate-400">{t.weatherSunset}</div>
+                          <div className="text-[13px] font-semibold text-amber-300 tabular-nums mt-0.5">
+                            {formatTimeHM(weather.data.sunsetIso)}
+                          </div>
+                        </div>
+                      </div>
+
+                      {turnBack && (
+                        <div className="border-t border-white/[0.05] mt-2.5 pt-2 flex items-center justify-between gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1.5 text-slate-300">
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                                turnBack.isPastDeadline ? 'bg-amber-400' : 'bg-emerald-400'
+                              }`}
+                            />
+                            <span>
+                              {turnBack.isPastDeadline
+                                ? t.turnBackLate
+                                : `${t.turnBackBy}: ${turnBack.turnBackHM}`}
+                            </span>
+                          </span>
+                          <span className="font-mono tabular-nums font-medium text-slate-200 shrink-0">
+                            {turnBack.turnBackHM}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-slate-500">{t.weatherUnavailable}</div>
+                  )}
+                </div>
+
+                {/* Action Hierarchy: 1 Primary CTA + Quiet Secondaries */}
+                <div className="mt-3.5 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => void onDeleteCustomRoute(route.id)}
-                    aria-label={t.deleteCustom}
-                    className="btn-tactile min-h-11 w-11 rounded-xl bg-red-500/10 hover:bg-red-500/20 ring-1 ring-inset ring-red-500/25 text-red-300 flex items-center justify-center cursor-pointer"
+                    onClick={() => onSelectRouteAndOpenMap(route.id)}
+                    className="btn-tactile flex-1 min-w-[135px] min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold px-3.5 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <MapPin className="w-4 h-4 shrink-0" />
+                    <span>{t.openMap}</span>
                   </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectRouteAndStartTimer(route.id)}
+                    className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-slate-200 text-xs font-medium px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>{t.startTimer}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleDownload(route)}
+                    disabled={Boolean(downloadingId)}
+                    className={`btn-tactile relative overflow-hidden min-h-11 rounded-xl px-3 text-xs font-medium flex items-center justify-center gap-1.5 ring-1 ring-inset cursor-pointer tabular-nums ${
+                      pack
+                        ? 'bg-emerald-500/10 ring-emerald-500/35 text-emerald-300'
+                        : 'hover-surface bg-white/[0.05] ring-white/[0.09] text-slate-200'
+                    }`}
+                  >
+                    {isDownloading && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 bg-sky-400/20 transition-all duration-150"
+                        style={{ width: `${downloadPct}%` }}
+                      />
+                    )}
+                    {isDownloading ? (
+                      <>
+                        <Download className="w-3.5 h-3.5 relative z-10 text-sky-400" />
+                        <span className="relative z-10">
+                          {t.downloading} {downloadPct}%
+                        </span>
+                      </>
+                    ) : pack ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>
+                          {t.offlineReady} ({pack.tileCount})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>{t.downloadOffline}</span>
+                      </>
+                    )}
+                  </button>
+
+                  {route.isCustom && (
+                    <button
+                      type="button"
+                      onClick={() => void onDeleteCustomRoute(route.id)}
+                      aria-label={t.deleteCustom}
+                      className="btn-tactile min-h-11 w-11 rounded-xl bg-red-500/10 hover:bg-red-500/20 ring-1 ring-inset ring-red-500/25 text-red-300 flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+
+          {visibleLimit < filteredCorridors.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((n) => n + 24)}
+              className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
+            >
+              {t.showMoreBtn} ({filteredCorridors.length - visibleLimit})
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -240,14 +240,19 @@ export function App() {
     return nextConfirmations;
   };
 
-  const handleImportCustomRoute = async (route: MountainRoute) => {
-    await db.customRoutes.put({
-      id: route.id,
-      createdAt: Date.now(),
-      route
-    });
-    setCustomRoutes((prev) => [route, ...prev.filter((r) => r.id !== route.id)]);
-    setSelectedRouteId(route.id);
+  const handleImportCustomRoutes = async (routesToAdd: MountainRoute[]) => {
+    if (routesToAdd.length === 0) return;
+    const now = Date.now();
+    await db.customRoutes.bulkPut(
+      routesToAdd.map((route, idx) => ({
+        id: route.id,
+        createdAt: now + idx,
+        route
+      }))
+    );
+    const addedIds = new Set(routesToAdd.map((r) => r.id));
+    setCustomRoutes((prev) => [...routesToAdd, ...prev.filter((r) => !addedIds.has(r.id))]);
+    setSelectedRouteId(routesToAdd[0].id);
   };
 
   const handleDeleteCustomRoute = async (id: string) => {
@@ -594,7 +599,7 @@ export function App() {
               setSelectedRouteId(id);
               setActiveTab('timer');
             }}
-            onImportCustomRoute={handleImportCustomRoute}
+            onImportCustomRoutes={handleImportCustomRoutes}
             onDeleteCustomRoute={handleDeleteCustomRoute}
           />
         )}
