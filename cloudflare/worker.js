@@ -132,6 +132,21 @@ export function formatDeadlineBishkek(ms) {
   }
 }
 
+export function formatTimeBishkekWithSeconds(ms) {
+  try {
+    return (
+      new Intl.DateTimeFormat('ru-RU', {
+        timeZone: 'Asia/Bishkek',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      }).format(new Date(ms)) + ' (KG)'
+    );
+  } catch {
+    return new Date(ms).toISOString().slice(11, 19) + ' UTC';
+  }
+}
+
 export const BOT_PROFILE_SPECS = {
   shortDescriptions: {
     '': "🏔 AlaToo Guard — KG mountain safety bot: Dead Man's Switch alerts, 112 GPS & offline map: alatoo-guard.pages.dev",
@@ -210,6 +225,9 @@ export const BOT_I18N = {
   ru: {
     langName: 'Русский',
     langChangedToast: 'Язык переключён на Русский 🇷🇺',
+    langAlreadySetToast: 'Уже выбран Русский 🇷🇺',
+    statusRefreshedToast: 'Статус обновлён ✓',
+    updatedAtLabel: '🕒 Обновлено:',
     btnStatus: '📊 Мои маршруты',
     btnSos: '🆘 Помощь 112 / GPS',
     btnHelp: '❓ Как это работает',
@@ -274,10 +292,10 @@ export const BOT_I18N = {
         '<b>2. Для туристов и гидов:</b>',
         '• Оффлайн-карта с 230+ маршрутами по 7 областям КР',
         '• Предупреждение о сходе с тропы и компас до связи/укрытий',
-        '• Режим SOS: звуковой свисток 3 кГц, стробоскоп и короткий SMS <160 симв.',
+        '• Режим SOS: звуковой свисток 3 кГц, стробоскоп и короткий SMS &lt;160 симв.',
         '',
         '<b>Команды:</b> /status — активные походы • /sos — 112 и GPS • /lang — сменить язык',
-        `🌐 Приложение: ${appBaseUrl}`
+        `🌐 Приложение: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
       [
@@ -285,7 +303,7 @@ export const BOT_I18N = {
         '',
         `Десятичные: <code>${lat.toFixed(5)}, ${lon.toFixed(5)}</code>`,
         `DMS для МЧС: <code>${escapeHtml(dms)}</code>`,
-        `Google Maps: ${mapsUrl}`,
+        `Google Maps: ${escapeHtml(mapsUrl)}`,
         '',
         '💬 <b>Готовое SMS для отправки на 112 / близким:</b>',
         `<code>${escapeHtml(smsBody)}</code>`
@@ -309,6 +327,9 @@ export const BOT_I18N = {
   ky: {
     langName: 'Кыргызча',
     langChangedToast: 'Тил кыргызчага которулду 🇰🇬',
+    langAlreadySetToast: 'Кыргыз тили тандалган 🇰🇬',
+    statusRefreshedToast: 'Абал жаңыртылды ✓',
+    updatedAtLabel: '🕒 Жаңыртылды:',
     btnStatus: '📊 Менин маршруттарым',
     btnSos: '🆘 Жардам 112 / GPS',
     btnHelp: '❓ Кантип иштейт',
@@ -373,10 +394,10 @@ export const BOT_I18N = {
         '<b>2. Туристтер жана гиддер үчүн:</b>',
         '• КРнын 7 облусу боюнча 230+ маршруттун оффлайн картасы',
         '• Чыйырдан четтөө эскертүүсү жана байланыш/баш калка компасы',
-        '• SOS режими: 3 кГц ышкырык, экран жаркылдагы жана кыска SMS (<160 белги)',
+        '• SOS режими: 3 кГц ышкырык, экран жаркылдагы жана кыска SMS (&lt;160 белги)',
         '',
         '<b>Буйруктар:</b> /status — маршруттар • /sos — 112 жана GPS • /lang — тилди өзгөртүү',
-        `🌐 Колдонмо: ${appBaseUrl}`
+        `🌐 Колдонмо: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
       [
@@ -384,7 +405,7 @@ export const BOT_I18N = {
         '',
         `Ондук: <code>${lat.toFixed(5)}, ${lon.toFixed(5)}</code>`,
         `ӨКМ үчүн DMS: <code>${escapeHtml(dms)}</code>`,
-        `Google Maps: ${mapsUrl}`,
+        `Google Maps: ${escapeHtml(mapsUrl)}`,
         '',
         '💬 <b>112ге / жакындарга жөнөтүүгө даяр SMS:</b>',
         `<code>${escapeHtml(smsBody)}</code>`
@@ -408,6 +429,9 @@ export const BOT_I18N = {
   en: {
     langName: 'English',
     langChangedToast: 'Language set to English 🇬🇧',
+    langAlreadySetToast: 'Already set to English 🇬🇧',
+    statusRefreshedToast: 'Status refreshed ✓',
+    updatedAtLabel: '🕒 Updated:',
     btnStatus: '📊 Monitored Hikes',
     btnSos: '🆘 112 / GPS Help',
     btnHelp: '❓ How It Works',
@@ -455,12 +479,12 @@ export const BOT_I18N = {
       '<i>Works without SIM balance and roams on any available cellular tower.</i>',
       '',
       '<b>What to tell the 112 dispatcher:</b>',
-      '1. Exact GPS coordinates (lat/lon) & elevation.',
+      '1. Exact GPS coordinates (lat/lon) &amp; elevation.',
       '2. Gorge / trail name and nearest landmark.',
       '3. Group size, injuries/condition, and jacket/tent colors.',
-      '4. Preserve battery: turn off mobile data, keep GPS & low-power on.',
+      '4. Preserve battery: turn off mobile data, keep GPS &amp; low-power on.',
       '',
-      '📍 <b>Tip:</b> Send your Location pin (📎 → Location) here to format DMS coordinates & a <160-char SMS.'
+      '📍 <b>Tip:</b> Send your Location pin (📎 → Location) here to format DMS coordinates &amp; a &lt;160-char SMS.'
     ].join('\n'),
     helpCard: (appBaseUrl) =>
       [
@@ -469,13 +493,13 @@ export const BOT_I18N = {
         '<b>1. For Emergency Contacts (Dead Man’s Switch):</b>',
         'Before hiking, the traveler starts a safety timer and shares this bot link. If they miss their check-in deadline, Cloudflare triggers an automatic alert with route, clothing, photo, and last GPS.',
         '',
-        '<b>2. For Hikers & Guides:</b>',
+        '<b>2. For Hikers &amp; Guides:</b>',
         '• Offline maps covering 230+ trails across all 7 regions of Kyrgyzstan',
-        '• Off-trail deviation alert & offline compass to nearest signal/shelter',
-        '• OLED SOS screen: 3 kHz rescue whistle, strobe & <160-char SMS generator',
+        '• Off-trail deviation alert &amp; offline compass to nearest signal/shelter',
+        '• OLED SOS screen: 3 kHz rescue whistle, strobe &amp; &lt;160-char SMS generator',
         '',
-        '<b>Commands:</b> /status — active hikes • /sos — 112 & GPS • /lang — change language',
-        `🌐 App: ${appBaseUrl}`
+        '<b>Commands:</b> /status — active hikes • /sos — 112 &amp; GPS • /lang — change language',
+        `🌐 App: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
       [
@@ -483,7 +507,7 @@ export const BOT_I18N = {
         '',
         `Decimal: <code>${lat.toFixed(5)}, ${lon.toFixed(5)}</code>`,
         `DMS for Rescue: <code>${escapeHtml(dms)}</code>`,
-        `Google Maps: ${mapsUrl}`,
+        `Google Maps: ${escapeHtml(mapsUrl)}`,
         '',
         '💬 <b>Ready-to-send 112 / Family SMS:</b>',
         `<code>${escapeHtml(smsBody)}</code>`
@@ -568,7 +592,17 @@ async function hmacSha256Hex(key, message) {
 
 async function timingSafeEqualStr(a, b) {
   const [hashA, hashB] = await Promise.all([sha256Buffer(a), sha256Buffer(b)]);
-  return crypto.subtle.timingSafeEqual(hashA, hashB);
+  if (typeof crypto.subtle.timingSafeEqual === 'function') {
+    return crypto.subtle.timingSafeEqual(hashA, hashB);
+  }
+  const bytesA = new Uint8Array(hashA);
+  const bytesB = new Uint8Array(hashB);
+  if (bytesA.length !== bytesB.length) return false;
+  let diff = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diff |= bytesA[i] ^ bytesB[i];
+  }
+  return diff === 0;
 }
 
 async function getClientIpHash(request, namespace) {
@@ -619,16 +653,44 @@ export function escapeHtml(text) {
     .replace(/>/g, '&gt;');
 }
 
+function stripHtmlForPlainFallback(html) {
+  return String(html ?? '')
+    .replace(/<\/?(?:b|strong|i|em|u|ins|s|strike|del|code|pre|a)(?:\s+[^>]*)?>/gi, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+}
+
 async function callTelegramApi(botToken, method, body) {
   if (!botToken) return { ok: false };
   try {
     const res = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body ?? {})
     });
-    return await res.json();
-  } catch {
+    const json = await res.json();
+    const desc = String(json?.description ?? '');
+    if (!json?.ok && !desc.toLowerCase().includes('message is not modified')) {
+      console.error(
+        JSON.stringify({
+          message: 'telegram_api_error',
+          method,
+          error_code: json?.error_code ?? res.status,
+          description: desc || 'Unknown error'
+        })
+      );
+    }
+    return json;
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'telegram_api_fetch_error',
+        method,
+        error: err instanceof Error ? err.message : 'Network error'
+      })
+    );
     return { ok: false };
   }
 }
@@ -642,7 +704,16 @@ async function sendTelegramMessage(botToken, chatId, htmlText, replyMarkup = und
     disable_web_page_preview: false
   };
   if (replyMarkup) payload.reply_markup = replyMarkup;
-  const res = await callTelegramApi(botToken, 'sendMessage', payload);
+  let res = await callTelegramApi(botToken, 'sendMessage', payload);
+  if (!res?.ok && String(res?.description ?? '').toLowerCase().includes("can't parse entities")) {
+    const fallbackPayload = {
+      chat_id: chatId,
+      text: stripHtmlForPlainFallback(htmlText),
+      disable_web_page_preview: false
+    };
+    if (replyMarkup) fallbackPayload.reply_markup = replyMarkup;
+    res = await callTelegramApi(botToken, 'sendMessage', fallbackPayload);
+  }
   return Boolean(res?.ok);
 }
 
@@ -658,19 +729,22 @@ async function sendTelegramLocation(botToken, chatId, lat, lon) {
   return Boolean(res?.ok);
 }
 
-async function answerTelegramCallback(botToken, callbackQueryId, text) {
+async function answerTelegramCallback(botToken, callbackQueryId, text = '') {
   if (!botToken || !callbackQueryId) return false;
-  const res = await callTelegramApi(botToken, 'answerCallbackQuery', {
+  const payload = {
     callback_query_id: callbackQueryId,
-    text,
     show_alert: false
-  });
+  };
+  if (typeof text === 'string' && text.trim().length > 0) {
+    payload.text = text.trim().slice(0, 190);
+  }
+  const res = await callTelegramApi(botToken, 'answerCallbackQuery', payload);
   return Boolean(res?.ok);
 }
 
 async function editTelegramMessageText(botToken, chatId, messageId, htmlText, replyMarkup = { inline_keyboard: [] }) {
-  if (!botToken || !chatId || !messageId) return false;
-  const res = await callTelegramApi(botToken, 'editMessageText', {
+  if (!botToken || !chatId || !messageId) return { ok: false, notModified: false };
+  let res = await callTelegramApi(botToken, 'editMessageText', {
     chat_id: chatId,
     message_id: messageId,
     text: htmlText,
@@ -678,7 +752,33 @@ async function editTelegramMessageText(botToken, chatId, messageId, htmlText, re
     disable_web_page_preview: false,
     reply_markup: replyMarkup
   });
-  return Boolean(res?.ok);
+  if (!res?.ok && String(res?.description ?? '').toLowerCase().includes("can't parse entities")) {
+    res = await callTelegramApi(botToken, 'editMessageText', {
+      chat_id: chatId,
+      message_id: messageId,
+      text: stripHtmlForPlainFallback(htmlText),
+      disable_web_page_preview: false,
+      reply_markup: replyMarkup
+    });
+  }
+  const notModified = String(res?.description ?? '')
+    .toLowerCase()
+    .includes('message is not modified');
+  return { ok: Boolean(res?.ok), notModified };
+}
+
+async function editOrSendTelegramMessage(botToken, chatId, messageId, htmlText, replyMarkup = undefined) {
+  if (messageId) {
+    const editRes = await editTelegramMessageText(
+      botToken,
+      chatId,
+      messageId,
+      htmlText,
+      replyMarkup ?? { inline_keyboard: [] }
+    );
+    if (editRes.ok || editRes.notModified) return true;
+  }
+  return await sendTelegramMessage(botToken, chatId, htmlText, replyMarkup);
 }
 
 async function getTelegramBotUsername(botToken) {
@@ -718,6 +818,44 @@ async function syncTelegramBotProfile(botToken) {
   return results.every((r) => Boolean(r?.ok));
 }
 
+async function ensureTelegramWebhookAllowedUpdates(botToken, env) {
+  if (!botToken) {
+    return {
+      webhookOk: false,
+      allowedUpdates: [],
+      pendingUpdateCount: 0,
+      lastErrorMessage: null
+    };
+  }
+  let info = await callTelegramApi(botToken, 'getWebhookInfo', {});
+  const allowed = info?.result?.allowed_updates;
+  const hasAll =
+    Boolean(info?.result?.url) &&
+    Array.isArray(allowed) &&
+    allowed.includes('message') &&
+    allowed.includes('callback_query');
+
+  if (!hasAll) {
+    const secretToken = (await hmacSha256Hex(botToken, 'alatoo-tg-webhook-v1')).slice(0, 48);
+    const webhookOrigin = env.WEBHOOK_ORIGIN || 'https://alatoo-guard-api.hatakasichess.workers.dev';
+    const webhookUrl = `${webhookOrigin}/api/telegram/webhook`;
+    await callTelegramApi(botToken, 'setWebhook', {
+      url: webhookUrl,
+      secret_token: secretToken,
+      allowed_updates: ['message', 'callback_query'],
+      drop_pending_updates: false
+    });
+    info = await callTelegramApi(botToken, 'getWebhookInfo', {});
+  }
+
+  return {
+    webhookOk: Boolean(info?.result?.url),
+    allowedUpdates: Array.isArray(info?.result?.allowed_updates) ? info.result.allowed_updates : [],
+    pendingUpdateCount: Number(info?.result?.pending_update_count ?? 0),
+    lastErrorMessage: info?.result?.last_error_message ?? null
+  };
+}
+
 async function resolveTelegramChatId(db, contactChannel) {
   const parsed = parseTelegramHandleInput(contactChannel);
   if (parsed.kind === 'chat_id') return parsed.chatId;
@@ -745,16 +883,23 @@ async function getSubscriberLang(db, chatId, fallback = 'ru') {
   return normalizeLang(fallback);
 }
 
-function buildLanguageSelectorRow() {
-  return [
-    { text: '🇰🇬 КЫР', callback_data: 'lang:ky' },
-    { text: '🇷🇺 РУС', callback_data: 'lang:ru' },
-    { text: '🇬🇧 ENG', callback_data: 'lang:en' }
+export function buildLanguageSelectorRow(activeLang = 'ru', screen = 'home') {
+  const l = normalizeLang(activeLang);
+  const safeScreen = typeof screen === 'string' && screen.length <= 54 ? screen : 'home';
+  const buttons = [
+    { code: 'ky', flag: '🇰🇬 КЫР' },
+    { code: 'ru', flag: '🇷🇺 РУС' },
+    { code: 'en', flag: '🇬🇧 ENG' }
   ];
+  return buttons.map(({ code, flag }) => ({
+    text: code === l ? `• ${flag} •` : flag,
+    callback_data: `lang:${code}:${safeScreen}`
+  }));
 }
 
 export function buildMainMenuMarkup(lang, appBaseUrl) {
-  const loc = BOT_I18N[normalizeLang(lang)];
+  const l = normalizeLang(lang);
+  const loc = BOT_I18N[l];
   return {
     inline_keyboard: [
       [
@@ -765,19 +910,33 @@ export function buildMainMenuMarkup(lang, appBaseUrl) {
         { text: loc.btnHelp, callback_data: 'menu:help' },
         { text: loc.btnApp, url: appBaseUrl }
       ],
-      buildLanguageSelectorRow()
+      buildLanguageSelectorRow(l, 'home')
+    ]
+  };
+}
+
+export function buildSubScreenMarkup(lang, screen, appBaseUrl) {
+  const l = normalizeLang(lang);
+  const loc = BOT_I18N[l];
+  return {
+    inline_keyboard: [
+      [{ text: loc.btnApp, url: appBaseUrl }],
+      [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
+      buildLanguageSelectorRow(l, screen)
     ]
   };
 }
 
 export function buildWatchKeyboard(lang, token, appBaseUrl, includeMenuButton = false) {
-  const loc = BOT_I18N[normalizeLang(lang)];
+  const l = normalizeLang(lang);
+  const loc = BOT_I18N[l];
+  const langScreen = token && token.length <= 50 ? `w:${token}` : 'status';
   const rows = [
     [
       { text: loc.btnRescueCard, url: `${appBaseUrl}/#/rescue/${token}` },
       { text: loc.btnRefresh, callback_data: `watch_chk:${token}` }
     ],
-    buildLanguageSelectorRow()
+    buildLanguageSelectorRow(l, langScreen)
   ];
   if (includeMenuButton) {
     rows.push([{ text: loc.btnBackMenu, callback_data: 'menu:home' }]);
@@ -888,17 +1047,23 @@ export function buildLocationReplyMessage(lat, lon, lang, appBaseUrl) {
   };
 }
 
-function buildStatusSummary(rows, lang, appBaseUrl, now = Date.now()) {
+export function buildStatusSummary(rows, lang, appBaseUrl, now = Date.now(), watchToken = null) {
   const l = normalizeLang(lang);
   const loc = BOT_I18N[l];
+  const langScreen = watchToken && watchToken.length <= 50 ? `w:${watchToken}` : 'status';
+  const refreshedLine = `${loc.updatedAtLabel} <code>${escapeHtml(formatTimeBishkekWithSeconds(now))}</code>`;
+
   if (!rows || rows.length === 0) {
     return {
-      text: loc.statusEmpty,
+      text: `${loc.statusEmpty}\n\n${refreshedLine}`,
       markup: {
         inline_keyboard: [
           [{ text: loc.btnApp, url: appBaseUrl }],
-          [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
-          buildLanguageSelectorRow()
+          [
+            { text: loc.btnRefresh, callback_data: 'menu:status' },
+            { text: loc.btnBackMenu, callback_data: 'menu:home' }
+          ],
+          buildLanguageSelectorRow(l, langScreen)
         ]
       }
     };
@@ -931,17 +1096,90 @@ function buildStatusSummary(rows, lang, appBaseUrl, now = Date.now()) {
     );
   }
 
+  lines.push(refreshedLine);
+
   const primary = rows[0];
   buttons.push([
     { text: loc.btnRescueCard, url: `${appBaseUrl}/#/rescue/${primary.rescue_token}` },
-    { text: loc.btnRefresh, callback_data: 'menu:status' }
+    { text: loc.btnRefresh, callback_data: watchToken ? `watch_chk:${watchToken}` : 'menu:status' }
   ]);
   buttons.push([{ text: loc.btnBackMenu, callback_data: 'menu:home' }]);
-  buttons.push(buildLanguageSelectorRow());
+  buttons.push(buildLanguageSelectorRow(l, langScreen));
 
   return {
     text: lines.join('\n').trim(),
     markup: { inline_keyboard: buttons }
+  };
+}
+
+async function renderBotScreen({
+  screen,
+  extraToken,
+  lang,
+  usernameLower,
+  chatId,
+  db,
+  appBaseUrl,
+  now
+}) {
+  const l = normalizeLang(lang);
+  const loc = BOT_I18N[l];
+
+  if (screen === 'sos') {
+    return {
+      text: loc.sosCard,
+      markup: buildSubScreenMarkup(l, 'sos', appBaseUrl)
+    };
+  }
+
+  if (screen === 'help') {
+    return {
+      text: loc.helpCard(appBaseUrl),
+      markup: buildSubScreenMarkup(l, 'help', appBaseUrl)
+    };
+  }
+
+  if (screen === 'w' && extraToken) {
+    const session = await db
+      .prepare(
+        `SELECT rescue_token, route_id, route_name, hiker_name, clothing_desc, status,
+                deadline_at, last_lat, last_lon
+         FROM safety_sessions
+         WHERE rescue_token = ? AND expires_at > ?`
+      )
+      .bind(extraToken, now)
+      .first();
+
+    if (session) {
+      return buildStatusSummary([session], l, appBaseUrl, now, extraToken);
+    }
+    return {
+      text: loc.watchNotFound,
+      markup: buildMainMenuMarkup(l, appBaseUrl)
+    };
+  }
+
+  if (screen === 'status') {
+    const rows = await fetchLinkedSessions(db, chatId, now);
+    return buildStatusSummary(rows, l, appBaseUrl, now, null);
+  }
+
+  let effectiveUsername = usernameLower || null;
+  if (!effectiveUsername && chatId) {
+    const subRow = await db
+      .prepare('SELECT username_lower FROM telegram_subscribers WHERE chat_id = ?')
+      .bind(String(chatId))
+      .first();
+    effectiveUsername = subRow?.username_lower || null;
+  }
+
+  return {
+    text: buildWelcomeMessage({
+      lang: l,
+      usernameLower: effectiveUsername,
+      chatId
+    }),
+    markup: buildMainMenuMarkup(l, appBaseUrl)
   };
 }
 
@@ -952,12 +1190,14 @@ async function handleGetConfig(request, env, url) {
     : null;
 
   let profileSynced = false;
+  let webhookDiag = null;
   if (telegramConfigured && url.searchParams.get('syncBotProfile') === '1') {
     const now = Date.now();
     const ipHash = await getClientIpHash(request, 'alatoo-sync-profile-v1');
-    const rl = await consumeRateLimit(env.DB, `syncprof:${ipHash}`, 5, 3600 * 1000, now);
+    const rl = await consumeRateLimit(env.DB, `syncprof:${ipHash}`, 10, 3600 * 1000, now);
     if (rl.allowed) {
       profileSynced = await syncTelegramBotProfile(env.TELEGRAM_BOT_TOKEN);
+      webhookDiag = await ensureTelegramWebhookAllowedUpdates(env.TELEGRAM_BOT_TOKEN, env);
     }
   }
 
@@ -966,7 +1206,9 @@ async function handleGetConfig(request, env, url) {
     cloudEnabled: true,
     telegramConfigured,
     botUsername,
-    ...(url.searchParams.get('syncBotProfile') === '1' ? { profileSynced } : {})
+    ...(url.searchParams.get('syncBotProfile') === '1'
+      ? { profileSynced, ...(webhookDiag || {}) }
+      : {})
   });
 }
 
@@ -1593,7 +1835,12 @@ async function handleTelegramWebhook(request, env, ctx) {
     }
 
     if (dataStr.startsWith('lang:')) {
-      const nextLang = normalizeLang(dataStr.slice('lang:'.length));
+      const parts = dataStr.split(':');
+      const nextLang = normalizeLang(parts[1]);
+      const screen = parts[2] || 'home';
+      const extraToken = parts.slice(3).join(':') || null;
+      const prevLang = await getSubscriberLang(env.DB, cbChatId, cb.from?.language_code);
+
       await env.DB.prepare(
         `INSERT INTO telegram_subscribers (chat_id, username_lower, first_name, lang, updated_at)
          VALUES (?, ?, ?, ?, ?)
@@ -1603,114 +1850,63 @@ async function handleTelegramWebhook(request, env, ctx) {
            lang = excluded.lang,
            updated_at = excluded.updated_at`
       )
-        .bind(cbChatId, cbUsernameLower, cbFirstName, nextLang, now)
+        .bind(cbChatId, cbUsernameLower ?? null, cbFirstName || '', nextLang, now)
         .run();
 
       const loc = BOT_I18N[nextLang];
-      const welcomeText = buildWelcomeMessage({
+      const rendered = await renderBotScreen({
+        screen,
+        extraToken,
         lang: nextLang,
         usernameLower: cbUsernameLower,
-        chatId: cbChatId
+        chatId: cbChatId,
+        db: env.DB,
+        appBaseUrl,
+        now
       });
-      const markup = buildMainMenuMarkup(nextLang, appBaseUrl);
+      const toast = prevLang === nextLang ? loc.langAlreadySetToast : loc.langChangedToast;
 
-      const tasks = [answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, loc.langChangedToast)];
-      if (cbChatId && cbMsgId) {
-        tasks.push(
-          editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, welcomeText, markup)
-        );
-      }
-      ctx.waitUntil(Promise.all(tasks));
+      ctx.waitUntil(
+        Promise.all([
+          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, toast),
+          editOrSendTelegramMessage(
+            env.TELEGRAM_BOT_TOKEN,
+            cbChatId,
+            cbMsgId,
+            rendered.text,
+            rendered.markup
+          )
+        ])
+      );
       return jsonResponse(request, { ok: true });
     }
 
     const userLang = await getSubscriberLang(env.DB, cbChatId, cb.from?.language_code);
     const loc = BOT_I18N[userLang];
 
-    if (dataStr === 'menu:home') {
-      const subRow = await env.DB.prepare('SELECT username_lower FROM telegram_subscribers WHERE chat_id = ?')
-        .bind(cbChatId)
-        .first();
-      const welcomeText = buildWelcomeMessage({
+    if (dataStr === 'menu:home' || dataStr === 'menu:status' || dataStr === 'menu:sos' || dataStr === 'menu:help') {
+      const screen = dataStr.slice('menu:'.length);
+      const rendered = await renderBotScreen({
+        screen,
+        extraToken: null,
         lang: userLang,
-        usernameLower: cbUsernameLower || subRow?.username_lower || null,
-        chatId: cbChatId
+        usernameLower: cbUsernameLower,
+        chatId: cbChatId,
+        db: env.DB,
+        appBaseUrl,
+        now
       });
+      const toast = screen === 'status' ? loc.statusRefreshedToast : '';
       ctx.waitUntil(
         Promise.all([
-          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
-          cbMsgId
-            ? editTelegramMessageText(
-                env.TELEGRAM_BOT_TOKEN,
-                cbChatId,
-                cbMsgId,
-                welcomeText,
-                buildMainMenuMarkup(userLang, appBaseUrl)
-              )
-            : sendTelegramMessage(
-                env.TELEGRAM_BOT_TOKEN,
-                cbChatId,
-                welcomeText,
-                buildMainMenuMarkup(userLang, appBaseUrl)
-              )
-        ])
-      );
-      return jsonResponse(request, { ok: true });
-    }
-
-    if (dataStr === 'menu:status') {
-      const rows = await fetchLinkedSessions(env.DB, cbChatId, now);
-      const summary = buildStatusSummary(rows, userLang, appBaseUrl, now);
-      ctx.waitUntil(
-        Promise.all([
-          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
-          cbMsgId
-            ? editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, summary.text, summary.markup)
-            : sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, summary.text, summary.markup)
-        ])
-      );
-      return jsonResponse(request, { ok: true });
-    }
-
-    if (dataStr === 'menu:sos') {
-      const markup = {
-        inline_keyboard: [
-          [{ text: loc.btnApp, url: appBaseUrl }],
-          [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
-          buildLanguageSelectorRow()
-        ]
-      };
-      ctx.waitUntil(
-        Promise.all([
-          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
-          cbMsgId
-            ? editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, loc.sosCard, markup)
-            : sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, loc.sosCard, markup)
-        ])
-      );
-      return jsonResponse(request, { ok: true });
-    }
-
-    if (dataStr === 'menu:help') {
-      const markup = {
-        inline_keyboard: [
-          [{ text: loc.btnApp, url: appBaseUrl }],
-          [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
-          buildLanguageSelectorRow()
-        ]
-      };
-      ctx.waitUntil(
-        Promise.all([
-          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
-          cbMsgId
-            ? editTelegramMessageText(
-                env.TELEGRAM_BOT_TOKEN,
-                cbChatId,
-                cbMsgId,
-                loc.helpCard(appBaseUrl),
-                markup
-              )
-            : sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, loc.helpCard(appBaseUrl), markup)
+          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, toast),
+          editOrSendTelegramMessage(
+            env.TELEGRAM_BOT_TOKEN,
+            cbChatId,
+            cbMsgId,
+            rendered.text,
+            rendered.markup
+          )
         ])
       );
       return jsonResponse(request, { ok: true });
@@ -1718,29 +1914,30 @@ async function handleTelegramWebhook(request, env, ctx) {
 
     if (dataStr.startsWith('watch_chk:')) {
       const token = dataStr.slice('watch_chk:'.length).trim();
-      const session = token
-        ? await env.DB.prepare(
-            `SELECT rescue_token, route_id, route_name, hiker_name, clothing_desc, status,
-                    deadline_at, last_lat, last_lon
-             FROM safety_sessions
-             WHERE rescue_token = ? AND expires_at > ?`
-          )
-            .bind(token, now)
-            .first()
-        : null;
-
-      if (!session) {
+      const rendered = await renderBotScreen({
+        screen: 'w',
+        extraToken: token,
+        lang: userLang,
+        usernameLower: cbUsernameLower,
+        chatId: cbChatId,
+        db: env.DB,
+        appBaseUrl,
+        now
+      });
+      if (!token || rendered.text === loc.watchNotFound) {
         ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, loc.watchNotFound.slice(0, 120)));
         return jsonResponse(request, { ok: true });
       }
-
-      const summary = buildStatusSummary([session], userLang, appBaseUrl, now);
       ctx.waitUntil(
         Promise.all([
-          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
-          cbMsgId
-            ? editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, summary.text, summary.markup)
-            : sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, summary.text, summary.markup)
+          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, loc.statusRefreshedToast),
+          editOrSendTelegramMessage(
+            env.TELEGRAM_BOT_TOKEN,
+            cbChatId,
+            cbMsgId,
+            rendered.text,
+            rendered.markup
+          )
         ])
       );
       return jsonResponse(request, { ok: true });
@@ -1877,7 +2074,10 @@ async function handleTelegramWebhook(request, env, ctx) {
   if (command === '/lang') {
     ctx.waitUntil(
       sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, loc.chooseLangPrompt, {
-        inline_keyboard: [buildLanguageSelectorRow(), [{ text: loc.btnBackMenu, callback_data: 'menu:home' }]]
+        inline_keyboard: [
+          buildLanguageSelectorRow(resolvedLang, 'home'),
+          [{ text: loc.btnBackMenu, callback_data: 'menu:home' }]
+        ]
       })
     );
     return jsonResponse(request, { ok: true });
@@ -1894,26 +2094,24 @@ async function handleTelegramWebhook(request, env, ctx) {
 
   if (command === '/sos') {
     ctx.waitUntil(
-      sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, loc.sosCard, {
-        inline_keyboard: [
-          [{ text: loc.btnApp, url: appBaseUrl }],
-          [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
-          buildLanguageSelectorRow()
-        ]
-      })
+      sendTelegramMessage(
+        env.TELEGRAM_BOT_TOKEN,
+        chatId,
+        loc.sosCard,
+        buildSubScreenMarkup(resolvedLang, 'sos', appBaseUrl)
+      )
     );
     return jsonResponse(request, { ok: true });
   }
 
   if (command === '/help') {
     ctx.waitUntil(
-      sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, loc.helpCard(appBaseUrl), {
-        inline_keyboard: [
-          [{ text: loc.btnApp, url: appBaseUrl }],
-          [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
-          buildLanguageSelectorRow()
-        ]
-      })
+      sendTelegramMessage(
+        env.TELEGRAM_BOT_TOKEN,
+        chatId,
+        loc.helpCard(appBaseUrl),
+        buildSubScreenMarkup(resolvedLang, 'help', appBaseUrl)
+      )
     );
     return jsonResponse(request, { ok: true });
   }
