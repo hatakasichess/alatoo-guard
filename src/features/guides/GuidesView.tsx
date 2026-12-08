@@ -114,18 +114,18 @@ export function GuidesView({ lang, t, telegramPromo }: GuidesViewProps) {
             href="https://t.me/alatooguard"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-2"
+            className="btn-tactile min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 px-3.5 py-2.5 text-xs font-semibold text-slate-950 flex items-center justify-center gap-2 text-center"
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-4 h-4 shrink-0" />
             <span>{telegramPromo.channelTitle}</span>
           </a>
           <a
             href="https://t.me/AlaTooGuardBot"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.1] text-xs font-medium text-slate-200 flex items-center justify-center gap-2"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center"
           >
-            <Bot className="w-4 h-4 text-sky-400" />
+            <Bot className="w-4 h-4 text-sky-400 shrink-0" />
             <span>{telegramPromo.botChipLabel}</span>
           </a>
         </div>
