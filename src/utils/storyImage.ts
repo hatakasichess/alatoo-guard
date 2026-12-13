@@ -48,6 +48,146 @@ export function projectTrack(
   return line.map((_, i) => [offX + (xs[i] - minX) * scale, offY + (maxY - ys[i]) * scale]);
 }
 
+const TILE = 256;
+const TOPO_URL = (z: number, x: number, y: number) => `https://tile.opentopomap.org/${z}/${x}/${y}.png`;
+const MIN_Z = 8;
+const MAX_Z = 15; // OpenTopoMap native max that offline packs also cache (12-15)
+
+function worldPx(lon: number, lat: number, z: number): [number, number] {
+  const n = TILE * 2 ** z;
+  const sin = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return [((lon + 180) / 360) * n, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * n];
+}
+
+export interface TileId {
+  z: number;
+  /** Tile column for the URL (wrapped into 0..2^z-1). */
+  x: number;
+  y: number;
+  /** Unwrapped column, used to place the tile on the canvas. */
+  col: number;
+}
+
+export interface MercatorView {
+  z: number;
+  /** Tile magnification (1-2): picks the zoom below the fit so map labels stay readable. */
+  scale: number;
+  tiles: TileId[];
+  toCanvas: (lon: number, lat: number) => [number, number];
+  tilePlacement: (t: TileId) => [x: number, y: number, size: number];
+}
+
+/** Fits a track into a canvas box in Web Mercator and lists the topo tiles that cover the box. */
+export function fitMercatorView(
+  line: [number, number][],
+  box: { x: number; y: number; w: number; h: number },
+  padding = 0.16
+): MercatorView {
+  const at0 = line.map(([lon, lat]) => worldPx(lon, lat, 0));
+  const xs = at0.map((p) => p[0]);
+  const ys = at0.map((p) => p[1]);
+  const spanX = Math.max(Math.max(...xs) - Math.min(...xs), 1e-9);
+  const spanY = Math.max(Math.max(...ys) - Math.min(...ys), 1e-9);
+  const usableW = box.w * (1 - 2 * padding);
+  const usableH = box.h * (1 - 2 * padding);
+  const fitZoom = Math.log2(Math.min(usableW / spanX, usableH / spanY));
+  const z = Math.max(MIN_Z, Math.min(MAX_Z, Math.floor(fitZoom)));
+  const scale = Math.max(1, Math.min(2, 2 ** (fitZoom - z)));
+  const k = 2 ** z * scale;
+
+  const cx = ((Math.min(...xs) + Math.max(...xs)) / 2) * k;
+  const cy = ((Math.min(...ys) + Math.max(...ys)) / 2) * k;
+  const offX = box.x + box.w / 2 - cx;
+  const offY = box.y + box.h / 2 - cy;
+
+  const tileSize = TILE * scale;
+  const n = 2 ** z;
+  const x0 = Math.floor((box.x - offX) / tileSize);
+  const x1 = Math.floor((box.x + box.w - offX) / tileSize);
+  const y0 = Math.max(0, Math.floor((box.y - offY) / tileSize));
+  const y1 = Math.min(n - 1, Math.floor((box.y + box.h - offY) / tileSize));
+  const tiles: TileId[] = [];
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) tiles.push({ z, x: ((tx % n) + n) % n, y: ty, col: tx });
+  }
+
+  return {
+    z,
+    scale,
+    tiles,
+    toCanvas: (lon, lat) => {
+      const [wx, wy] = worldPx(lon, lat, 0);
+      return [offX + wx * k, offY + wy * k];
+    },
+    tilePlacement: (t) => [offX + t.col * tileSize, offY + t.y * tileSize, tileSize]
+  };
+}
+
+interface LoadedTile {
+  tile: TileId;
+  image: CanvasImageSource;
+}
+
+async function loadTile(tile: TileId, timeoutMs: number): Promise<LoadedTile | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    // fetch goes through the service worker, so tiles from an offline pack work without network
+    const res = await fetch(TOPO_URL(tile.z, tile.x, tile.y), { mode: 'cors', signal: controller.signal });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const image = await createImageBitmap(blob);
+    return { tile, image };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadTiles(tiles: TileId[], timeoutMs = 4000): Promise<LoadedTile[]> {
+  if (tiles.length === 0 || tiles.length > 64 || typeof createImageBitmap !== 'function') return [];
+  const loaded = await Promise.all(tiles.map((t) => loadTile(t, timeoutMs)));
+  return loaded.filter((t): t is LoadedTile => t !== null);
+}
+
+function roundedRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h); // Safari < 16
+}
+
+function drawTrack(ctx: CanvasRenderingContext2D, pts: [number, number][], onMap: boolean) {
+  if (pts.length < 2) return;
+  const trace = () => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+  };
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = onMap ? 'rgba(15, 23, 42, 0.7)' : 'rgba(249, 115, 22, 0.25)';
+  ctx.lineWidth = onMap ? 22 : 34;
+  trace();
+  ctx.stroke();
+  ctx.strokeStyle = '#f97316';
+  ctx.lineWidth = onMap ? 11 : 12;
+  trace();
+  ctx.stroke();
+
+  const dot = ([x, y]: [number, number], color: string) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x, y, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, 16, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  dot(pts[0], '#22c55e');
+  dot(pts[pts.length - 1], '#ef4444');
+}
+
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
@@ -108,9 +248,7 @@ export async function renderRouteStory(route: StoryRoute, lang: Language, labels
   const diffText = labels.difficulty[route.difficulty];
   const pillW = ctx.measureText(diffText).width + 76;
   ctx.fillStyle = `${DIFF_COLOR[route.difficulty]}26`;
-  ctx.beginPath();
-  if (typeof ctx.roundRect === 'function') ctx.roundRect(80, afterTitle, pillW, 64, 32);
-  else ctx.rect(80, afterTitle, pillW, 64); // Safari < 16
+  roundedRectPath(ctx, 80, afterTitle, pillW, 64, 32);
   ctx.fill();
   ctx.fillStyle = DIFF_COLOR[route.difficulty];
   ctx.beginPath();
@@ -123,39 +261,43 @@ export async function renderRouteStory(route: StoryRoute, lang: Language, labels
   const statTop = footerLineY - 150;
   const profH = 150;
   const profTop = statTop - 90 - profH;
-  const boxTop = afterTitle + 120;
+  const boxTop = afterTitle + 110;
 
-  // Track
-  const box = { x: 110, y: boxTop, w: W - 220, h: Math.max(300, profTop - 70 - boxTop) };
-  const pts = projectTrack(route.polyline, box);
-  if (pts.length > 1) {
-    const trace = () => {
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    };
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(249, 115, 22, 0.25)';
-    ctx.lineWidth = 34;
-    trace();
-    ctx.stroke();
-    ctx.strokeStyle = '#f97316';
-    ctx.lineWidth = 12;
-    trace();
-    ctx.stroke();
+  // Track on a topographic map (falls back to the bare track when tiles cannot load)
+  const mapBox = { x: 60, y: boxTop, w: W - 120, h: Math.max(320, profTop - 60 - boxTop) };
+  const view = route.polyline.length > 1 ? fitMercatorView(route.polyline, mapBox) : null;
+  const tiles = view ? await loadTiles(view.tiles) : [];
+  const hasMap = view !== null && tiles.length >= Math.ceil(view.tiles.length * 0.7);
 
-    const dot = ([x, y]: [number, number], color: string) => {
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(x, y, 24, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(x, y, 16, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    dot(pts[0], '#22c55e');
-    dot(pts[pts.length - 1], '#ef4444');
+  let pts: [number, number][];
+  if (hasMap && view) {
+    ctx.save();
+    roundedRectPath(ctx, mapBox.x, mapBox.y, mapBox.w, mapBox.h, 36);
+    ctx.clip();
+    ctx.fillStyle = '#d8dccf';
+    ctx.fillRect(mapBox.x, mapBox.y, mapBox.w, mapBox.h);
+    for (const t of tiles) {
+      const [x, y, size] = view.tilePlacement(t.tile);
+      ctx.drawImage(t.image, x, y, size, size);
+    }
+    pts = route.polyline.map(([lon, lat]) => view.toCanvas(lon, lat));
+    drawTrack(ctx, pts, true);
+    // Attribution required by OpenTopoMap (CC-BY-SA) and OpenStreetMap
+    ctx.font = font(500, 22);
+    const credit = '© OpenStreetMap, SRTM · OpenTopoMap (CC-BY-SA)';
+    const cw = ctx.measureText(credit).width + 28;
+    ctx.fillStyle = 'rgba(8, 11, 15, 0.72)';
+    ctx.fillRect(mapBox.x + mapBox.w - cw, mapBox.y + mapBox.h - 40, cw, 40);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(credit, mapBox.x + mapBox.w - cw + 14, mapBox.y + mapBox.h - 12);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 3;
+    roundedRectPath(ctx, mapBox.x, mapBox.y, mapBox.w, mapBox.h, 36);
+    ctx.stroke();
+  } else {
+    pts = projectTrack(route.polyline, { x: 110, y: mapBox.y + 20, w: W - 220, h: mapBox.h - 40 });
+    drawTrack(ctx, pts, false);
   }
 
   // Elevation profile
