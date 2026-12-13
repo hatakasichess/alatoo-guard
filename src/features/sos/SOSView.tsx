@@ -324,6 +324,9 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
               ? `${t.smsRecipient}: ${smsContact.name ? `${smsContact.name} · ` : ''}${smsContact.phone}`
               : t.smsNoRecipient}
           </p>
+          <p className="text-xs text-amber-200/90 bg-amber-500/10 ring-1 ring-inset ring-amber-400/20 rounded-xl px-3 py-2 leading-relaxed">
+            {t.smsNot112Note}
+          </p>
         </div>
 
         {/* High-contrast GPS Readout for reading aloud to 112 operator */}

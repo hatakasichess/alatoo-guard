@@ -135,19 +135,19 @@ export const SURVIVAL_GUIDES: SurvivalGuide[] = [
         'Кан агып жатса: таза чүпүрөк же бинт менен жараатты катуу басып туруңуз (5-10 мүн).',
         'Бут кайрылса же сынса: бут кийимди чечпеңиз (шишик кийин чечүүгө мүмкүндүк бербейт), треккинг таяк же тактай менен бекитиңиз.',
         'Шоктон сактоо үчүн жаракат алган адамды жылуу жаткырыңыз.',
-        'Өз алдынча түшүү мүмкүн болбосо — координатаны 112ге жөнөтүп, ошол жерде күтүңүз.'
+        'Өз алдынча түшүү мүмкүн болбосо — 112ге чалып, координатаны айтыңыз (SOS-SMSти жакыныңызга жөнөтүңүз) жана ошол жерде күтүңүз.'
       ],
       ru: [
         'При сильном кровотечении — плотно прижмите чистую ткань к ране и поднимите конечность. Жгут — только при артериальном фонтане.',
         'При вывихе/переломе лодыжки — НЕ снимайте ботинок без необходимости (он держит сустав), зафиксируйте шиной из палок/одежды.',
         'Не пытайтесь вправить перелом самостоятельно!',
-        'Утеплите пострадавшего от земли, отправьте SOS-SMS с точными координатами в 112.'
+        'Утеплите пострадавшего от земли, позвоните 112 и продиктуйте точные координаты; SOS-SMS с координатами отправьте близкому.'
       ],
       en: [
         'For bleeding: apply firm direct pressure with clean cloth/gauze and elevate.',
         'For ankle sprain/fracture: keep the boot laced for support unless circulation is cut; splint using trekking poles or rigid padding.',
         'Never attempt to realign a broken bone.',
-        'Insulate the injured person from cold ground and transmit GPS coordinates to 112.'
+        'Insulate the injured person from cold ground, call 112 and read out your GPS coordinates; send the SOS SMS to someone you trust.'
       ]
     }
   },
