@@ -31,7 +31,7 @@ import {
 } from '../../services/weather';
 import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { buildGearList } from '../../utils/gear';
-import { renderRouteStory, shareRouteStory } from '../../utils/storyImage';
+import { StoryPreviewModal } from '../../components/StoryPreviewModal';
 import { parseGpxFileToRoutes } from '../../utils/gpx';
 import {
   filterAndSortCorridors,
@@ -318,28 +318,7 @@ export function RoutesView({
     }
   };
 
-  const [storyState, setStoryState] = useState<{ id: string; status: 'busy' | 'saved' } | null>(null);
-
-  const handleStoryImage = async (route: MountainRoute) => {
-    setStoryState({ id: route.id, status: 'busy' });
-    try {
-      const blob = await renderRouteStory(route, lang, {
-        difficulty: t.difficulty,
-        distance: t.distance,
-        elevation: t.elevation,
-        duration: t.duration
-      });
-      const result = await shareRouteStory(blob, `alatoo-guard-${route.id}.png`, route.name[lang]);
-      if (result === 'downloaded') {
-        setStoryState({ id: route.id, status: 'saved' });
-        window.setTimeout(() => setStoryState((prev) => (prev?.id === route.id ? null : prev)), 2500);
-      } else {
-        setStoryState(null);
-      }
-    } catch {
-      setStoryState(null);
-    }
-  };
+  const [storyRoute, setStoryRoute] = useState<MountainRoute | null>(null);
 
   const resetAllFilters = () => {
     setRegionFilter('all');
@@ -962,23 +941,14 @@ export function RoutesView({
 
                   <button
                     type="button"
-                    onClick={() => void handleStoryImage(route)}
-                    disabled={storyState?.id === route.id && storyState.status === 'busy'}
+                    onClick={() => setStoryRoute(route)}
                     aria-label={t.storyBtn}
                     title={t.storyBtn}
-                    className="btn-tactile hover-surface min-h-11 rounded-xl px-3 text-xs font-medium flex items-center justify-center gap-1.5 ring-1 ring-inset bg-white/[0.05] ring-white/[0.09] text-slate-200 cursor-pointer disabled:opacity-60"
+                    aria-haspopup="dialog"
+                    className="btn-tactile hover-surface min-h-11 rounded-xl px-3 text-xs font-medium flex items-center justify-center gap-1.5 ring-1 ring-inset bg-white/[0.05] ring-white/[0.09] text-slate-200 cursor-pointer"
                   >
-                    {storyState?.id === route.id && storyState.status === 'saved' ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>{t.storySaved}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
-                        <span className="hidden sm:inline">{t.storyBtn}</span>
-                      </>
-                    )}
+                    <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
+                    <span className="hidden sm:inline">{t.storyBtn}</span>
                   </button>
 
                   {route.isCustom && (
@@ -1006,6 +976,10 @@ export function RoutesView({
             </button>
           )}
         </div>
+      )}
+
+      {storyRoute && (
+        <StoryPreviewModal route={storyRoute} lang={lang} t={t} onClose={() => setStoryRoute(null)} />
       )}
     </div>
   );
