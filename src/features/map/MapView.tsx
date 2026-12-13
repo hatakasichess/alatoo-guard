@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Crosshair,
+  Check,
   Download,
   GitBranch,
   MapPinPlus,
@@ -51,6 +52,7 @@ import {
   type Language
 } from '../../utils/geo';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
+import { saveFile } from '../../utils/fileExport';
 import {
   getVariantDisplayLabel,
   groupRoutesByCorridor,
@@ -834,16 +836,18 @@ export function MapView({
     setBreadcrumbs([]);
   };
 
-  const handleExportGpx = () => {
+  const [gpxSaved, setGpxSaved] = useState(false);
+
+  const handleExportGpx = async () => {
     if (breadcrumbs.length < 2) return;
     const xml = exportBreadcrumbsToGpx(breadcrumbs, `${route.name.en} — Track`);
-    const blob = new Blob([xml], { type: 'application/gpx+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `alatoo-${route.id}-track.gpx`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const blob = new Blob([xml], { type: 'application/gpx+xml' });
+    // Browser: download. Android app: Documents/AlaTooGuard (WebView ignores blob downloads).
+    const result = await saveFile(blob, `alatoo-${route.id}-track.gpx`, route.name[lang]);
+    if (result === 'saved') {
+      setGpxSaved(true);
+      window.setTimeout(() => setGpxSaved(false), 2500);
+    }
   };
 
   const fitToRoute = useCallback(() => {
@@ -1322,11 +1326,15 @@ export function MapView({
           {breadcrumbs.length >= 2 && (
             <button
               type="button"
-              onClick={handleExportGpx}
+              onClick={() => void handleExportGpx()}
               className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-sky-400" />
-              <span>{t.exportGpx}</span>
+              {gpxSaved ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-sky-400" />
+              )}
+              <span>{gpxSaved ? t.gpxSaved : t.exportGpx}</span>
             </button>
           )}
         </div>

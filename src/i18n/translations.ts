@@ -57,6 +57,8 @@ export interface TranslationDict {
     storyShareFailed: string;
     storyHintShare: string;
     storyHintDownload: string;
+    storySaveFailed: string;
+    storySavedTo: string;
     weatherSunset: string;
     turnBackBy: string;
     turnBackLate: string;
@@ -100,6 +102,7 @@ export interface TranslationDict {
     stopTracking: string;
     clearTrack: string;
     exportGpx: string;
+    gpxSaved: string;
     ecoMode: string;
     ecoDesc: string;
     layers: {
@@ -243,6 +246,8 @@ export interface TranslationDict {
     emergencyTitle: string;
     call112: string;
     sendSms: string;
+    smsRecipient: string;
+    smsNoRecipient: string;
     copyCoords: string;
     copied: string;
     coordsLabel: string;
@@ -364,6 +369,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyShareFailed: "Бөлүшүү ачылган жок — сүрөттү жүктөп алып, Instagram'га кол менен кошуңуз.",
       storyHintShare: '«Бөлүшүү» → Instagram → Сторис. Же жүктөп алып, кийин жарыялаңыз.',
       storyHintDownload: 'Сүрөттү жүктөп алып, телефондон Instagram сторисине кошуңуз.',
+      storySaveFailed: 'Сүрөттү сактоо мүмкүн болгон жок. «Бөлүшүү» аркылуу жөнөтүп көрүңүз.',
+      storySavedTo: 'Сакталды:',
       weatherSunset: 'Күн батышы',
       turnBackBy: 'Артка кайтуу убактысы',
       turnBackLate: 'Кеч болуп калды — караңгыга каласыз!',
@@ -431,6 +438,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       stopTracking: 'Токтотуу',
       clearTrack: 'Тазалоо',
       exportGpx: '.GPX экспорт',
+      gpxSaved: 'Сакталды',
       ecoMode: 'Эко батарея (30 сек)',
       ecoDesc: 'Суукта батареяны үнөмдөйт',
       layers: {
@@ -582,6 +590,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       emergencyTitle: 'ӨЗГӨЧӨ КЫРДААЛ • SOS',
       call112: '112 (ӨКМ) ЧАЛУУ',
       sendSms: 'SOS SMS ЖӨНӨТҮҮ',
+      smsRecipient: 'SMS кимге',
+      smsNoRecipient: 'Алуучуну SMS тиркемесинде тандаңыз. Таймерге байланыш номерин жазсаңыз, ал өзү коюлат.',
       copyCoords: 'Координатты көчүрүү',
       copied: 'Көчүрүлдү',
       coordsLabel: 'Координаттар',
@@ -705,6 +715,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyShareFailed: 'Меню «Поделиться» не открылось — скачайте картинку и добавьте её в Instagram вручную.',
       storyHintShare: '«Поделиться» → Instagram → История. Или скачайте и опубликуйте позже.',
       storyHintDownload: 'Скачайте картинку и добавьте её в сторис Instagram с телефона.',
+      storySaveFailed: 'Не удалось сохранить картинку. Попробуйте «Поделиться».',
+      storySavedTo: 'Сохранено в папку',
       weatherSunset: 'Закат',
       turnBackBy: 'Повернуть назад до',
       turnBackLate: 'Уже поздно выходить — вернётесь в темноте!',
@@ -772,6 +784,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       stopTracking: 'Стоп трек',
       clearTrack: 'Сброс',
       exportGpx: 'Экспорт .GPX',
+      gpxSaved: 'Сохранено',
       ecoMode: 'Эко батарея (30с)',
       ecoDesc: 'Сберегает заряд на холоде',
       layers: {
@@ -923,6 +936,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       emergencyTitle: 'РЕЖИМ ЧП • SOS',
       call112: 'ПОЗВОНИТЬ 112 (МЧС)',
       sendSms: 'ОТПРАВИТЬ SOS-SMS',
+      smsRecipient: 'SMS получит',
+      smsNoRecipient: 'Получателя выберите в приложении SMS. Укажите номер в таймере «Я вернулся» — он подставится сам.',
       copyCoords: 'Копировать координаты',
       copied: 'Скопировано',
       coordsLabel: 'Координаты',
@@ -1046,6 +1061,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyShareFailed: "The share sheet didn't open — download the image and add it to Instagram manually.",
       storyHintShare: 'Share → Instagram → Story. Or download it and post later.',
       storyHintDownload: 'Download the image and add it to your Instagram story from your phone.',
+      storySaveFailed: "Couldn't save the image. Try Share instead.",
+      storySavedTo: 'Saved to',
       weatherSunset: 'Sunset',
       turnBackBy: 'Turn back no later than',
       turnBackLate: 'Too late to start — risk of descending in the dark!',
@@ -1113,6 +1130,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       stopTracking: 'Stop',
       clearTrack: 'Clear',
       exportGpx: 'Export .GPX',
+      gpxSaved: 'Saved',
       ecoMode: 'Eco Battery (30s)',
       ecoDesc: 'Saves battery in freezing cold',
       layers: {
@@ -1264,6 +1282,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       emergencyTitle: 'EMERGENCY • SOS',
       call112: 'CALL 112 (RESCUE)',
       sendSms: 'SEND SOS SMS',
+      smsRecipient: 'SMS goes to',
+      smsNoRecipient: 'Pick the recipient in your SMS app. Add a phone number in the check-in timer and it will be filled in.',
       copyCoords: 'Copy Coords',
       copied: 'Copied',
       coordsLabel: 'Coordinates',

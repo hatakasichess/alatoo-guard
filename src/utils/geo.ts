@@ -561,10 +561,32 @@ export function buildSmsHref(
   body: string,
   userAgent?: string,
   platform?: string,
-  maxTouchPoints?: number
+  maxTouchPoints?: number,
+  recipient?: string | null
 ): string {
   const delimiter = isAppleMobilePlatform(userAgent, platform, maxTouchPoints) ? '&' : '?';
-  return `sms:${delimiter}body=${encodeURIComponent(body)}`;
+  return `sms:${recipient ?? ''}${delimiter}body=${encodeURIComponent(body)}`;
+}
+
+/**
+ * Pulls a dialable phone number out of the free-text "contact" field of the safety timer
+ * ("+996 555 12-34-56", "0555123456", "Мама 0555 123 456"). Telegram handles and links
+ * return null. Kyrgyz local numbers (0XXX XXX XXX) are converted to +996.
+ */
+export function extractPhoneNumber(contact: string | null | undefined): string | null {
+  if (!contact) return null;
+  const text = contact.trim();
+  if (/^@|t\.me\//i.test(text)) return null;
+  const match = text.match(/\+?\d[\d\s().-]{6,}\d/);
+  if (!match) return null;
+  const plus = match[0].startsWith('+');
+  const digits = match[0].replace(/\D/g, '');
+  if (digits.length < 9 || digits.length > 15) return null;
+  if (plus) return `+${digits}`;
+  if (digits.length === 10 && digits.startsWith('0')) return `+996${digits.slice(1)}`;
+  if (digits.length === 12 && digits.startsWith('996')) return `+${digits}`;
+  if (digits.length === 9) return `+996${digits}`;
+  return digits;
 }
 
 const VALID_ROUTE_ID_RE = /^[a-zA-Z0-9._-]{1,120}$/;

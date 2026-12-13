@@ -15,11 +15,13 @@ import {
   X
 } from 'lucide-react';
 import { type MountainRoute } from '../../data/routes';
+import { db } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
 import {
   bearingToCardinal,
   buildSmsHref,
+  extractPhoneNumber,
   buildSosSmsBody,
   findNearestPoint,
   formatDistance,
@@ -61,6 +63,27 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   useEffect(() => acquireScreenWakeLock(setWakeLockActive), []);
+
+  // Pre-fill the SOS SMS with the emergency contact from the running "I'm back" timer.
+  const [smsContact, setSmsContact] = useState<{ name: string; phone: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    db.safetyTimers
+      .toArray()
+      .then((all) => {
+        const running = all
+          .filter((x) => x.status === 'active' || x.status === 'overdue')
+          .sort((a, b) => b.createdAt - a.createdAt)[0];
+        const phone = extractPhoneNumber(running?.contactPhoneOrTg);
+        if (!cancelled && running && phone) setSmsContact({ name: running.contactName.trim(), phone });
+      })
+      .catch(() => {
+        // no saved timer: the user picks the recipient in the SMS app
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 15000);
@@ -290,12 +313,17 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
           </a>
 
           <a
-            href={buildSmsHref(smsBody)}
+            href={buildSmsHref(smsBody, undefined, undefined, undefined, smsContact?.phone)}
             className="btn-tactile min-h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-base flex items-center justify-center gap-2.5"
           >
             <MessageSquareWarning className="w-5 h-5" />
             <span>{t.sendSms}</span>
           </a>
+          <p className="text-xs text-zinc-400 text-center -mt-1">
+            {smsContact
+              ? `${t.smsRecipient}: ${smsContact.name ? `${smsContact.name} · ` : ''}${smsContact.phone}`
+              : t.smsNoRecipient}
+          </p>
         </div>
 
         {/* High-contrast GPS Readout for reading aloud to 112 operator */}

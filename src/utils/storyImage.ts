@@ -359,39 +359,3 @@ export async function renderRouteStory(route: StoryRoute, lang: Language, labels
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG export failed'))), 'image/png')
   );
 }
-
-/** The story image as a file, ready for the share sheet. */
-export function storyFile(blob: Blob, fileName: string): File {
-  return new File([blob], fileName, { type: 'image/png' });
-}
-
-/** True when this browser can hand image files to the native share sheet (Instagram, Telegram…). */
-export function canShareFiles(file: File): boolean {
-  const nav = navigator as Navigator & { canShare?: (data: ShareData) => boolean };
-  return typeof nav.share === 'function' && typeof nav.canShare === 'function' && nav.canShare({ files: [file] });
-}
-
-/**
- * Opens the native share sheet with the image. Call it straight from a button tap: browsers
- * only allow sharing during a fresh user gesture. Resolves false if sharing failed.
- */
-export async function shareStoryImage(file: File, title: string): Promise<boolean> {
-  try {
-    await navigator.share({ files: [file], title });
-    return true;
-  } catch (err) {
-    return err instanceof Error && err.name === 'AbortError'; // user closed the sheet: not an error
-  }
-}
-
-/** Saves the image through a temporary download link. */
-export function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
