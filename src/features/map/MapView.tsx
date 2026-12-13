@@ -149,6 +149,9 @@ function buildEndpointsGeoJSON(polyline: Array<[number, number]>) {
   };
 }
 
+const GPS_SIMULATOR_ENABLED =
+  import.meta.env.DEV || new URLSearchParams(window.location.search).has('gpsdebug');
+
 interface MapViewProps {
   lang: Language;
   t: TranslationDict['map'];
@@ -370,6 +373,13 @@ export function MapView({
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    // MapLibre opens the compact attribution on first render; on phones the expanded strip
+    // covers the Crisp/Topo switch. Start collapsed: the (i) button still shows the credits.
+    map.once('load', () => {
+      const attrib = containerEl.querySelector('.maplibregl-ctrl-attrib');
+      attrib?.classList.remove('maplibregl-compact-show');
+      attrib?.removeAttribute('open');
+    });
 
     // Interactive map handlers work immediately with inline style
     map.on('click', (e) => {
@@ -1067,7 +1077,7 @@ export function MapView({
                   type="button"
                   aria-pressed={activeVar}
                   onClick={() => onSelectRoute(variant.id)}
-                  className={`btn-tactile shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
                     activeVar
                       ? 'bg-[#FF5500]/20 ring-1 ring-inset ring-[#FF5500]/70 text-white font-semibold'
                       : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.08] text-slate-300 hover:text-white'
@@ -1171,7 +1181,7 @@ export function MapView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setVisibleLayers((prev) => ({ ...prev, [type]: !prev[type] }))}
-                className={`btn-tactile rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
+                className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
                   active
                     ? 'bg-[#080B0F]/82 text-white ring-1 ring-white/[0.14]'
                     : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-75'
@@ -1191,7 +1201,7 @@ export function MapView({
             type="button"
             aria-pressed={showPublicGpsTraces}
             onClick={() => setShowPublicGpsTraces((v) => !v)}
-            className={`btn-tactile rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
+            className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
               showPublicGpsTraces
                 ? 'bg-[#080B0F]/86 text-cyan-200 ring-1 ring-cyan-400/50'
                 : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
@@ -1223,7 +1233,7 @@ export function MapView({
                 }
                 setBasemap('clean');
               }}
-              className={`btn-tactile px-2.5 py-1 rounded-lg cursor-pointer ${
+              className={`btn-tactile tap-target min-h-8 px-3 rounded-lg cursor-pointer ${
                 basemap === 'clean'
                   ? 'bg-white text-slate-950 font-semibold'
                   : 'text-slate-300 hover:text-white'
@@ -1235,7 +1245,7 @@ export function MapView({
               type="button"
               aria-pressed={basemap === 'topo'}
               onClick={() => setBasemap('topo')}
-              className={`btn-tactile px-2.5 py-1 rounded-lg cursor-pointer ${
+              className={`btn-tactile tap-target min-h-8 px-3 rounded-lg cursor-pointer ${
                 basemap === 'topo'
                   ? 'bg-white text-slate-950 font-semibold'
                   : 'text-slate-300 hover:text-white'
@@ -1350,7 +1360,9 @@ export function MapView({
         </button>
       </div>
 
-      {/* Collapsible Indoor GPS Simulator */}
+      {/* Collapsible Indoor GPS Simulator: dev builds or ?gpsdebug only, so real users can
+          never end up sending simulated coordinates in an SOS SMS. */}
+      {GPS_SIMULATOR_ENABLED && (
       <div className="surface-card overflow-hidden">
         <button
           type="button"
@@ -1388,6 +1400,7 @@ export function MapView({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

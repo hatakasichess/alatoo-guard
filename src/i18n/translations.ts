@@ -14,6 +14,7 @@ export interface TranslationDict {
     guides: string;
   };
   sosHoldLabel: string;
+  sosHoldShort: string;
   sosHolding: string;
   disclaimer: {
     title: string;
@@ -40,6 +41,7 @@ export interface TranslationDict {
     weatherSummit: string;
     weatherNight: string;
     weatherWind: string;
+    windUnit: string;
     weatherSunset: string;
     turnBackBy: string;
     turnBackLate: string;
@@ -236,6 +238,10 @@ export interface TranslationDict {
     justNow: string;
     minAgo: string;
     noGpsYet: string;
+    noFixWarning: string;
+    trailheadLabel: string;
+    compassNeedsGps: string;
+    simulatedBadge: string;
     nearestLandmark: string;
     nearestSignal: string;
     nearestShelter: string;
@@ -292,6 +298,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guides: 'Эскертме'
     },
     sosHoldLabel: 'SOS (2 сек карма)',
+    sosHoldShort: 'SOS · 2 сек',
     sosHolding: 'Коё бербе...',
     disclaimer: {
       title: 'Коопсуздук боюнча маанилүү эскертүү',
@@ -325,6 +332,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherSummit: 'Чоку/ашууда',
       weatherNight: 'Түнкү мин.',
       weatherWind: 'Шамал',
+      windUnit: 'км/саат',
       weatherSunset: 'Күн батышы',
       turnBackBy: 'Артка кайтуу убактысы',
       turnBackLate: 'Кеч болуп калды — караңгыга каласыз!',
@@ -385,7 +393,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     map: {
       title: 'Оффлайн карта & Из',
       selectRoute: 'Маршрут',
-      routeFilterPlaceholder: 'Картадан маршрут издөө...',
+      routeFilterPlaceholder: 'Издөө',
       publicGpsTracesChip: 'GPS тректер',
       variantsBarLabel: 'Варианттар',
       startTracking: 'Изди жазуу',
@@ -553,6 +561,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       justNow: 'азыр эле',
       minAgo: 'мүн мурун',
       noGpsYet: 'GPS сигналы күтүлүүдө...',
+      noFixWarning: 'GPS сиздин жайгашкан жериңизди азырынча аныктай элек. Төмөндө — маршруттун башталышы, СИЗДИН ЖЕРИҢИЗ ЭМЕС. Ачык асман астына чыгып, бир мүнөт күтүңүз.',
+      trailheadLabel: 'Маршруттун башталышы (сиздин жериңиз эмес)',
+      compassNeedsGps: 'Компас жана аралыктар GPS сигналы келгенде көрүнөт.',
+      simulatedBadge: 'GPS СИМУЛЯЦИЯСЫ (ТЕСТ) — чыныгы координаттар эмес',
       nearestLandmark: 'Эң жакын багыт',
       nearestSignal: 'Жакын байланыш чекити',
       nearestShelter: 'Жакын баш калка',
@@ -611,6 +623,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guides: 'Памятка'
     },
     sosHoldLabel: 'SOS (удерживать 2с)',
+    sosHoldShort: 'SOS · 2с',
     sosHolding: 'Удерживайте...',
     disclaimer: {
       title: 'Важное предупреждение о безопасности',
@@ -644,6 +657,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherSummit: 'Наверху',
       weatherNight: 'Ночью мин.',
       weatherWind: 'Ветер',
+      windUnit: 'км/ч',
       weatherSunset: 'Закат',
       turnBackBy: 'Повернуть назад до',
       turnBackLate: 'Уже поздно выходить — вернётесь в темноте!',
@@ -704,7 +718,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     map: {
       title: 'Оффлайн-карта и след',
       selectRoute: 'Маршрут',
-      routeFilterPlaceholder: 'Быстрый фильтр маршрута...',
+      routeFilterPlaceholder: 'Поиск',
       publicGpsTracesChip: 'GPS-треки',
       variantsBarLabel: 'Вариации',
       startTracking: 'Писать трек',
@@ -872,6 +886,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       justNow: 'только что',
       minAgo: 'мин назад',
       noGpsYet: 'Ожидание сигнала GPS...',
+      noFixWarning: 'GPS ещё не определил ваше местоположение. Ниже — начало маршрута, а НЕ ваша точка. Выйдите на открытое место и подождите минуту.',
+      trailheadLabel: 'Начало маршрута (не ваше местоположение)',
+      compassNeedsGps: 'Компас и расстояния появятся, когда GPS определит ваше местоположение.',
+      simulatedBadge: 'СИМУЛЯЦИЯ GPS (ТЕСТ) — координаты не настоящие',
       nearestLandmark: 'Ближайший ориентир',
       nearestSignal: 'До точки связи',
       nearestShelter: 'До укрытия',
@@ -930,6 +948,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guides: 'Guides'
     },
     sosHoldLabel: 'SOS (Hold 2s)',
+    sosHoldShort: 'SOS · 2s',
     sosHolding: 'Keep holding...',
     disclaimer: {
       title: 'Important Safety Disclaimer',
@@ -963,6 +982,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherSummit: 'At summit',
       weatherNight: 'Night min',
       weatherWind: 'Wind',
+      windUnit: 'km/h',
       weatherSunset: 'Sunset',
       turnBackBy: 'Turn back no later than',
       turnBackLate: 'Too late to start — risk of descending in the dark!',
@@ -1023,7 +1043,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     map: {
       title: 'Offline Map & Backtrack',
       selectRoute: 'Route',
-      routeFilterPlaceholder: 'Filter routes on map...',
+      routeFilterPlaceholder: 'Search',
       publicGpsTracesChip: 'GPS Tracks',
       variantsBarLabel: 'Variations',
       startTracking: 'Record Trail',
@@ -1191,6 +1211,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       justNow: 'just now',
       minAgo: 'min ago',
       noGpsYet: 'Waiting for GPS fix...',
+      noFixWarning: 'GPS has not found your position yet. Below is the route start, NOT your location. Move to open sky and wait a minute.',
+      trailheadLabel: 'Route start (not your location)',
+      compassNeedsGps: 'Compass and distances appear once GPS finds your position.',
+      simulatedBadge: 'SIMULATED GPS (TEST) — coordinates are not real',
       nearestLandmark: 'Nearest Landmark',
       nearestSignal: 'Nearest Signal Spot',
       nearestShelter: 'Nearest Shelter',

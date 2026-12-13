@@ -25,6 +25,7 @@ export default defineConfig({
       manifest: {
         name: 'AlaToo Guard',
         short_name: 'AlaTooGuard',
+        lang: 'ru',
         description: 'Offline-first mountain safety navigator, Dead Man’s Switch timer, and SOS beacon for Kyrgyzstan',
         theme_color: '#080B0F',
         background_color: '#080B0F',

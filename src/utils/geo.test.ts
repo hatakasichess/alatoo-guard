@@ -57,6 +57,22 @@ describe('geo safety utilities', () => {
     expect(dms).toMatch(/^42°32'3[56]"N 74°28'52"E$/);
   });
 
+  it('marks SOS SMS as NOGPS route start, without altitude or map pin, when there is no GPS fix', () => {
+    const body = buildSosSmsBody({
+      lat: 42.56187,
+      lon: 74.48316,
+      altitudeM: 2159,
+      batteryPct: 91,
+      routeCode: 'ALA-AKSAI',
+      issueCode: 'LOST',
+      noFix: true
+    });
+
+    expect(body).toBe('SOS! LOST NOGPS BAT:91% ALA-AKSAI START:42.56187,74.48316');
+    expect(body).not.toContain('ALT:');
+    expect(body).not.toContain('maps.google.com');
+  });
+
   it('builds ASCII-only single-segment SOS SMS strictly <= 160 chars', () => {
     const body = buildSosSmsBody({
       lat: 42.53391,

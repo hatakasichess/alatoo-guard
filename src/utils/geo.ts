@@ -235,6 +235,12 @@ export interface SosSmsParams {
   batteryPct?: number | null;
   routeCode?: string;
   issueCode?: string;
+  /**
+   * True when the device has no real GPS fix yet and lat/lon are only the route's
+   * trailhead. The SMS then says NOGPS and labels the point as the route START,
+   * without altitude or a map pin, so rescuers never mistake it for the caller's position.
+   */
+  noFix?: boolean;
 }
 
 /**
@@ -257,6 +263,12 @@ export function buildSosSmsBody(params: SosSmsParams): string {
   const routePart = params.routeCode
     ? ` ${params.routeCode.replace(/[^\x20-\x7E]/g, '').slice(0, 14)}`
     : '';
+
+  if (params.noFix) {
+    let noFixMsg = `SOS!${issuePart} NOGPS${batPart}${routePart} START:${latStr},${lonStr}`;
+    if (noFixMsg.length > 160) noFixMsg = `SOS! NOGPS${routePart} START:${latStr},${lonStr}`;
+    return noFixMsg.slice(0, 160);
+  }
 
   const mapLink = `https://maps.google.com/?q=${latStr},${lonStr}`;
   let msg = `SOS!${issuePart} ${latStr},${lonStr}${altPart}${batPart}${routePart} ${mapLink}`;

@@ -101,6 +101,18 @@
   transform: scale(0.97);
 }
 
+/* Grows the touch area of compact chips to ~44px (gloves, cold fingers) without changing
+   how they look. */
+.tap-target {
+  position: relative;
+}
+
+.tap-target::after {
+  content: '';
+  position: absolute;
+  inset: -4px -3px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .hover-surface:hover {
     background-color: var(--bg-elevated);
@@ -146,6 +158,11 @@
 
 .maplibregl-ctrl-group button {
   filter: invert(0.9) hue-rotate(180deg);
+}
+
+.maplibregl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
 }
 
 .maplibregl-ctrl-attrib {
