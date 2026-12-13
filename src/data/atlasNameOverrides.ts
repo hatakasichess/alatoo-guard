@@ -4,7 +4,19 @@
  * Applied on top of atlasRoutes.json, so regenerating the atlas keeps these names.
  */
 export const ATLAS_NAME_OVERRIDES: Record<string, [ky: string, ru: string, en: string]> = {
-  'osm-rel-1019939': ['Ала-Арча — Адыгене айланма жолу', 'Ала-Арча — Петля Адыгене (OSM)', 'Ala-Archa — Adygene Loop (OSM)'],
+  'osm-rel-1019939': ['Ала-Арча — Адыгене кыска айланмасы', 'Ала-Арча — Короткая петля Адыгене', 'Ala-Archa — Short Adygene Loop'],
+  'osm-rel-9426396': ['Кескен-Кыя айланма жолу (чоң)', 'Большая петля Кескен-Кия', 'Keskenkiya Big Loop'],
+  'osm-rel-9431282': ['Арча-Төр ашуусуна жол', 'Тропа к перевалу Арча-Тор', 'Archa-Tor Pass Trail'],
+  'osm-rel-9431474': ['Аламүдүн капчыгайы — Ысык-Ата', 'Аламединское ущелье — Иссык-Ата', 'Alamedin Gorge — Issyk-Ata'],
+  'osm-rel-9431475': ['Аламүдүн капчыгайы — Ала-Арча', 'Ущелье Аламедин — Ала-Арча', 'Alamedin Gorge — Ala-Archa'],
+  'osm-rel-12350207': ['Каракол капчыгайы — Ала-Көл — Алтын-Арашан — Ак-Суу айылы', 'Каракольское ущелье — Ала-Куль — Алтын-Арашан — с. Ак-Суу', 'Karakol Gorge — Ala-Kul — Altyn-Arashan — Ak-Suu village'],
+  'osm-rel-12350279': ['Жети-Өгүз — Каракол капчыгайы — Ала-Көл', 'Джети-Огуз — Каракольское ущелье — Ала-Куль', 'Jeti-Oguz — Karakol Gorge — Ala-Kul'],
+  'osm-rel-12350280': ['Каракол капчыгайы боюнча айланма маршрут', 'Кольцо по ущелью Каракол', 'Karakol Gorge Circuit'],
+  'osm-rel-12350368': ['Чоң-Кызыл-Суу — Жети-Өгүз', 'Чон-Кызыл-Суу — Джети-Огуз', 'Chon-Kyzyl-Suu — Jeti-Oguz'],
+  'osm-rel-15631890': ['Аламүдүн — Теке-Төр шаркыратмасына жогорку жол', 'Аламедин — Верхняя тропа к водопаду Теке-Тор', 'Alamedin — Upper Trail to Teke-Tor Waterfall'],
+  'osm-rel-19628981': ['Конорчек капчыгайлары (чыгыш)', 'Каньоны Конорчек (восточная тропа)', 'Konorchek Canyons (east trail)'],
+  'osm-trail-12--': ['Гагарин жолу', 'Тропа Гагарина', 'Gagarin Trail'],
+  'osm-trail-25--': ['Боз үйгө жол', 'Тропа к юрте', 'Trail to the Yurt'],
   'osm-rel-9426379': ['Боз-Учук жүрүшү', 'Маршрут на Боз-Учук', 'Boz-Uchuk Trek'],
   'osm-rel-9431330': ['Кызыл-Ой жолу', 'Тропа Кызыл-Ой', 'Kyzyl-Oy Trail'],
   'osm-rel-15630842': ['Көл-Төр көлүнө жол', 'Тропа к озеру Кёль-Тор', 'Trail to Kol-Tor Lake'],

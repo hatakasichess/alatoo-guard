@@ -2,6 +2,33 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
+import { MOUNTAIN_ROUTES } from './src/data/routes';
+import {
+  publicRoutes,
+  renderRobots,
+  renderRoutePage,
+  renderRoutesHub,
+  renderSitemap,
+  routePagePath
+} from './src/seo/routePages';
+
+/** Emits crawlable /route/<id>/ pages, /routes/, sitemap.xml and robots.txt into the build. */
+function seoRoutePages(): Plugin {
+  return {
+    name: 'alatoo-seo-route-pages',
+    apply: 'build',
+    generateBundle() {
+      const routes = publicRoutes(MOUNTAIN_ROUTES);
+      const emit = (fileName: string, source: string) =>
+        this.emitFile({ type: 'asset', fileName, source });
+      for (const route of routes) emit(`${routePagePath(route.id)}index.html`, renderRoutePage(route));
+      emit('routes/index.html', renderRoutesHub(routes));
+      emit('sitemap.xml', renderSitemap(routes, new Date().toISOString().slice(0, 10)));
+      emit('robots.txt', renderRobots());
+    }
+  };
+}
 
 export default defineConfig({
   build: {
@@ -19,6 +46,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    seoRoutePages(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'favicon-32x32.png', 'apple-touch-icon.png', 'privacy.html'],
@@ -61,7 +89,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
-        globIgnores: ['**/bot-avatar.png'],
+        // SEO pages are for search engines and first visits, not for the offline app shell.
+        globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**'],
+        // Let the static route pages load as themselves instead of the cached app shell.
+        navigateFallbackDenylist: [/^\/routes?\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/([a-c]\.)?tile\.opentopomap\.org\/.*/i,

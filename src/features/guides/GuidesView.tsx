@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Bandage,
   Bot,
+  Instagram,
   ChevronDown,
   CloudLightning,
   Compass,
@@ -178,6 +179,15 @@ export function GuidesView({
           >
             <Bot className="w-4 h-4 text-sky-400 shrink-0" />
             <span>{telegramPromo.botChipLabel}</span>
+          </a>
+          <a
+            href="https://www.instagram.com/alatooguard/"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center sm:col-span-2"
+          >
+            <Instagram className="w-4 h-4 text-pink-400 shrink-0" />
+            <span>{telegramPromo.instagramLabel}</span>
           </a>
         </div>
       </div>

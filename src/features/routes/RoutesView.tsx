@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
+  Backpack,
   Bot,
   Check,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   Shield,
   Smartphone,
   Trash2,
+  Instagram,
   X
 } from 'lucide-react';
 import { type MountainRoute, type RegionCode, type RouteCategory } from '../../data/routes';
@@ -28,6 +30,8 @@ import {
   type WeatherResult
 } from '../../services/weather';
 import { buildRouteShareUrl, type Language } from '../../utils/geo';
+import { buildGearList } from '../../utils/gear';
+import { renderRouteStory, shareRouteStory } from '../../utils/storyImage';
 import { parseGpxFileToRoutes } from '../../utils/gpx';
 import {
   filterAndSortCorridors,
@@ -314,6 +318,29 @@ export function RoutesView({
     }
   };
 
+  const [storyState, setStoryState] = useState<{ id: string; status: 'busy' | 'saved' } | null>(null);
+
+  const handleStoryImage = async (route: MountainRoute) => {
+    setStoryState({ id: route.id, status: 'busy' });
+    try {
+      const blob = await renderRouteStory(route, lang, {
+        difficulty: t.difficulty,
+        distance: t.distance,
+        elevation: t.elevation,
+        duration: t.duration
+      });
+      const result = await shareRouteStory(blob, `alatoo-guard-${route.id}.png`, route.name[lang]);
+      if (result === 'downloaded') {
+        setStoryState({ id: route.id, status: 'saved' });
+        window.setTimeout(() => setStoryState((prev) => (prev?.id === route.id ? null : prev)), 2500);
+      } else {
+        setStoryState(null);
+      }
+    } catch {
+      setStoryState(null);
+    }
+  };
+
   const resetAllFilters = () => {
     setRegionFilter('all');
     setCategoryFilter('all');
@@ -584,6 +611,15 @@ export function RoutesView({
             <Bot className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>{telegramPromo.botChipLabel}</span>
           </a>
+          <a
+            href="https://www.instagram.com/alatooguard/"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface min-h-10 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center min-[400px]:col-span-2 sm:col-span-1"
+          >
+            <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
+            <span>{telegramPromo.instagramLabel}</span>
+          </a>
         </div>
       </div>
 
@@ -820,6 +856,27 @@ export function RoutesView({
                   )}
                 </div>
 
+                {/* Route-specific packing list */}
+                <details className="group mt-3 rounded-xl bg-white/[0.03] ring-1 ring-inset ring-white/[0.06]">
+                  <summary className="list-none cursor-pointer select-none min-h-11 px-3 flex items-center justify-between gap-2 text-xs font-medium text-slate-200">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Backpack className="w-3.5 h-3.5 text-emerald-400" />
+                      {t.gearTitle}
+                    </span>
+                    <span className="text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true">
+                      ▾
+                    </span>
+                  </summary>
+                  <ul className="px-3 pb-3 pt-0.5 grid gap-1.5 text-xs text-slate-300">
+                    {buildGearList(route, { nightTempC: weather?.data.minTempTonightC ?? null }).map((g) => (
+                      <li key={g.id} className="flex items-start gap-2 leading-relaxed">
+                        <Check className="w-3.5 h-3.5 mt-0.5 text-emerald-400 shrink-0" />
+                        <span>{g.text[lang]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+
                 {/* Action Hierarchy: 1 Primary CTA + Quiet Secondaries */}
                 <div className="mt-3.5 flex flex-wrap gap-2">
                   <button
@@ -899,6 +956,27 @@ export function RoutesView({
                       <>
                         <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span className="hidden sm:inline">{t.shareRoute}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleStoryImage(route)}
+                    disabled={storyState?.id === route.id && storyState.status === 'busy'}
+                    aria-label={t.storyBtn}
+                    title={t.storyBtn}
+                    className="btn-tactile hover-surface min-h-11 rounded-xl px-3 text-xs font-medium flex items-center justify-center gap-1.5 ring-1 ring-inset bg-white/[0.05] ring-white/[0.09] text-slate-200 cursor-pointer disabled:opacity-60"
+                  >
+                    {storyState?.id === route.id && storyState.status === 'saved' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>{t.storySaved}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
+                        <span className="hidden sm:inline">{t.storyBtn}</span>
                       </>
                     )}
                   </button>

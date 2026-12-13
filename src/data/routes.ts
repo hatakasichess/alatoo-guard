@@ -1,6 +1,7 @@
 import type { Language } from '../utils/geo';
 import atlasRoutesRaw from './atlasRoutes.json';
 import { ATLAS_NAME_OVERRIDES } from './atlasNameOverrides';
+import { describeAtlasRoute, isPlaceholderSummary } from './atlasDescriptions';
 import trailGeometriesRaw from './trailGeometries.json';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
@@ -1167,7 +1168,11 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
 
 const ATLAS_ROUTES = (atlasRoutesRaw as unknown as MountainRoute[]).map((r) => {
   const override = ATLAS_NAME_OVERRIDES[r.id];
-  return override ? { ...r, name: { ky: override[0], ru: override[1], en: override[2] } } : r;
+  return {
+    ...r,
+    name: override ? { ky: override[0], ru: override[1], en: override[2] } : r.name,
+    summary: isPlaceholderSummary(r.summary) ? describeAtlasRoute(r) : r.summary
+  };
 });
 const SEEN_ROUTE_IDS = new Set<string>(FLAGSHIP_ROUTES.map((r) => r.id));
 
