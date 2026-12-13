@@ -610,8 +610,8 @@ export function App() {
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-400 truncate">
-              <span className="sm:hidden">{isOnline ? t.online : t.offline} · </span>
-              {t.appSubtitle}
+              <span className="sm:hidden">{isOnline ? t.online : t.offline}</span>
+              <span className="hidden sm:inline">{t.appSubtitle}</span>
             </div>
           </div>
 
@@ -628,7 +628,7 @@ export function App() {
                   type="button"
                   onClick={() => setLang(code)}
                   aria-pressed={lang === code}
-                  className={`btn-tactile min-h-8 px-1.5 sm:px-2 rounded-md cursor-pointer ${
+                  className={`btn-tactile min-h-9 px-2 rounded-md cursor-pointer ${
                     lang === code
                       ? 'bg-white/[0.14] text-white shadow-xs'
                       : 'text-slate-400 hover:text-slate-200'
@@ -641,6 +641,7 @@ export function App() {
 
             <HoldSosButton
               label={t.sosHoldLabel}
+              shortLabel={t.sosHoldShort}
               holdingLabel={t.sosHolding}
               onActivate={() => setSosActive(true)}
             />

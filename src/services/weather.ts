@@ -77,6 +77,15 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
         };
       };
 
+      // Never invent weather: an incomplete answer falls back to the cache (or "unavailable").
+      if (
+        typeof json.current?.temperature_2m !== 'number' ||
+        typeof json.current?.wind_speed_10m !== 'number' ||
+        typeof json.daily?.temperature_2m_min?.[0] !== 'number'
+      ) {
+        throw new Error('Incomplete forecast');
+      }
+
       const data: MountainWeatherData = {
         elevationM: route.maxElevationM,
         currentTempC: Math.round(json.current?.temperature_2m ?? 0),
@@ -110,32 +119,44 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
   return promise;
 }
 
+const BISHKEK_UTC_OFFSET_MS = 6 * 3600 * 1000; // Asia/Bishkek is UTC+6 all year (no DST)
+
+/** "HH:MM" from an Open-Meteo local ISO time (already in Asia/Bishkek), or "—" when missing. */
 export function formatTimeHM(iso: string): string {
-  if (!iso || !iso.includes('T')) return '18:00';
-  return iso.split('T')[1].slice(0, 5);
+  const match = /T(\d{2}:\d{2})/.exec(iso ?? '');
+  return match ? match[1] : '—';
+}
+
+function formatBishkekHM(ms: number): string {
+  return new Date(ms + BISHKEK_UTC_OFFSET_MS).toISOString().slice(11, 16);
 }
 
 /**
- * Turn-back deadline = sunset minus half of estimated hike duration (minimum 1.5h before dark).
+ * Turn-back deadline = today's sunset minus ~45% of the estimated hike duration
+ * (at least 1.5 h before dark). Sunset comes from Open-Meteo in Bishkek local time, so the
+ * deadline is computed and shown in Bishkek time too, whatever time zone the device is set to.
+ * Returns null when the forecast has no sunset time.
  */
-export function computeTurnBackTime(sunsetIso: string, estimatedHours: number): {
+export function computeTurnBackTime(
+  sunsetIso: string,
+  estimatedHours: number,
+  nowMs: number = Date.now()
+): {
   turnBackHM: string;
   isPastDeadline: boolean;
-} {
+} | null {
   const hm = formatTimeHM(sunsetIso);
-  const [hStr, mStr] = hm.split(':');
-  const sunsetDate = new Date();
-  sunsetDate.setHours(Number(hStr), Number(mStr), 0, 0);
+  if (hm === '—') return null;
+
+  const todayInBishkek = new Date(nowMs + BISHKEK_UTC_OFFSET_MS).toISOString().slice(0, 10);
+  const sunsetMs = Date.parse(`${todayInBishkek}T${hm}:00+06:00`);
+  if (!Number.isFinite(sunsetMs)) return null;
 
   const descentHours = Math.max(1.5, estimatedHours * 0.45);
-  const turnBackMs = sunsetDate.getTime() - descentHours * 3600 * 1000;
-  const turnBackDate = new Date(turnBackMs);
-  const turnBackHM = `${String(turnBackDate.getHours()).padStart(2, '0')}:${String(
-    turnBackDate.getMinutes()
-  ).padStart(2, '0')}`;
+  const turnBackMs = sunsetMs - descentHours * 3600 * 1000;
 
   return {
-    turnBackHM,
-    isPastDeadline: Date.now() > turnBackMs
+    turnBackHM: formatBishkekHM(turnBackMs),
+    isPastDeadline: nowMs > turnBackMs
   };
 }

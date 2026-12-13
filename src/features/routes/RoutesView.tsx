@@ -449,7 +449,7 @@ export function RoutesView({
               role="tab"
               aria-selected={active}
               onClick={() => setRegionFilter(key)}
-              className={`btn-tactile shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`btn-tactile tap-target min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
                 active
                   ? 'bg-white text-slate-950 font-semibold shadow-xs'
                   : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.07] text-slate-400 font-medium hover:text-slate-200'
@@ -478,7 +478,7 @@ export function RoutesView({
               type="button"
               aria-pressed={active}
               onClick={() => setCategoryFilter(cat)}
-              className={`btn-tactile shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium cursor-pointer ${
+              className={`btn-tactile tap-target min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium cursor-pointer ${
                 active
                   ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/50 text-sky-200'
                   : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.06] text-slate-400 hover:text-slate-200'
@@ -501,7 +501,7 @@ export function RoutesView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setDifficultyFilter(diff)}
-                className={`btn-tactile shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${
                   active
                     ? 'bg-white/[0.12] ring-1 ring-white/25 text-white'
                     : 'bg-[#10151C] ring-1 ring-white/[0.06] text-slate-400 hover:text-slate-200'
@@ -688,7 +688,7 @@ export function RoutesView({
                                 [group.corridorKey]: variant.id
                               }))
                             }
-                            className={`btn-tactile shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
+                            className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
                               activeVar
                                 ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/60 text-sky-200 font-semibold'
                                 : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.07] text-slate-400 hover:text-slate-200'
@@ -785,7 +785,7 @@ export function RoutesView({
                         <div className="sm:px-2">
                           <div className="text-[11px] text-slate-400">{t.weatherWind}</div>
                           <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
-                            {weather.data.windSpeedKmh} km/h
+                            {weather.data.windSpeedKmh} {t.windUnit}
                           </div>
                         </div>
                         <div className="sm:pl-2">
@@ -806,9 +806,7 @@ export function RoutesView({
                               }`}
                             />
                             <span>
-                              {turnBack.isPastDeadline
-                                ? t.turnBackLate
-                                : `${t.turnBackBy}: ${turnBack.turnBackHM}`}
+                              {turnBack.isPastDeadline ? t.turnBackLate : t.turnBackBy}
                             </span>
                           </span>
                           <span className="font-mono tabular-nums font-medium text-slate-200 shrink-0">

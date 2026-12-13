@@ -857,7 +857,7 @@ export const KG_MAP_LABELS: KgMapLabelItem[] = [
     kind: 'peak',
     lat: 42.5364,
     lon: 74.5131,
-    ele: 3300,
+    ele: 3369,
     minzoom: 10.5,
     ky: 'Рацек түнөмөсү',
     ru: 'Хижина Рацека',

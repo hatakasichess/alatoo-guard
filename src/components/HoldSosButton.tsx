@@ -3,13 +3,15 @@ import { ShieldAlert } from 'lucide-react';
 
 interface HoldSosButtonProps {
   label: string;
+  /** Visible on narrow screens instead of the full label, so the header fits at 375px. */
+  shortLabel?: string;
   holdingLabel: string;
   onActivate: () => void;
 }
 
-const HOLD_MS = 1800;
+const HOLD_MS = 2000; // matches the "hold 2s" label
 
-export function HoldSosButton({ label, holdingLabel, onActivate }: HoldSosButtonProps) {
+export function HoldSosButton({ label, shortLabel, holdingLabel, onActivate }: HoldSosButtonProps) {
   const [progress, setProgress] = useState(0);
   const [holding, setHolding] = useState(false);
   const startRef = useRef<number | null>(null);
@@ -66,6 +68,17 @@ export function HoldSosButton({ label, holdingLabel, onActivate }: HoldSosButton
       onPointerUp={stopHold}
       onPointerLeave={stopHold}
       onPointerCancel={stopHold}
+      // Keyboard and switch users hold Enter/Space for the same 2 seconds.
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+          e.preventDefault();
+          startHold();
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') stopHold();
+      }}
+      onBlur={stopHold}
       aria-label={label}
       className="btn-tactile relative overflow-hidden select-none touch-none inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF3B30] hover:bg-[#e5352b] text-white font-semibold text-[11px] sm:text-[13px] px-2.5 sm:px-3.5 min-h-10 sm:min-h-11 ring-1 ring-inset ring-white/20 shadow-xs cursor-pointer tabular-nums"
     >
@@ -77,7 +90,16 @@ export function HoldSosButton({ label, holdingLabel, onActivate }: HoldSosButton
       )}
       <ShieldAlert className="w-4 h-4 relative z-10 shrink-0" />
       <span className="relative z-10 whitespace-nowrap">
-        {holding ? holdingLabel : label}
+        {holding ? (
+          holdingLabel
+        ) : shortLabel ? (
+          <>
+            <span className="sm:hidden">{shortLabel}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </span>
     </button>
   );

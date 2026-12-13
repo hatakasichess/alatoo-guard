@@ -163,6 +163,10 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     }
   };
 
+  // Without a real fix we only know the route's trailhead. It is shown (and sent) explicitly
+  // labelled as the route start, never as the caller's position.
+  const hasFix = gpsFix !== null;
+  const meterUnit = lang === 'en' ? 'm' : 'м';
   const effectiveCoord = gpsFix ?? {
     lat: route.trailhead.lat,
     lon: route.trailhead.lon,
@@ -186,9 +190,9 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     [route.rescuePoints]
   );
 
-  const nearestSignal = findNearestPoint(effectiveCoord, allSignals);
-  const nearestShelter = findNearestPoint(effectiveCoord, allShelters);
-  const nearestAny = findNearestPoint(effectiveCoord, safeRouteLandmarks);
+  const nearestSignal = hasFix ? findNearestPoint(effectiveCoord, allSignals) : null;
+  const nearestShelter = hasFix ? findNearestPoint(effectiveCoord, allShelters) : null;
+  const nearestAny = hasFix ? findNearestPoint(effectiveCoord, safeRouteLandmarks) : null;
 
   const smsBody = buildSosSmsBody({
     lat: effectiveCoord.lat,
@@ -196,14 +200,16 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     altitudeM: effectiveCoord.altitudeM,
     batteryPct,
     routeCode: route.smsCode,
-    issueCode
+    issueCode,
+    noFix: !hasFix
   });
 
   const handleCopyCoords = async () => {
-    const text = `${effectiveCoord.lat.toFixed(5)}, ${effectiveCoord.lon.toFixed(5)} (${formatDMS(
+    const coords = `${effectiveCoord.lat.toFixed(5)}, ${effectiveCoord.lon.toFixed(5)} (${formatDMS(
       effectiveCoord.lat,
       effectiveCoord.lon
     )})`;
+    const text = hasFix ? coords : `${t.trailheadLabel}: ${coords}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -309,14 +315,33 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
 
           {gpsFix?.simulated && (
             <div className="rounded-lg bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 text-xs font-medium text-amber-300">
-              [SIMULATED GPS ACTIVE]
+              {t.simulatedBadge}
             </div>
           )}
 
-          <div className="font-mono tabular-nums text-[19px] sm:text-[28px] font-bold tracking-tight text-white whitespace-nowrap">
+          {!hasFix && (
+            <div
+              role="alert"
+              className="rounded-xl bg-amber-500/15 border border-amber-500/50 px-3 py-2.5 text-sm font-semibold leading-snug text-amber-200"
+            >
+              {t.noFixWarning}
+            </div>
+          )}
+
+          {!hasFix && (
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              {t.trailheadLabel}
+            </div>
+          )}
+
+          <div
+            className={`font-mono tabular-nums font-bold tracking-tight whitespace-nowrap ${
+              hasFix ? 'text-[19px] sm:text-[28px] text-white' : 'text-base sm:text-lg text-zinc-400'
+            }`}
+          >
             {effectiveCoord.lat.toFixed(5)}° N, {effectiveCoord.lon.toFixed(5)}° E
           </div>
-          <div className="font-mono tabular-nums text-sm text-amber-300">
+          <div className={`font-mono tabular-nums text-sm ${hasFix ? 'text-amber-300' : 'text-zinc-500'}`}>
             {formatDMS(effectiveCoord.lat, effectiveCoord.lon)}
           </div>
 
@@ -324,8 +349,8 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
             <div className="pr-2.5">
               <div className="text-zinc-400">{t.altitudeLabel}</div>
               <div className="text-base font-semibold tabular-nums text-white mt-0.5">
-                {effectiveCoord.altitudeM !== null
-                  ? `${Math.round(effectiveCoord.altitudeM)} м`
+                {hasFix && effectiveCoord.altitudeM !== null
+                  ? `${Math.round(effectiveCoord.altitudeM)} ${meterUnit}`
                   : '—'}
               </div>
             </div>
@@ -333,7 +358,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
               <div className="text-zinc-400">{t.accuracyLabel}</div>
               <div className="text-base font-semibold tabular-nums text-white mt-0.5">
                 {effectiveCoord.accuracyM !== null
-                  ? `±${Math.round(effectiveCoord.accuracyM)} м`
+                  ? `±${Math.round(effectiveCoord.accuracyM)} ${meterUnit}`
                   : '—'}
               </div>
             </div>
@@ -415,6 +440,8 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
               </span>
             )}
           </div>
+
+          {!hasFix && <div className="text-xs text-zinc-400">{t.compassNeedsGps}</div>}
 
           {nearestSignal && (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-black border border-zinc-800 p-3">
