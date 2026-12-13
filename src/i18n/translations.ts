@@ -45,6 +45,18 @@ export interface TranslationDict {
     gearTitle: string;
     storyBtn: string;
     storySaved: string;
+    storyTitle: string;
+    storyClose: string;
+    storyRendering: string;
+    storyError: string;
+    storyRetry: string;
+    storyShare: string;
+    storyDownload: string;
+    storyDownloaded: string;
+    storyCopyLink: string;
+    storyShareFailed: string;
+    storyHintShare: string;
+    storyHintDownload: string;
     weatherSunset: string;
     turnBackBy: string;
     turnBackLate: string;
@@ -340,6 +352,18 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gearTitle: 'Эмне алып алуу керек',
       storyBtn: 'Сторис үчүн сүрөт',
       storySaved: 'Сүрөт сакталды',
+      storyTitle: 'Сторис үчүн сүрөт',
+      storyClose: 'Жабуу',
+      storyRendering: 'Сүрөт даярдалууда…',
+      storyError: 'Сүрөттү түзүү мүмкүн болгон жок.',
+      storyRetry: 'Кайра аракет кылуу',
+      storyShare: 'Сторис / Бөлүшүү',
+      storyDownload: 'Жүктөп алуу',
+      storyDownloaded: 'Сакталды',
+      storyCopyLink: 'Шилтеме',
+      storyShareFailed: "Бөлүшүү ачылган жок — сүрөттү жүктөп алып, Instagram'га кол менен кошуңуз.",
+      storyHintShare: '«Бөлүшүү» → Instagram → Сторис. Же жүктөп алып, кийин жарыялаңыз.',
+      storyHintDownload: 'Сүрөттү жүктөп алып, телефондон Instagram сторисине кошуңуз.',
       weatherSunset: 'Күн батышы',
       turnBackBy: 'Артка кайтуу убактысы',
       turnBackLate: 'Кеч болуп калды — караңгыга каласыз!',
@@ -669,6 +693,18 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gearTitle: 'Что взять с собой',
       storyBtn: 'Картинка для сторис',
       storySaved: 'Картинка сохранена',
+      storyTitle: 'Картинка для сторис',
+      storyClose: 'Закрыть',
+      storyRendering: 'Готовим картинку…',
+      storyError: 'Не удалось собрать картинку.',
+      storyRetry: 'Попробовать снова',
+      storyShare: 'В сторис / Поделиться',
+      storyDownload: 'Скачать',
+      storyDownloaded: 'Сохранено',
+      storyCopyLink: 'Ссылка',
+      storyShareFailed: 'Меню «Поделиться» не открылось — скачайте картинку и добавьте её в Instagram вручную.',
+      storyHintShare: '«Поделиться» → Instagram → История. Или скачайте и опубликуйте позже.',
+      storyHintDownload: 'Скачайте картинку и добавьте её в сторис Instagram с телефона.',
       weatherSunset: 'Закат',
       turnBackBy: 'Повернуть назад до',
       turnBackLate: 'Уже поздно выходить — вернётесь в темноте!',
@@ -998,6 +1034,18 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gearTitle: 'What to pack',
       storyBtn: 'Story image',
       storySaved: 'Image saved',
+      storyTitle: 'Story image',
+      storyClose: 'Close',
+      storyRendering: 'Preparing image…',
+      storyError: "Couldn't create the image.",
+      storyRetry: 'Try again',
+      storyShare: 'Share to story',
+      storyDownload: 'Download',
+      storyDownloaded: 'Saved',
+      storyCopyLink: 'Link',
+      storyShareFailed: "The share sheet didn't open — download the image and add it to Instagram manually.",
+      storyHintShare: 'Share → Instagram → Story. Or download it and post later.',
+      storyHintDownload: 'Download the image and add it to your Instagram story from your phone.',
       weatherSunset: 'Sunset',
       turnBackBy: 'Turn back no later than',
       turnBackLate: 'Too late to start — risk of descending in the dark!',
