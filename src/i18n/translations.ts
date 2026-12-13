@@ -42,6 +42,9 @@ export interface TranslationDict {
     weatherNight: string;
     weatherWind: string;
     windUnit: string;
+    gearTitle: string;
+    storyBtn: string;
+    storySaved: string;
     weatherSunset: string;
     turnBackBy: string;
     turnBackLate: string;
@@ -278,6 +281,7 @@ export interface TranslationDict {
     channelDesc: string;
     subscribeBtn: string;
     botChipLabel: string;
+    instagramLabel: string;
     timerBotHint: string;
     openBotBtn: string;
     guidesCommunityTitle: string;
@@ -333,6 +337,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherNight: 'Түнкү мин.',
       weatherWind: 'Шамал',
       windUnit: 'км/саат',
+      gearTitle: 'Эмне алып алуу керек',
+      storyBtn: 'Сторис үчүн сүрөт',
+      storySaved: 'Сүрөт сакталды',
       weatherSunset: 'Күн батышы',
       turnBackBy: 'Артка кайтуу убактысы',
       turnBackLate: 'Кеч болуп калды — караңгыга каласыз!',
@@ -603,6 +610,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       channelDesc: 'Чыйырлардын абалы, ашуулар боюнча маалымат жана жаңылыктар',
       subscribeBtn: 'Катталуу',
       botChipLabel: 'Бот @AlaTooGuardBot',
+      instagramLabel: 'Instagram @alatooguard',
       timerBotHint:
         'Жакын адамыңыз @AlaTooGuardBot ботунда алдын ала Start басып койсо — авто-тревога @username аркылуу дароо кошулат.',
       openBotBtn: 'Ботту ачуу',
@@ -658,6 +666,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherNight: 'Ночью мин.',
       weatherWind: 'Ветер',
       windUnit: 'км/ч',
+      gearTitle: 'Что взять с собой',
+      storyBtn: 'Картинка для сторис',
+      storySaved: 'Картинка сохранена',
       weatherSunset: 'Закат',
       turnBackBy: 'Повернуть назад до',
       turnBackLate: 'Уже поздно выходить — вернётесь в темноте!',
@@ -928,6 +939,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       channelDesc: 'Состояние троп, свежие сводки с перевалов и обновления проекта',
       subscribeBtn: 'Подписаться',
       botChipLabel: 'Бот @AlaTooGuardBot',
+      instagramLabel: 'Instagram @alatooguard',
       timerBotHint:
         'Близкий может заранее нажать Start в @AlaTooGuardBot — тогда авто-тревога привяжется сразу по @username.',
       openBotBtn: 'Открыть бота',
@@ -983,6 +995,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherNight: 'Night min',
       weatherWind: 'Wind',
       windUnit: 'km/h',
+      gearTitle: 'What to pack',
+      storyBtn: 'Story image',
+      storySaved: 'Image saved',
       weatherSunset: 'Sunset',
       turnBackBy: 'Turn back no later than',
       turnBackLate: 'Too late to start — risk of descending in the dark!',
@@ -1253,6 +1268,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       channelDesc: 'Trail conditions, mountain pass updates & project news',
       subscribeBtn: 'Subscribe',
       botChipLabel: 'Bot @AlaTooGuardBot',
+      instagramLabel: 'Instagram @alatooguard',
       timerBotHint:
         'Have your contact tap Start in @AlaTooGuardBot beforehand to link auto-alerts instantly by @username.',
       openBotBtn: 'Open Bot',
