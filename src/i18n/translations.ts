@@ -68,6 +68,8 @@ export interface TranslationDict {
     sourceCurated: string;
     sourceOsm: string;
     sourceGpx: string;
+    shareRoute: string;
+    routeLinkCopied: string;
     categories: Record<'all' | RouteCategory, string>;
     sortOptions: Record<RouteSortOption, string>;
   };
@@ -248,6 +250,7 @@ export interface TranslationDict {
     torchStart: string;
     torchStop: string;
     torchUnsupported: string;
+    wakeLockActive: string;
     issueTypeLabel: string;
     issues: {
       LOST: string;
@@ -256,6 +259,13 @@ export interface TranslationDict {
       COLD: string;
     };
     smsPreview: string;
+  };
+  pwaInstall: {
+    installBtn: string;
+    guideTitle: string;
+    iosStep: string;
+    inAppNote: string;
+    closeBtn: string;
   };
   telegramPromo: {
     channelTitle: string;
@@ -351,6 +361,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sourceCurated: 'Текшерилген',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      shareRoute: 'Бөлүшүү',
+      routeLinkCopied: 'Шилтеме көчүрүлдү',
       categories: {
         all: 'Бардык түрлөр',
         day_hike: '1 күндүк',
@@ -555,6 +567,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       torchStart: 'Кол чырак SOS (вспышка)',
       torchStop: 'Чыракты өчүрүү',
       torchUnsupported: 'Чырак жок — экран жаркылдагы жанды',
+      wakeLockActive: 'Экран өчпөйт',
       issueTypeLabel: 'Кырдаал түрү (SMS үчүн)',
       issues: {
         LOST: 'Адаштым',
@@ -563,6 +576,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         COLD: 'Үшүк / Суук'
       },
       smsPreview: 'SMS тексти (<160 белги):'
+    },
+    pwaInstall: {
+      installBtn: 'Тиркемени орнотуу',
+      guideTitle: 'Башкы экранга кошуу (оффлайн иштейт)',
+      iosStep:
+        'Safari’де «Бөлүшүү» (↑) баскычын басып → «Башкы экранга» (Add to Home Screen) тандаңыз. Android Chrome’до: ⋮ → «Орнотуу».',
+      inAppNote:
+        'Эгер Telegram ичинен ачылса: жогорку бурчтагы ⋮ же браузер белгисин басып, Safari / Chrome аркылуу ачыңыз.',
+      closeBtn: 'Түшүндүм'
     },
     telegramPromo: {
       channelTitle: 'Telegram-канал @alatooguard',
@@ -658,6 +680,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sourceCurated: 'Проверенный',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      shareRoute: 'Поделиться',
+      routeLinkCopied: 'Ссылка скопирована',
       categories: {
         all: 'Все сценарии',
         day_hike: 'На 1 день',
@@ -862,6 +886,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       torchStart: 'Фонарик SOS (вспышка)',
       torchStop: 'Выключить фонарик',
       torchUnsupported: 'Вспышка недоступна — включён экранный стробоскоп',
+      wakeLockActive: 'Экран не гаснет',
       issueTypeLabel: 'Тип ситуации (для SMS)',
       issues: {
         LOST: 'Заблудился',
@@ -870,6 +895,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         COLD: 'Холод'
       },
       smsPreview: 'Текст SMS (<160 символов):'
+    },
+    pwaInstall: {
+      installBtn: 'Установить приложение',
+      guideTitle: 'Установка на главный экран (оффлайн)',
+      iosStep:
+        'На iPhone (Safari): нажмите «Поделиться» (↑) → «На экран „Домой“». На Android (Chrome): меню ⋮ → «Установить приложение».',
+      inAppNote:
+        'Если сайт открыт внутри Telegram: нажмите ⋮ (или значок браузера) и выберите «Открыть в Safari / Chrome».',
+      closeBtn: 'Понятно'
     },
     telegramPromo: {
       channelTitle: 'Telegram-канал @alatooguard',
@@ -965,6 +999,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sourceCurated: 'Verified',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      shareRoute: 'Share',
+      routeLinkCopied: 'Link copied',
       categories: {
         all: 'All Scenarios',
         day_hike: 'Day Hike',
@@ -1169,6 +1205,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       torchStart: 'Camera Torch SOS',
       torchStop: 'Stop Torch',
       torchUnsupported: 'No LED flash — switched to screen strobe',
+      wakeLockActive: 'Screen Awake',
       issueTypeLabel: 'Emergency Type (for SMS)',
       issues: {
         LOST: 'Lost',
@@ -1177,6 +1214,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         COLD: 'Hypothermia'
       },
       smsPreview: 'SMS Payload (<160 chars):'
+    },
+    pwaInstall: {
+      installBtn: 'Install App',
+      guideTitle: 'Add to Home Screen (Offline Ready)',
+      iosStep:
+        'On iPhone (Safari): tap Share (↑) → "Add to Home Screen". On Android (Chrome): tap ⋮ → "Install app".',
+      inAppNote:
+        'If opened inside Telegram: tap ⋮ or the browser icon first and choose "Open in Safari / Chrome".',
+      closeBtn: 'Got it'
     },
     telegramPromo: {
       channelTitle: 'Telegram Channel @alatooguard',

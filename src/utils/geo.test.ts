@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
   buildEmercomBrief,
   buildRouteDirectionChevrons,
+  buildRouteShareUrl,
+  buildSmsHref,
   buildSosSmsBody,
   buildTacticalGridGeoJSON,
   calculateBearing,
   computeTightRouteBounds,
   distanceToPolylineMeters,
+  extractRouteIdFromUrl,
   formatBishkekDateTime,
   formatDMS,
-  haversineMeters
+  haversineMeters,
+  isAppleMobilePlatform
 } from './geo';
 
 describe('geo safety utilities', () => {
@@ -136,5 +140,48 @@ describe('geo safety utilities', () => {
     expect(grid.type).toBe('FeatureCollection');
     expect(grid.features.length).toBeGreaterThan(10);
     expect(grid.features[0].geometry.type).toBe('LineString');
+  });
+
+  it('builds platform-correct SMS URIs for iOS/iPadOS vs Android/desktop', () => {
+    const iphoneUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15';
+    const ipadDesktopUa = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15';
+    const androidUa = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36';
+
+    expect(isAppleMobilePlatform(iphoneUa, 'iPhone', 5)).toBe(true);
+    expect(isAppleMobilePlatform(ipadDesktopUa, 'MacIntel', 5)).toBe(true);
+    expect(isAppleMobilePlatform(ipadDesktopUa, 'MacIntel', 0)).toBe(false);
+    expect(isAppleMobilePlatform(androidUa, 'Linux armv8l', 5)).toBe(false);
+
+    expect(buildSmsHref('SOS! 42.5,74.4', iphoneUa, 'iPhone', 5)).toMatch(/^sms:&body=/);
+    expect(buildSmsHref('SOS! 42.5,74.4', ipadDesktopUa, 'MacIntel', 5)).toMatch(/^sms:&body=/);
+    expect(buildSmsHref('SOS! 42.5,74.4', androidUa, 'Linux armv8l', 5)).toMatch(/^sms:\?body=/);
+    expect(buildSmsHref('SOS! 42.5,74.4', ipadDesktopUa, 'MacIntel', 0)).toMatch(/^sms:\?body=/);
+  });
+
+  it('parses and formats shareable route deep-links without colliding with rescue links', () => {
+    expect(extractRouteIdFromUrl('#/route/karakol-alakul', '')).toBe('karakol-alakul');
+    expect(extractRouteIdFromUrl('#/route/gpx-my_trail_1?utm=tg', '')).toBe('gpx-my_trail_1');
+    expect(extractRouteIdFromUrl('', '?route=ala-archa-ratsek')).toBe('ala-archa-ratsek');
+    expect(extractRouteIdFromUrl('#/rescue/abc123456', '')).toBeNull();
+    expect(extractRouteIdFromUrl('#/route/../etc/passwd', '')).toBeNull();
+
+    expect(buildRouteShareUrl('https://alatoo-guard.pages.dev/', 'karakol-alakul')).toBe(
+      'https://alatoo-guard.pages.dev/#/route/karakol-alakul'
+    );
+  });
+
+  it('omits elevation range in 112 EMERCOM brief when minElevM/maxElevM are null (custom GPX)', () => {
+    const brief = buildEmercomBrief({
+      hikerName: 'Тимур',
+      routeName: 'Custom GPX Track',
+      minElevM: null,
+      maxElevM: null,
+      deadlineAt: Date.UTC(2026, 11, 3, 12, 30),
+      clothingDesc: 'Зелёная куртка',
+      rescueUrl: 'https://alatoo-guard.pages.dev/#/rescue/xyz789'
+    });
+    expect(brief).toContain('Маршрут: Custom GPX Track\n');
+    expect(brief).not.toContain('null');
+    expect(brief).not.toContain('undefined');
   });
 });

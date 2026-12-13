@@ -14,6 +14,7 @@ import workerDefault, {
   buildWelcomeMessage,
   formatDMS,
   normalizeLang,
+  parseImageDataUrl,
   parseTelegramHandleInput,
   parseWatchPayload,
   resolveRouteLabel
@@ -74,7 +75,10 @@ async function signWebhookSecret(botToken: string): Promise<string> {
     .slice(0, 48);
 }
 
-function createMockDb(initialSubscribers: Record<string, { lang: string; username_lower?: string | null }> = {}) {
+function createMockDb(
+  initialSubscribers: Record<string, { lang: string; username_lower?: string | null }> = {},
+  overdueSessions: Array<Record<string, unknown>> = []
+) {
   const subs = new Map<string, { chat_id: string; username_lower: string | null; first_name: string; lang: string }>();
   for (const [chatId, data] of Object.entries(initialSubscribers)) {
     subs.set(chatId, {
@@ -104,6 +108,9 @@ function createMockDb(initialSubscribers: Record<string, { lang: string; usernam
           return null;
         },
         async all() {
+          if (sql.includes("FROM safety_sessions WHERE status = 'active' AND deadline_at <= ?")) {
+            return { results: overdueSessions };
+          }
           return { results: [] };
         },
         async run() {
@@ -235,7 +242,10 @@ describe('Telegram bot localization & handle resolution helpers', () => {
     expect(locReply.text).toContain('SOS! LOC 42.56700,74.48200 HELP 112');
 
     const menu = buildMainMenuMarkup('ky', 'https://alatoo-guard.pages.dev');
-    expect(menu.inline_keyboard[2].map((b) => b.callback_data)).toEqual([
+    expect(menu.inline_keyboard[2]).toEqual([
+      { text: BOT_I18N.ky.btnChannel, url: 'https://t.me/alatooguard' }
+    ]);
+    expect(menu.inline_keyboard[3].map((b) => b.callback_data)).toEqual([
       'lang:ky:home',
       'lang:ru:home',
       'lang:en:home'
@@ -274,6 +284,7 @@ describe('Telegram bot localization & handle resolution helpers', () => {
       assertValidTelegramHtml(loc.unknownHint, `${lang}.unknownHint`);
       assertValidTelegramHtml(loc.watchNotFound, `${lang}.watchNotFound`);
       assertValidTelegramHtml(loc.overdueFooter, `${lang}.overdueFooter`);
+      assertValidTelegramHtml(loc.overduePhotoCaption('John & Timur <Guide>'), `${lang}.overduePhotoCaption`);
 
       assertValidTelegramHtml(
         buildWelcomeMessage({ lang, usernameLower: 'hatakasi', chatId: '6257187085' }),
@@ -399,6 +410,76 @@ describe('Telegram bot localization & handle resolution helpers', () => {
       expect(statusCb?.body.text).toBe(BOT_I18N.en.statusRefreshedToast);
       expect(String(statusEdit?.body.text)).toContain(BOT_I18N.en.updatedAtLabel);
       assertValidTelegramHtml(String(statusEdit!.body.text), 'webhook.menu:status');
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('decodes base64 photo data URLs and sends sendPhoto + sendLocation during overdue check', async () => {
+    // Minimal 1x1 JPEG base64 payload
+    const samplePhoto = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAA==';
+    const parsed = parseImageDataUrl(samplePhoto);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.mimeType).toBe('image/jpeg');
+    expect(parsed?.filename).toBe('hiker-gear.jpg');
+    expect(parsed?.bytes.byteLength).toBeGreaterThan(10);
+    expect(parseImageDataUrl('https://example.com/photo.jpg')).toBeNull();
+    expect(parseImageDataUrl('data:text/html;base64,PHNjcmlwdD4=')).toBeNull();
+
+    const botToken = '123456:TEST-PHOTO-TOKEN';
+    const db = createMockDb(
+      { '6257187085': { lang: 'ru', username_lower: 'hatakasi' } },
+      [
+        {
+          id: 'sess-photo-1',
+          rescue_token: 'resctok999',
+          route_id: 'custom-gpx-1',
+          route_name: 'Ущелье Чычкан (GPX)',
+          lang: 'ru',
+          hiker_name: 'Азамат',
+          contact_channel: '@hatakasi',
+          telegram_chat_id: '6257187085',
+          clothing_desc: 'Оранжевая куртка',
+          photo_data_url: samplePhoto,
+          status: 'active',
+          deadline_at: Date.now() - 60000,
+          last_lat: 42.12345,
+          last_lon: 72.98765
+        }
+      ]
+    );
+
+    const methodsCalled: string[] = [];
+    let photoCaption = '';
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      const urlStr = String(url);
+      if (urlStr.startsWith(`https://api.telegram.org/bot${botToken}/`)) {
+        const method = urlStr.split('/').pop()!;
+        methodsCalled.push(method);
+        if (method === 'sendPhoto' && init?.body instanceof FormData) {
+          photoCaption = String(init.body.get('caption') ?? '');
+          const uploadedFile = init.body.get('photo');
+          expect(uploadedFile).toBeTruthy();
+        }
+        return new Response(JSON.stringify({ ok: true, result: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      throw new Error(`Unexpected fetch URL: ${urlStr}`);
+    });
+
+    try {
+      const waitPromises: Array<Promise<unknown>> = [];
+      await workerDefault.scheduled(
+        {} as unknown,
+        { DB: db, TELEGRAM_BOT_TOKEN: botToken, APP_BASE_URL: 'https://alatoo-guard.pages.dev' },
+        { waitUntil: (p: Promise<unknown>) => waitPromises.push(p) }
+      );
+      await Promise.all(waitPromises);
+
+      expect(methodsCalled).toEqual(['sendMessage', 'sendPhoto', 'sendLocation']);
+      expect(photoCaption).toContain('Азамат');
     } finally {
       fetchSpy.mockRestore();
     }

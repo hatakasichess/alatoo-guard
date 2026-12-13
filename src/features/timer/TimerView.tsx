@@ -37,6 +37,7 @@ interface TimerViewProps {
   onSelectRoute: (routeId: string) => void;
   gpsFix: LiveGpsFix | null;
   onOpenRescuePreview: (token: string) => void;
+  onTimerStateChange?: () => void;
 }
 
 function defaultDeadlineInput(): string {
@@ -101,9 +102,10 @@ export function TimerView({
   selectedRouteId,
   onSelectRoute,
   gpsFix,
-  onOpenRescuePreview
+  onOpenRescuePreview,
+  onTimerStateChange
 }: TimerViewProps) {
-  const findRoute = (id: string) => routes.find((r) => r.id === id) ?? routes[0];
+  const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
   const [hikerName, setHikerName] = useState('');
   const [deadlineStr, setDeadlineStr] = useState(defaultDeadlineInput);
   const [contactName, setContactName] = useState('');
@@ -122,6 +124,7 @@ export function TimerView({
     const current = all.find((x) => x.status === 'active' || x.status === 'overdue') ?? null;
     setActiveTimer(current);
     setHistory(all.slice(0, 5));
+    onTimerStateChange?.();
   };
 
   useEffect(() => {
@@ -177,7 +180,7 @@ export function TimerView({
     e.preventDefault();
     if (!hikerName.trim() || !contactName.trim()) return;
 
-    const route = findRoute(selectedRouteId);
+    const route = findRoute(selectedRouteId) ?? routes[0];
     const parsedDeadline = new Date(deadlineStr).getTime();
     const deadlineAt = Number.isFinite(parsedDeadline)
       ? parsedDeadline
@@ -188,6 +191,7 @@ export function TimerView({
       editSecret: `${crypto.randomUUID()}-${crypto.randomUUID()}`,
       token: crypto.randomUUID().replace(/-/g, '').slice(0, 16),
       routeId: route.id,
+      routeName: route.name[lang],
       hikerName: hikerName.trim(),
       contactName: contactName.trim(),
       contactPhoneOrTg: contactChannel.trim(),
@@ -254,6 +258,10 @@ export function TimerView({
 
   const buildShareText = (timer: SafetyTimerRecord): string => {
     const route = findRoute(timer.routeId);
+    const resolvedName = route ? route.name[lang] : timer.routeName || timer.routeId;
+    const elevSuffix = route
+      ? ` (${route.minElevationM}-${route.maxElevationM} ${lang === 'en' ? 'm' : 'м'})`
+      : '';
     const deadlineBishkek = formatBishkekDateTime(timer.deadlineAt);
     const rescueUrl = `${window.location.origin}/#/rescue/${timer.token}`;
     const botInvite = botUsername
@@ -265,7 +273,7 @@ export function TimerView({
       return [
         `AlaToo Guard • Коопсуздук таймери`,
         `Турист: ${timer.hikerName}`,
-        `Маршрут: ${route.name.ky} (${route.minElevationM}-${route.maxElevationM} м)`,
+        `Маршрут: ${resolvedName}${elevSuffix}`,
         `Кайтуу мөөнөтү: ${deadlineBishkek}`,
         `Кийим: ${timer.clothingDesc}`,
         `Старт GPS: ${coords}`,
@@ -279,7 +287,7 @@ export function TimerView({
       return [
         `AlaToo Guard • Таймер безопасности`,
         `Турист: ${timer.hikerName}`,
-        `Маршрут: ${route.name.ru} (${route.minElevationM}-${route.maxElevationM} м)`,
+        `Маршрут: ${resolvedName}${elevSuffix}`,
         `Контрольное время: ${deadlineBishkek}`,
         `Одежда: ${timer.clothingDesc}`,
         `Старт GPS: ${coords}`,
@@ -292,7 +300,7 @@ export function TimerView({
     return [
       `AlaToo Guard • Safety Timer`,
       `Hiker: ${timer.hikerName}`,
-      `Route: ${route.name.en} (${route.minElevationM}-${route.maxElevationM}m)`,
+      `Route: ${resolvedName}${elevSuffix}`,
       `Deadline: ${deadlineBishkek}`,
       `Clothing: ${timer.clothingDesc}`,
       `Start GPS: ${coords}`,
@@ -344,7 +352,9 @@ export function TimerView({
               )}
               <span>{isOverdue ? t.overdueLabel : t.activeTitle}</span>
             </span>
-            <span className="text-xs text-slate-400 truncate">{route.name[lang]}</span>
+            <span className="text-xs text-slate-400 truncate">
+              {route ? route.name[lang] : activeTimer.routeName || activeTimer.routeId}
+            </span>
           </div>
 
           <div className="text-center py-2">
@@ -697,7 +707,7 @@ export function TimerView({
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-white truncate">
-                      {item.hikerName} · {route.name[lang]}
+                      {item.hikerName} · {route ? route.name[lang] : item.routeName || item.routeId}
                     </div>
                     <div className="text-slate-400 tabular-nums mt-0.5">
                       {new Date(item.deadlineAt).toLocaleString()}

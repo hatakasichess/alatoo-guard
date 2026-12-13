@@ -19,6 +19,7 @@ import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
 import {
   bearingToCardinal,
+  buildSmsHref,
   buildSosSmsBody,
   findNearestPoint,
   formatDistance,
@@ -26,6 +27,7 @@ import {
   type Language
 } from '../../utils/geo';
 import { startSosTorch, stopSosTorch } from '../../utils/flashlight';
+import { acquireScreenWakeLock } from '../../utils/wakeLock';
 import { SOS_MORSE_PATTERN, startSosWhistle, stopSosWhistle } from '../../utils/whistle';
 
 interface SOSViewProps {
@@ -55,7 +57,10 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   const [strobeWhite, setStrobeWhite] = useState(false);
   const [headingDeg, setHeadingDeg] = useState<number | null>(null);
   const [compassEnabled, setCompassEnabled] = useState(false);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
+
+  useEffect(() => acquireScreenWakeLock(setWakeLockActive), []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 15000);
@@ -239,11 +244,16 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
       <div className="mx-auto max-w-lg min-h-full px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-          <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#FF3B30] animate-ping" />
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#FF3B30] animate-ping shrink-0" />
             <span className="text-sm font-bold tracking-wide text-[#FF3B30]">
               {t.emergencyTitle}
             </span>
+            {wakeLockActive && (
+              <span className="rounded-md bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                {t.wakeLockActive}
+              </span>
+            )}
           </div>
           <button
             type="button"
@@ -274,7 +284,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
           </a>
 
           <a
-            href={`sms:?body=${encodeURIComponent(smsBody)}`}
+            href={buildSmsHref(smsBody)}
             className="btn-tactile min-h-14 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-base flex items-center justify-center gap-2.5"
           >
             <MessageSquareWarning className="w-5 h-5" />

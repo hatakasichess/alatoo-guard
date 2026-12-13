@@ -18,6 +18,7 @@ export interface SafetyTimerRecord {
   editSecret?: string;
   token: string;
   routeId: string;
+  routeName?: string;
   hikerName: string;
   contactName: string;
   contactPhoneOrTg: string;

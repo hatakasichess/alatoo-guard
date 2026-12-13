@@ -7,8 +7,10 @@ import {
   Compass,
   Mountain,
   Send,
+  Smartphone,
   Snowflake,
-  WifiOff
+  WifiOff,
+  X
 } from 'lucide-react';
 import { SURVIVAL_GUIDES, type SurvivalGuide } from '../../data/guides';
 import type { TranslationDict } from '../../i18n/translations';
@@ -18,6 +20,11 @@ interface GuidesViewProps {
   lang: Language;
   t: TranslationDict['guides'];
   telegramPromo: TranslationDict['telegramPromo'];
+  canShowPwaInstall?: boolean;
+  showPwaInstallGuide?: boolean;
+  onTriggerPwaInstall?: () => void;
+  onClosePwaInstallGuide?: () => void;
+  pwaInstall?: TranslationDict['pwaInstall'];
 }
 
 function GuideIcon({ icon }: { icon: SurvivalGuide['icon'] }) {
@@ -35,21 +42,65 @@ function GuideIcon({ icon }: { icon: SurvivalGuide['icon'] }) {
   }
 }
 
-export function GuidesView({ lang, t, telegramPromo }: GuidesViewProps) {
+export function GuidesView({
+  lang,
+  t,
+  telegramPromo,
+  canShowPwaInstall,
+  showPwaInstallGuide,
+  onTriggerPwaInstall,
+  onClosePwaInstallGuide,
+  pwaInstall
+}: GuidesViewProps) {
   const [openId, setOpenId] = useState<string>(SURVIVAL_GUIDES[0].id);
 
   return (
     <div className="space-y-4 pb-6">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
         <div>
           <h2 className="text-xl font-semibold text-white">{t.title}</h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 shrink-0 pt-1">
-          <WifiOff className="w-3.5 h-3.5" />
-          <span>{t.offlineBadge}</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canShowPwaInstall && pwaInstall && onTriggerPwaInstall && (
+            <button
+              type="button"
+              onClick={onTriggerPwaInstall}
+              className="btn-tactile min-h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 ring-1 ring-inset ring-sky-400/35 px-3 text-xs font-semibold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>{pwaInstall.installBtn}</span>
+            </button>
+          )}
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 shrink-0">
+            <WifiOff className="w-3.5 h-3.5" />
+            <span>{t.offlineBadge}</span>
+          </span>
+        </div>
       </div>
+
+      {canShowPwaInstall && showPwaInstallGuide && pwaInstall && (
+        <div className="surface-card ring-1 ring-sky-400/30 bg-sky-500/[0.06] p-3.5 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-200">
+              <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>{pwaInstall.guideTitle}</span>
+            </div>
+            {onClosePwaInstallGuide && (
+              <button
+                type="button"
+                onClick={onClosePwaInstallGuide}
+                aria-label={pwaInstall.closeBtn}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
+          <p className="text-[11px] text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
+        </div>
+      )}
 
       <div className="space-y-3">
         {SURVIVAL_GUIDES.map((guide) => {

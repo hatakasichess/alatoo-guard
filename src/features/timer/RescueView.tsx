@@ -32,6 +32,7 @@ interface RescueViewProps {
 interface RescueDisplayData {
   token: string;
   routeId: string;
+  routeName?: string;
   hikerName: string;
   clothingDesc: string;
   photoDataUrl?: string | null;
@@ -57,6 +58,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
         setRecord({
           token: remote.token,
           routeId: remote.routeId,
+          routeName: remote.routeName,
           hikerName: remote.hikerName,
           clothingDesc: remote.clothingDesc,
           photoDataUrl: remote.photoDataUrl,
@@ -79,6 +81,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
         setRecord({
           token: local.token,
           routeId: local.routeId,
+          routeName: local.routeName,
           hikerName: local.hikerName,
           clothingDesc: local.clothingDesc,
           photoDataUrl: local.photoDataUrl ?? null,
@@ -107,27 +110,31 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
     };
   }, [token]);
 
-  const route = record ? routes.find((r) => r.id === record.routeId) ?? routes[0] : null;
+  const matchedRoute = record ? routes.find((r) => r.id === record.routeId) ?? null : null;
+  const resolvedRouteName = record
+    ? matchedRoute
+      ? matchedRoute.name[lang]
+      : record.routeName || record.routeId
+    : '';
   const isOverdue =
     record &&
     (record.status === 'overdue' ||
       (record.status === 'active' && Date.now() > record.deadlineAt));
 
-  const emercomBrief =
-    record && route
-      ? buildEmercomBrief({
-          hikerName: record.hikerName,
-          routeName: route.name[lang],
-          minElevM: route.minElevationM,
-          maxElevM: route.maxElevationM,
-          deadlineAt: record.deadlineAt,
-          clothingDesc: record.clothingDesc,
-          lastLat: record.lastLat,
-          lastLon: record.lastLon,
-          lastAlt: record.lastAlt,
-          rescueUrl: `${window.location.origin}/#/rescue/${record.token}`
-        })
-      : '';
+  const emercomBrief = record
+    ? buildEmercomBrief({
+        hikerName: record.hikerName,
+        routeName: resolvedRouteName,
+        minElevM: matchedRoute?.minElevationM ?? null,
+        maxElevM: matchedRoute?.maxElevationM ?? null,
+        deadlineAt: record.deadlineAt,
+        clothingDesc: record.clothingDesc,
+        lastLat: record.lastLat,
+        lastLon: record.lastLon,
+        lastAlt: record.lastAlt,
+        rescueUrl: `${window.location.origin}/#/rescue/${record.token}`
+      })
+    : '';
 
   const copyBrief = async () => {
     if (!emercomBrief) return;
@@ -202,10 +209,10 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                 <div className="font-semibold text-white text-base mt-0.5">{record.hikerName}</div>
               </div>
 
-              {route && (
+              {resolvedRouteName && (
                 <div className="px-4 py-3">
                   <div className="text-[11px] text-slate-400">{t.route}</div>
-                  <div className="font-medium text-white mt-0.5">{route.name[lang]}</div>
+                  <div className="font-medium text-white mt-0.5">{resolvedRouteName}</div>
                 </div>
               )}
 

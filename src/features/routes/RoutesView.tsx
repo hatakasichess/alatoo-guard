@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'r
 import {
   AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
   CloudSun,
   Download,
@@ -10,7 +11,9 @@ import {
   MapPin,
   Search,
   Send,
+  Share2,
   Shield,
+  Smartphone,
   Trash2,
   X
 } from 'lucide-react';
@@ -24,7 +27,7 @@ import {
   getMountainWeather,
   type WeatherResult
 } from '../../services/weather';
-import type { Language } from '../../utils/geo';
+import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { parseGpxFileToRoutes } from '../../utils/gpx';
 import {
   filterAndSortCorridors,
@@ -42,6 +45,11 @@ interface RoutesViewProps {
   onSelectRouteAndStartTimer: (routeId: string) => void;
   onImportCustomRoutes: (routes: MountainRoute[]) => Promise<void>;
   onDeleteCustomRoute: (id: string) => Promise<void>;
+  canShowPwaInstall?: boolean;
+  showPwaInstallGuide?: boolean;
+  onTriggerPwaInstall?: () => void;
+  onClosePwaInstallGuide?: () => void;
+  pwaInstall?: TranslationDict['pwaInstall'];
 }
 
 function ElevationSparkline({ profile }: { profile: number[] }) {
@@ -133,12 +141,18 @@ export function RoutesView({
   onSelectRouteAndOpenMap,
   onSelectRouteAndStartTimer,
   onImportCustomRoutes,
-  onDeleteCustomRoute
+  onDeleteCustomRoute,
+  canShowPwaInstall,
+  showPwaInstallGuide,
+  onTriggerPwaInstall,
+  onClosePwaInstallGuide,
+  pwaInstall
 }: RoutesViewProps) {
   const [packs, setPacks] = useState<Record<string, OfflinePackRecord>>({});
   const [weatherMap, setWeatherMap] = useState<Record<string, WeatherResult | null>>({});
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [copiedRouteId, setCopiedRouteId] = useState<string | null>(null);
 
   const [regionFilter, setRegionFilter] = useState<'all' | RegionCode>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | RouteCategory>('all');
@@ -276,6 +290,30 @@ export function RoutesView({
     window.setTimeout(() => setGpxFeedback(null), 4500);
   };
 
+  const handleShareRoute = async (route: MountainRoute) => {
+    const shareUrl = buildRouteShareUrl(window.location.origin, route.id);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${route.name[lang]} — AlaToo Guard`,
+          url: shareUrl
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedRouteId(route.id);
+      window.setTimeout(() => {
+        setCopiedRouteId((prev) => (prev === route.id ? null : prev));
+      }, 2200);
+    } catch {
+      // Ignore clipboard failures on restricted contexts
+    }
+  };
+
   const resetAllFilters = () => {
     setRegionFilter('all');
     setCategoryFilter('all');
@@ -297,20 +335,33 @@ export function RoutesView({
 
   return (
     <div className="space-y-3.5 pb-6">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
         <div>
           <h2 className="text-xl font-semibold text-white">{t.title}</h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => gpxInputRef.current?.click()}
-          className="btn-tactile hover-surface shrink-0 min-h-10 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
-        >
-          <FileUp className="w-3.5 h-3.5 text-sky-400" />
-          <span>{t.importGpx}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canShowPwaInstall && pwaInstall && onTriggerPwaInstall && (
+            <button
+              type="button"
+              onClick={onTriggerPwaInstall}
+              className="btn-tactile min-h-10 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 ring-1 ring-inset ring-sky-400/35 px-3 text-xs font-semibold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              <span>{pwaInstall.installBtn}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => gpxInputRef.current?.click()}
+            className="btn-tactile hover-surface min-h-10 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+          >
+            <FileUp className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>{t.importGpx}</span>
+          </button>
+        </div>
         <input
           ref={gpxInputRef}
           type="file"
@@ -320,6 +371,29 @@ export function RoutesView({
           className="hidden"
         />
       </div>
+
+      {canShowPwaInstall && showPwaInstallGuide && pwaInstall && (
+        <div className="surface-card ring-1 ring-sky-400/30 bg-sky-500/[0.06] p-3.5 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-200">
+              <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>{pwaInstall.guideTitle}</span>
+            </div>
+            {onClosePwaInstallGuide && (
+              <button
+                type="button"
+                onClick={onClosePwaInstallGuide}
+                aria-label={pwaInstall.closeBtn}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
+          <p className="text-[11px] text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
+        </div>
+      )}
 
       {/* Instant Search Bar */}
       <div className="relative">
@@ -803,6 +877,30 @@ export function RoutesView({
                       <>
                         <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span>{t.downloadOffline}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleShareRoute(route)}
+                    aria-label={copiedRouteId === route.id ? t.routeLinkCopied : t.shareRoute}
+                    title={copiedRouteId === route.id ? t.routeLinkCopied : t.shareRoute}
+                    className={`btn-tactile min-h-11 rounded-xl px-3 text-xs font-medium flex items-center justify-center gap-1.5 ring-1 ring-inset cursor-pointer ${
+                      copiedRouteId === route.id
+                        ? 'bg-emerald-500/15 ring-emerald-500/35 text-emerald-300'
+                        : 'hover-surface bg-white/[0.05] ring-white/[0.09] text-slate-200'
+                    }`}
+                  >
+                    {copiedRouteId === route.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>{t.routeLinkCopied}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="hidden sm:inline">{t.shareRoute}</span>
                       </>
                     )}
                   </button>

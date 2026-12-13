@@ -152,8 +152,8 @@ export function formatBishkekDateTime(ms: number): string {
 export interface EmercomBriefParams {
   hikerName: string;
   routeName: string;
-  minElevM: number;
-  maxElevM: number;
+  minElevM?: number | null;
+  maxElevM?: number | null;
   deadlineAt: number;
   clothingDesc: string;
   lastLat?: number | null;
@@ -183,10 +183,19 @@ export function buildEmercomBrief(params: EmercomBriefParams): string {
     ? `https://maps.google.com/?q=${params.lastLat},${params.lastLon}`
     : null;
 
+  const hasElev =
+    typeof params.minElevM === 'number' &&
+    Number.isFinite(params.minElevM) &&
+    typeof params.maxElevM === 'number' &&
+    Number.isFinite(params.maxElevM);
+  const routeLine = hasElev
+    ? `Маршрут: ${params.routeName} (${params.minElevM}–${params.maxElevM} м)`
+    : `Маршрут: ${params.routeName}`;
+
   return [
     `🚨 СВОДКА ДЛЯ МЧС КР (112) — ALATOO GUARD`,
     `Турист: ${params.hikerName}`,
-    `Маршрут: ${params.routeName} (${params.minElevM}–${params.maxElevM} м)`,
+    routeLine,
     `Контрольное время (Бишкек): ${formatBishkekDateTime(params.deadlineAt)}`,
     `Одежда / приметы: ${params.clothingDesc || '—'}`,
     `Последние GPS-координаты: ${coordLine}`,
@@ -515,4 +524,69 @@ export function buildTacticalGridGeoJSON(
   }
 
   return { type: 'FeatureCollection', features };
+}
+
+/**
+ * Detects iOS / iPadOS browsers (including iPadOS 13+ reporting MacIntel with touch points)
+ * because Apple Messages requires `sms:&body=...` instead of `sms:?body=...`.
+ */
+export function isAppleMobilePlatform(
+  userAgent?: string,
+  platform?: string,
+  maxTouchPoints?: number
+): boolean {
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  const ua = userAgent ?? nav?.userAgent ?? '';
+  const plat = platform ?? nav?.platform ?? '';
+  const touchPoints = maxTouchPoints ?? nav?.maxTouchPoints ?? 0;
+  return /(iPhone|iPad|iPod)/i.test(ua) || (/Mac/i.test(plat) && touchPoints > 1);
+}
+
+/**
+ * Builds an SMS URI with the platform-appropriate delimiter before `body=`.
+ */
+export function buildSmsHref(
+  body: string,
+  userAgent?: string,
+  platform?: string,
+  maxTouchPoints?: number
+): string {
+  const delimiter = isAppleMobilePlatform(userAgent, platform, maxTouchPoints) ? '&' : '?';
+  return `sms:${delimiter}body=${encodeURIComponent(body)}`;
+}
+
+const VALID_ROUTE_ID_RE = /^[a-zA-Z0-9._-]{1,120}$/;
+
+/**
+ * Extracts a route ID from `#/route/<id>`, `#/route/<id>?...`, or `?route=<id>` URL parameters.
+ */
+export function extractRouteIdFromUrl(hash: string, search: string): string | null {
+  let candidate: string | null = null;
+  if (hash.startsWith('#/route/')) {
+    const raw = hash.slice('#/route/'.length).split(/[?#]/)[0] ?? '';
+    try {
+      candidate = decodeURIComponent(raw).trim();
+    } catch {
+      candidate = raw.trim();
+    }
+  } else {
+    const searchParam = new URLSearchParams(search).get('route');
+    if (searchParam) {
+      candidate = searchParam.trim();
+    } else if (hash.includes('?')) {
+      const hashQuery = hash.slice(hash.indexOf('?'));
+      const hashParam = new URLSearchParams(hashQuery).get('route');
+      if (hashParam) {
+        candidate = hashParam.trim();
+      }
+    }
+  }
+  return candidate && VALID_ROUTE_ID_RE.test(candidate) ? candidate : null;
+}
+
+/**
+ * Builds a canonical shareable deep-link URL that opens a specific route on the Map tab.
+ */
+export function buildRouteShareUrl(origin: string, routeId: string): string {
+  return `${origin.replace(/\/+$/, '')}/#/route/${encodeURIComponent(routeId)}`;
 }

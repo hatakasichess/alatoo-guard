@@ -232,6 +232,7 @@ export const BOT_I18N = {
     btnSos: '🆘 Помощь 112 / GPS',
     btnHelp: '❓ Как это работает',
     btnApp: '🌐 Открыть AlaToo Guard',
+    btnChannel: '📢 Канал @alatooguard',
     btnRescueCard: '🗺 Карточка спасения',
     btnRefresh: '🔄 Обновить статус',
     btnMaps: '📍 Google Maps',
@@ -321,6 +322,7 @@ export const BOT_I18N = {
     sessionCancelledBody: (name) => `👤 <b>${escapeHtml(name)}</b> отменил(а) таймер выхода.`,
     overdueTitle: '🚨 <b>ALATOO GUARD — ТРЕВОГА!</b>',
     overdueSubtitle: 'Человек не отметился в контрольное время (Dead Man’s Switch).',
+    overduePhotoCaption: (name) => `📸 Фото одежды / снаряжения: <b>${escapeHtml(name)}</b>`,
     overdueFooter: '☎️ Попробуйте позвонить/SMS. Если нет ответа — срочно звоните <b>112 (МЧС КР)</b>!'
   },
 
@@ -334,6 +336,7 @@ export const BOT_I18N = {
     btnSos: '🆘 Жардам 112 / GPS',
     btnHelp: '❓ Кантип иштейт',
     btnApp: '🌐 AlaToo Guard ачуу',
+    btnChannel: '📢 Канал @alatooguard',
     btnRescueCard: '🗺 Куткаруу баракчасы',
     btnRefresh: '🔄 Абалды жаңылоо',
     btnMaps: '📍 Google Maps',
@@ -423,6 +426,7 @@ export const BOT_I18N = {
     sessionCancelledBody: (name) => `👤 <b>${escapeHtml(name)}</b> чыгуу таймерин токтотту.`,
     overdueTitle: '🚨 <b>ALATOO GUARD — ТРЕВОГА!</b>',
     overdueSubtitle: 'Турист белгиленген убакта кайтканын билдирген жок (Dead Man’s Switch).',
+    overduePhotoCaption: (name) => `📸 Кийим / жабдуу сүрөтү: <b>${escapeHtml(name)}</b>`,
     overdueFooter: '☎️ Адегенде чалып/SMS жазып көрүңүз. Жооп жок болсо — тез <b>112 (ӨКМ КР)</b> номерине чалыңыз!'
   },
 
@@ -436,6 +440,7 @@ export const BOT_I18N = {
     btnSos: '🆘 112 / GPS Help',
     btnHelp: '❓ How It Works',
     btnApp: '🌐 Open AlaToo Guard',
+    btnChannel: '📢 Channel @alatooguard',
     btnRescueCard: '🗺 Rescue Card',
     btnRefresh: '🔄 Refresh Status',
     btnMaps: '📍 Google Maps',
@@ -525,6 +530,7 @@ export const BOT_I18N = {
     sessionCancelledBody: (name) => `👤 <b>${escapeHtml(name)}</b> cancelled the hike timer.`,
     overdueTitle: '🚨 <b>ALATOO GUARD — EMERGENCY ALERT!</b>',
     overdueSubtitle: 'Hiker missed their scheduled check-in deadline (Dead Man’s Switch).',
+    overduePhotoCaption: (name) => `📸 Clothing / gear photo: <b>${escapeHtml(name)}</b>`,
     overdueFooter: '☎️ Try calling or sending SMS first. If unreachable — call <b>112 (EMERCOM KG)</b> immediately!'
   }
 };
@@ -729,6 +735,79 @@ async function sendTelegramLocation(botToken, chatId, lat, lon) {
   return Boolean(res?.ok);
 }
 
+export function parseImageDataUrl(dataUrl) {
+  if (typeof dataUrl !== 'string') return null;
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!match) return null;
+  const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+  const base64Clean = match[2].replace(/\s+/g, '');
+  if (!base64Clean || base64Clean.length > 400000) return null;
+  try {
+    const binStr = atob(base64Clean);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+    return { bytes, mimeType, filename: `hiker-gear.${ext}` };
+  } catch {
+    return null;
+  }
+}
+
+async function postTelegramPhotoForm(botToken, chatId, parsed, caption, useHtml) {
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('photo', new Blob([parsed.bytes], { type: parsed.mimeType }), parsed.filename);
+  if (caption) {
+    form.append('caption', caption);
+    if (useHtml) form.append('parse_mode', 'HTML');
+  }
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+    method: 'POST',
+    body: form
+  });
+  return await res.json();
+}
+
+async function sendTelegramDataUrlPhoto(botToken, chatId, photoDataUrl, htmlCaption = '') {
+  if (!botToken || !chatId) return false;
+  const parsed = parseImageDataUrl(photoDataUrl);
+  if (!parsed) return false;
+  try {
+    let json = await postTelegramPhotoForm(botToken, chatId, parsed, htmlCaption, Boolean(htmlCaption));
+    if (!json?.ok && String(json?.description ?? '').toLowerCase().includes("can't parse entities")) {
+      json = await postTelegramPhotoForm(
+        botToken,
+        chatId,
+        parsed,
+        stripHtmlForPlainFallback(htmlCaption),
+        false
+      );
+    }
+    if (!json?.ok) {
+      console.error(
+        JSON.stringify({
+          message: 'telegram_api_error',
+          method: 'sendPhoto',
+          error_code: json?.error_code ?? 400,
+          description: String(json?.description ?? 'Unknown error')
+        })
+      );
+    }
+    return Boolean(json?.ok);
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: 'telegram_api_fetch_error',
+        method: 'sendPhoto',
+        error: err instanceof Error ? err.message : 'Network error'
+      })
+    );
+    return false;
+  }
+}
+
 async function answerTelegramCallback(botToken, callbackQueryId, text = '') {
   if (!botToken || !callbackQueryId) return false;
   const payload = {
@@ -910,6 +989,7 @@ export function buildMainMenuMarkup(lang, appBaseUrl) {
         { text: loc.btnHelp, callback_data: 'menu:help' },
         { text: loc.btnApp, url: appBaseUrl }
       ],
+      [{ text: loc.btnChannel, url: 'https://t.me/alatooguard' }],
       buildLanguageSelectorRow(l, 'home')
     ]
   };
@@ -920,7 +1000,10 @@ export function buildSubScreenMarkup(lang, screen, appBaseUrl) {
   const loc = BOT_I18N[l];
   return {
     inline_keyboard: [
-      [{ text: loc.btnApp, url: appBaseUrl }],
+      [
+        { text: loc.btnApp, url: appBaseUrl },
+        { text: loc.btnChannel, url: 'https://t.me/alatooguard' }
+      ],
       [{ text: loc.btnBackMenu, callback_data: 'menu:home' }],
       buildLanguageSelectorRow(l, screen)
     ]
@@ -1236,7 +1319,7 @@ async function handleCreateSession(request, env, ctx) {
 
   const now = Date.now();
   const ipHash = await getClientIpHash(request, 'alatoo-rl-v1');
-  const rl = await consumeRateLimit(env.DB, `session:${ipHash}`, 10, 3600 * 1000, now);
+  const rl = await consumeRateLimit(env.DB, `session:${ipHash}`, 50, 3600 * 1000, now);
   if (!rl.allowed) {
     return jsonResponse(
       request,
@@ -2219,12 +2302,21 @@ async function runOverdueCheck(env) {
     let sentStatus = 'no_recipient';
     if (env.TELEGRAM_BOT_TOKEN && recipient) {
       const recipientLang = await getSubscriberLang(env.DB, recipient, row.lang);
+      const loc = BOT_I18N[recipientLang];
       const sent = await sendTelegramMessage(
         env.TELEGRAM_BOT_TOKEN,
         recipient,
         buildOverdueTelegramAlert(row, appBaseUrl, recipientLang),
         buildOverdueReplyMarkup(row, appBaseUrl, recipientLang)
       );
+      if (sent && row.photo_data_url) {
+        await sendTelegramDataUrlPhoto(
+          env.TELEGRAM_BOT_TOKEN,
+          recipient,
+          row.photo_data_url,
+          loc.overduePhotoCaption(row.hiker_name)
+        );
+      }
       if (sent && row.last_lat !== null && row.last_lon !== null) {
         await sendTelegramLocation(env.TELEGRAM_BOT_TOKEN, recipient, row.last_lat, row.last_lon);
       }

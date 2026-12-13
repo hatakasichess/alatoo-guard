@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, Clock, Map as MapIcon, Mountain, ShieldAlert } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
@@ -33,7 +33,7 @@ import {
   stopNativeBackgroundGps
 } from './services/nativeGps';
 import type { LiveGpsFix } from './types/gps';
-import type { Language } from './utils/geo';
+import { extractRouteIdFromUrl, type Language } from './utils/geo';
 import {
   communityReportToRescuePoint,
   filterUnsyncedOrUnverifiedPending,
@@ -42,6 +42,11 @@ import {
 } from './utils/reports';
 
 type ActiveTab = 'routes' | 'map' | 'timer' | 'guides';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 const DISCLAIMER_KEY = 'alatoo_guard_disclaimer_accepted_v1';
 const LANG_KEY = 'alatoo_guard_lang';
@@ -72,10 +77,26 @@ export function App() {
   const [verifiedReports, setVerifiedReports] = useState<CommunityReportRecord[]>([]);
   const [pendingReports, setPendingReports] = useState<PendingReportRecord[]>([]);
   const [nearDeadlineTimer, setNearDeadlineTimer] = useState<SafetyTimerRecord | null>(null);
+  const [hasActiveTimer, setHasActiveTimer] = useState<boolean>(false);
   const [selectedRouteId, setSelectedRouteId] = useState<string>(MOUNTAIN_ROUTES[0].id);
   const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
   const [sosActive, setSosActive] = useState(false);
   const [rescueToken, setRescueToken] = useState<string | null>(() => extractRescueToken());
+  const [routeDeepLinkUrl, setRouteDeepLinkUrl] = useState<string>(
+    () => `${window.location.hash}|${window.location.search}`
+  );
+  const handledDeepLinkRef = useRef<string | null>(null);
+
+  // PWA install prompt / guide state
+  const [isStandalone, setIsStandalone] = useState<boolean>(() => {
+    const nav = navigator as Navigator & { standalone?: boolean };
+    return Boolean(
+      window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true
+    );
+  });
+  const [deferredInstallPrompt, setDeferredInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [showPwaInstallGuide, setShowPwaInstallGuide] = useState<boolean>(false);
 
   // GPS & Breadcrumb tracking state
   const [realFix, setRealFix] = useState<LiveGpsFix | null>(null);
@@ -270,23 +291,76 @@ export function App() {
   }, [lang]);
 
   useEffect(() => {
+    const requestedRouteId = extractRouteIdFromUrl(window.location.hash, window.location.search);
+    if (!requestedRouteId || handledDeepLinkRef.current === routeDeepLinkUrl) return;
+    const match = allRoutes.find((r) => r.id === requestedRouteId);
+    if (!match) return;
+    handledDeepLinkRef.current = routeDeepLinkUrl;
+    setSelectedRouteId(match.id);
+    setActiveTab('map');
+  }, [allRoutes, routeDeepLinkUrl]);
+
+  const refreshActiveTimerFlag = useCallback(async () => {
+    const count = await db.safetyTimers.where('status').equals('active').count();
+    setHasActiveTimer(count > 0);
+  }, []);
+
+  useEffect(() => {
+    void refreshActiveTimerFlag();
+  }, [refreshActiveTimerFlag]);
+
+  useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
-    const onHashChange = () => setRescueToken(extractRescueToken());
+    const onHashChange = () => {
+      setRescueToken(extractRescueToken());
+      handledDeepLinkRef.current = null;
+      setRouteDeepLinkUrl(`${window.location.hash}|${window.location.search}`);
+    };
+    const onBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setIsStandalone(true);
+      setDeferredInstallPrompt(null);
+      setShowPwaInstallGuide(false);
+    };
 
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', onAppInstalled);
     };
   }, []);
 
-  // Watch GPS whenever tracking is active, or user is on Map / SOS
+  const handleTriggerPwaInstall = async () => {
+    if (deferredInstallPrompt) {
+      try {
+        await deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setDeferredInstallPrompt(null);
+          setShowPwaInstallGuide(false);
+          return;
+        }
+      } catch {
+        // Fall through to manual guide when prompt fails
+      }
+    }
+    setShowPwaInstallGuide((prev) => !prev);
+  };
+
+  // Watch GPS whenever tracking is active, a Safety Timer is armed, or user is on Map / SOS
   useEffect(() => {
-    const shouldWatch = isTracking || activeTab === 'map' || sosActive;
+    const shouldWatch = isTracking || hasActiveTimer || activeTab === 'map' || sosActive;
     if (!shouldWatch) {
       return;
     }
@@ -356,7 +430,7 @@ export function App() {
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [isTracking, activeTab, sosActive, ecoMode, lang]);
+  }, [isTracking, hasActiveTimer, activeTab, sosActive, ecoMode, lang]);
 
   // Persist breadcrumbs when tracking is active
   useEffect(() => {
@@ -396,12 +470,17 @@ export function App() {
       });
 
       if (!activeTimer.syncedToCloud && activeTimer.editSecret) {
-        const created = await createCloudSession({
-          ...activeTimer,
-          lastLat: effectiveFix.lat,
-          lastLon: effectiveFix.lon,
-          lastAlt: effectiveFix.altitudeM
-        });
+        const routeName =
+          activeTimer.routeName ?? allRoutes.find((r) => r.id === activeTimer.routeId)?.name[lang];
+        const created = await createCloudSession(
+          {
+            ...activeTimer,
+            lastLat: effectiveFix.lat,
+            lastLon: effectiveFix.lon,
+            lastAlt: effectiveFix.altitudeM
+          },
+          { routeName, lang }
+        );
         if (created.ok) {
           await db.safetyTimers.update(activeTimer.id, {
             syncedToCloud: true,
@@ -430,6 +509,7 @@ export function App() {
       const activeTimers = await db.safetyTimers.where('status').equals('active').toArray();
       if (!active) return;
       const timer = activeTimers[0] ?? null;
+      setHasActiveTimer(Boolean(timer));
       if (!timer) {
         setNearDeadlineTimer(null);
         return;
@@ -478,6 +558,7 @@ export function App() {
       });
     }
     setNearDeadlineTimer(null);
+    setHasActiveTimer(false);
   };
 
   if (rescueToken) {
@@ -604,6 +685,11 @@ export function App() {
             }}
             onImportCustomRoutes={handleImportCustomRoutes}
             onDeleteCustomRoute={handleDeleteCustomRoute}
+            canShowPwaInstall={!isStandalone}
+            showPwaInstallGuide={showPwaInstallGuide}
+            onTriggerPwaInstall={() => void handleTriggerPwaInstall()}
+            onClosePwaInstallGuide={() => setShowPwaInstallGuide(false)}
+            pwaInstall={t.pwaInstall}
           />
         )}
 
@@ -656,11 +742,21 @@ export function App() {
               window.location.hash = `#/rescue/${token}`;
               setRescueToken(token);
             }}
+            onTimerStateChange={() => void refreshActiveTimerFlag()}
           />
         )}
 
         {activeTab === 'guides' && (
-          <GuidesView lang={lang} t={t.guides} telegramPromo={t.telegramPromo} />
+          <GuidesView
+            lang={lang}
+            t={t.guides}
+            telegramPromo={t.telegramPromo}
+            canShowPwaInstall={!isStandalone}
+            showPwaInstallGuide={showPwaInstallGuide}
+            onTriggerPwaInstall={() => void handleTriggerPwaInstall()}
+            onClosePwaInstallGuide={() => setShowPwaInstallGuide(false)}
+            pwaInstall={t.pwaInstall}
+          />
         )}
       </main>
 
