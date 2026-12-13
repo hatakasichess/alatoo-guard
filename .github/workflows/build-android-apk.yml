@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# A newer push supersedes an older build, so an older run can never move
+# latest-apk back to an older commit.
+concurrency:
+  group: android-apk-release
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -69,10 +75,20 @@ jobs:
             alatoo-guard.aab
           if-no-files-found: ignore
 
+      # action-gh-release only sets the tag's commit when it creates the tag, so move the
+      # existing rolling tag to the commit this APK was built from.
+      - name: Move latest-apk tag to this commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git tag -f latest-apk "$GITHUB_SHA"
+          git push -f origin refs/tags/latest-apk
+
       - name: Publish rolling APK release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest-apk
+          target_commitish: ${{ github.sha }}
           name: AlaToo Guard Android APK (Latest)
           body: |
             Automatically built Android build from `main` with native locked-screen background GPS and hardware camera LED SOS Morse torch.
