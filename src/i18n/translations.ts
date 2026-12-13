@@ -248,6 +248,7 @@ export interface TranslationDict {
     sendSms: string;
     smsRecipient: string;
     smsNoRecipient: string;
+    smsNot112Note: string;
     copyCoords: string;
     copied: string;
     coordsLabel: string;
@@ -592,6 +593,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sendSms: 'SOS SMS ЖӨНӨТҮҮ',
       smsRecipient: 'SMS кимге',
       smsNoRecipient: 'Алуучуну SMS тиркемесинде тандаңыз. Таймерге байланыш номерин жазсаңыз, ал өзү коюлат.',
+      smsNot112Note: "112 SMS кабыл алары тастыкталган эмес — адегенде 112ге чалыңыз. SOS-SMS жакыныңызга барат, ал координаттарды куткаруучуларга берет.",
       copyCoords: 'Координатты көчүрүү',
       copied: 'Көчүрүлдү',
       coordsLabel: 'Координаттар',
@@ -938,6 +940,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sendSms: 'ОТПРАВИТЬ SOS-SMS',
       smsRecipient: 'SMS получит',
       smsNoRecipient: 'Получателя выберите в приложении SMS. Укажите номер в таймере «Я вернулся» — он подставится сам.',
+      smsNot112Note: "Нет подтверждения, что 112 принимает SMS, — сначала звоните 112. SOS-SMS уйдёт вашему близкому, чтобы он передал координаты спасателям.",
       copyCoords: 'Копировать координаты',
       copied: 'Скопировано',
       coordsLabel: 'Координаты',
@@ -1284,6 +1287,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sendSms: 'SEND SOS SMS',
       smsRecipient: 'SMS goes to',
       smsNoRecipient: 'Pick the recipient in your SMS app. Add a phone number in the check-in timer and it will be filled in.',
+      smsNot112Note: "There's no confirmation that 112 accepts SMS — call 112 first. The SOS SMS goes to someone you trust, who can pass your coordinates to rescuers.",
       copyCoords: 'Copy Coords',
       copied: 'Copied',
       coordsLabel: 'Coordinates',
