@@ -4,6 +4,7 @@ import {
   buildRouteDirectionChevrons,
   buildRouteShareUrl,
   buildSmsHref,
+  extractPhoneNumber,
   buildSosSmsBody,
   buildTacticalGridGeoJSON,
   calculateBearing,
@@ -199,5 +200,31 @@ describe('geo safety utilities', () => {
     expect(brief).toContain('Маршрут: Custom GPX Track\n');
     expect(brief).not.toContain('null');
     expect(brief).not.toContain('undefined');
+  });
+});
+
+describe('SOS SMS recipient', () => {
+  it('extracts dialable numbers from the timer contact field', () => {
+    expect(extractPhoneNumber('+996 555 12-34-56')).toBe('+996555123456');
+    expect(extractPhoneNumber('0555 123 456')).toBe('+996555123456');
+    expect(extractPhoneNumber('Мама 0700-11-22-33')).toBe('+996700112233');
+    expect(extractPhoneNumber('996 770 123 456')).toBe('+996770123456');
+    expect(extractPhoneNumber('+7 (912) 345-67-89')).toBe('+79123456789');
+  });
+
+  it('ignores Telegram handles, links and junk', () => {
+    expect(extractPhoneNumber('@aibek_kg')).toBeNull();
+    expect(extractPhoneNumber('https://t.me/aibek')).toBeNull();
+    expect(extractPhoneNumber('Айбек')).toBeNull();
+    expect(extractPhoneNumber('12345')).toBeNull();
+    expect(extractPhoneNumber('')).toBeNull();
+    expect(extractPhoneNumber(undefined)).toBeNull();
+  });
+
+  it('puts the recipient before the body delimiter', () => {
+    const iphoneUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)';
+    expect(buildSmsHref('SOS', iphoneUa, 'iPhone', 5, '+996555123456')).toBe('sms:+996555123456&body=SOS');
+    expect(buildSmsHref('SOS', 'Android', 'Linux armv8l', 5, '+996555123456')).toBe('sms:+996555123456?body=SOS');
+    expect(buildSmsHref('SOS', 'Android', 'Linux armv8l', 5, null)).toBe('sms:?body=SOS');
   });
 });

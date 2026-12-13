@@ -3,13 +3,8 @@ import { Check, Download, Instagram, Link2, Loader2, RotateCcw, Share2, X } from
 import type { MountainRoute } from '../data/routes';
 import type { TranslationDict } from '../i18n/translations';
 import { buildRouteShareUrl, type Language } from '../utils/geo';
-import {
-  canShareFiles,
-  downloadBlob,
-  renderRouteStory,
-  shareStoryImage,
-  storyFile
-} from '../utils/storyImage';
+import { canShareFile, isNativeApp, NATIVE_SAVE_FOLDER, saveFile, shareFile } from '../utils/fileExport';
+import { renderRouteStory } from '../utils/storyImage';
 
 interface StoryPreviewModalProps {
   route: MountainRoute;
@@ -19,7 +14,7 @@ interface StoryPreviewModalProps {
 }
 
 type Status = 'loading' | 'ready' | 'error';
-type Feedback = 'downloaded' | 'copied' | 'shareFailed' | null;
+type Feedback = 'downloaded' | 'copied' | 'shareFailed' | 'saveFailed' | null;
 
 /**
  * Shows the generated story image first, with explicit actions underneath (share to
@@ -60,8 +55,9 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
-  const file = useMemo(() => (blob ? storyFile(blob, fileName) : null), [blob, fileName]);
-  const canShare = file !== null && canShareFiles(file);
+  const file = useMemo(() => (blob ? new File([blob], fileName, { type: 'image/png' }) : null), [blob, fileName]);
+  const canShare = file !== null && canShareFile(file);
+  const native = isNativeApp();
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -84,14 +80,15 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
 
   const handleShare = async () => {
     if (!file) return;
-    const ok = await shareStoryImage(file, route.name[lang]);
+    const ok = await shareFile(file, route.name[lang]);
     if (!ok) flash('shareFailed');
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!blob) return;
-    downloadBlob(blob, fileName);
-    flash('downloaded');
+    const result = await saveFile(blob, fileName, route.name[lang]);
+    if (result === 'saved') flash('downloaded');
+    else if (result === 'failed') flash('saveFailed');
   };
 
   const handleCopyLink = async () => {
@@ -177,7 +174,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={handleDownload}
+              onClick={() => void handleDownload()}
               disabled={status !== 'ready'}
               className={
                 canShare
@@ -200,7 +197,15 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
         </div>
 
         <p className="text-xs text-slate-400 leading-relaxed" aria-live="polite">
-          {feedback === 'shareFailed' ? t.storyShareFailed : canShare ? t.storyHintShare : t.storyHintDownload}
+          {feedback === 'shareFailed'
+            ? t.storyShareFailed
+            : feedback === 'saveFailed'
+              ? t.storySaveFailed
+              : feedback === 'downloaded' && native
+                ? `${t.storySavedTo} Documents/${NATIVE_SAVE_FOLDER}`
+                : canShare
+                  ? t.storyHintShare
+                  : t.storyHintDownload}
         </p>
       </div>
     </div>
