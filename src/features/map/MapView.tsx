@@ -679,6 +679,8 @@ export function MapView({
       })
         .setLngLat(start)
         .addTo(map);
+      // MapLibre labels every marker "Map marker"; ours show their own text, which then names them.
+      startMarkerRef.current.getElement().removeAttribute('aria-label');
 
       finishMarkerRef.current = new maplibregl.Marker({
         element: buildEndpointElement(t.finishMarker, route.maxElevationM, '#FF5500', elevUnit),
@@ -687,6 +689,7 @@ export function MapView({
       })
         .setLngLat(finish)
         .addTo(map);
+      finishMarkerRef.current.getElement().removeAttribute('aria-label');
     }
 
     if (fittedRouteIdRef.current !== route.id) {
