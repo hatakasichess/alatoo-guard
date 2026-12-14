@@ -105,7 +105,13 @@ export const FORECAST_I18N = {
     tooMany: 'Эскертмелер өтө көп. Мурункуларынын бирин жокко чыгарыңыз.',
     btnCancel: 'Эскертмени жокко чыгаруу',
     btnApp: 'Тиркемени ачуу',
-    cancelled: 'Эскертме жокко чыгарылды.'
+    cancelled: 'Эскертме жокко чыгарылды.',
+    listTitle: '🔔 <b>Аба ырайы боюнча эскертмелериңиз</b>',
+    listItem: (date, elev) => `• ${date} — маршруттун эң бийик чекити, ${elev} м`,
+    listHint: 'Жокко чыгаруу үчүн төмөнкү баскычты басыңыз.',
+    listEmpty:
+      'Аба ырайы боюнча эскертме жок. Тиркемеден маршрутту ачып, «Эртеңкиге план» бөлүмүндө эскертүү баскычын басыңыз.',
+    btnCancelItem: (date, elev) => `✖ ${date} · ${elev} м`
   },
   ru: {
     title: (date, elev) => `⛰ <b>Прогноз на ${date}</b> — высшая точка маршрута (${elev} м)`,
@@ -125,7 +131,13 @@ export const FORECAST_I18N = {
     tooMany: 'Слишком много напоминаний. Отмените одно из прежних.',
     btnCancel: 'Отменить напоминание',
     btnApp: 'Открыть приложение',
-    cancelled: 'Напоминание отменено.'
+    cancelled: 'Напоминание отменено.',
+    listTitle: '🔔 <b>Ваши напоминания о погоде</b>',
+    listItem: (date, elev) => `• ${date} — высшая точка маршрута, ${elev} м`,
+    listHint: 'Чтобы отменить, нажмите кнопку ниже.',
+    listEmpty:
+      'Напоминаний о погоде нет. Откройте маршрут в приложении и нажмите кнопку напоминания в «Плане на завтра».',
+    btnCancelItem: (date, elev) => `✖ ${date} · ${elev} м`
   },
   en: {
     title: (date, elev) => `⛰ <b>Forecast for ${date}</b> — the route's high point (${elev} m)`,
@@ -145,7 +157,12 @@ export const FORECAST_I18N = {
     tooMany: 'Too many reminders. Cancel one of the earlier ones.',
     btnCancel: 'Cancel reminder',
     btnApp: 'Open the app',
-    cancelled: 'Reminder cancelled.'
+    cancelled: 'Reminder cancelled.',
+    listTitle: '🔔 <b>Your weather reminders</b>',
+    listItem: (date, elev) => `• ${date}: the route's high point, ${elev} m`,
+    listHint: 'Tap a button below to cancel one.',
+    listEmpty: 'No weather reminders. Open a route in the app and tap the reminder button in "Plan for tomorrow".',
+    btnCancelItem: (date, elev) => `✖ ${date} · ${elev} m`
   }
 };
 
@@ -275,4 +292,38 @@ export async function sendDueReminders(env, nowMs, deps) {
     if (ok) sent++;
   }
   return sent;
+}
+
+/** Reminders still to be sent for this chat, soonest first. */
+export async function listPendingReminders(db, chatId) {
+  await ensureReminderTable(db);
+  const { results } = await db
+    .prepare(
+      'SELECT id, hike_date, elevation_m FROM weather_reminders WHERE chat_id = ? AND sent_at IS NULL ORDER BY hike_date, created_at'
+    )
+    .bind(chatId)
+    .all();
+  return results ?? [];
+}
+
+export async function deleteReminder(db, chatId, id) {
+  await ensureReminderTable(db);
+  await db.prepare('DELETE FROM weather_reminders WHERE id = ? AND chat_id = ?').bind(id, chatId).run();
+}
+
+/** /reminders: the list with one cancel button per reminder (callback `wxl:<id>` re-renders it). */
+export function buildRemindersList(lang, rows, appBaseUrl) {
+  const loc = FORECAST_I18N[lang] ?? FORECAST_I18N.ru;
+  if (rows.length === 0) {
+    return { text: loc.listEmpty, markup: { inline_keyboard: [[{ text: loc.btnApp, url: appBaseUrl }]] } };
+  }
+  const lines = [loc.listTitle, '', ...rows.map((r) => loc.listItem(formatDateLabel(r.hike_date), r.elevation_m)), '', loc.listHint];
+  return {
+    text: lines.join('\n'),
+    markup: {
+      inline_keyboard: rows.map((r) => [
+        { text: loc.btnCancelItem(formatDateLabel(r.hike_date), r.elevation_m), callback_data: `wxl:${r.id}` }
+      ])
+    }
+  };
 }

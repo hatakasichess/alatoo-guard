@@ -69,6 +69,21 @@ curl -X POST https://alatoo-guard-api.hatakasichess.workers.dev/api/telegram/reg
 
 ---
 
+### Health check and link check
+
+- `GET /api/health` on the worker answers `200` with `"ok": true` when the timer check ran in the
+  last 10 minutes, the database answers and the Telegram webhook has had no errors in the last
+  30 minutes. Otherwise it answers `503` and `problems` lists what is wrong (for example
+  `cron_stale`, `telegram_webhook_errors`).
+- `.github/workflows/health.yml` calls it, and opens the site, every 15 minutes. GitHub emails the
+  repository owner when a run fails. Scheduled runs pause after 60 days without commits; any push
+  turns them back on.
+- `.github/workflows/links.yml` runs `node scripts/check-links.mjs` every Monday: the links in the
+  README, docs, privacy policy and app must still open.
+- The bot command `/reminders` lists a chat's weather reminders with a cancel button for each.
+  After changing the bot's commands, refresh its menu once:
+  `curl "https://alatoo-guard-api.hatakasichess.workers.dev/api/config?syncBotProfile=1"`.
+
 ## 3. Native Android APK / Release AAB (Capacitor 8 + GitHub Actions)
 
 The `android/` Capacitor project is configured with locked-screen background GPS (`@capacitor-community/background-geolocation`), hardware camera LED SOS Morse torch (`@capawesome/capacitor-torch`), and CORS support for `https://localhost`.

@@ -1,0 +1,62 @@
+name: Health check
+
+# Every 15 minutes: is the site up, does the worker check overdue timers on schedule, does the
+# Telegram bot get its messages? A failed run makes GitHub email the repository owner.
+# (GitHub may start scheduled runs a few minutes late, and pauses them after 60 days without
+# commits; any push turns them back on.)
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE_URL: https://alatoo-guard.pages.dev
+  API_URL: https://alatoo-guard-api.hatakasichess.workers.dev
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Site and worker
+        shell: bash
+        run: |
+          # Up to 3 tries 40 s apart, so one network hiccup does not raise an alarm.
+          check() {
+            local failed=0
+            code=$(curl -s -o site.html -w '%{http_code}' --max-time 20 "$SITE_URL/")
+            if [ "$code" != 200 ] || ! grep -q 'AlaToo Guard' site.html; then
+              echo "::warning::Site answered $code"; failed=1
+            fi
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITE_URL/sw.js")
+            if [ "$code" != 200 ]; then echo "::warning::Service worker answered $code"; failed=1; fi
+            code=$(curl -s -o health.json -w '%{http_code}' --max-time 30 "$API_URL/api/health")
+            if [ "$code" != 200 ]; then echo "::warning::Worker health answered $code: $(cat health.json)"; failed=1; fi
+            return $failed
+          }
+          for attempt in 1 2 3; do
+            if check; then
+              echo "All good on try $attempt: $(cat health.json)"
+              exit 0
+            fi
+            [ "$attempt" -lt 3 ] && sleep 40
+          done
+          {
+            echo '### AlaToo Guard health check failed'
+            echo
+            echo 'Worker answer (`problems` says what is wrong):'
+            echo
+            echo '```json'
+            cat health.json 2>/dev/null || echo '(no answer)'
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Health check failed 3 times, see the summary"
+          exit 1

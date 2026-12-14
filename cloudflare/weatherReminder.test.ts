@@ -175,3 +175,35 @@ describe('the app link and the bot agree', () => {
     }
   });
 });
+
+describe('/reminders list', () => {
+  it('lists pending reminders with a cancel button each, and explains when there are none', async () => {
+    const { buildRemindersList, deleteReminder, listPendingReminders } = await import('./weatherReminder.js');
+    const db = fakeD1();
+    const p = { lat: 42.5561, lon: 74.5008, elevationM: 3386, date: '2026-12-17', lang: 'ru' };
+    const a = await saveReminder(db, '5', p, NOW);
+    await saveReminder(db, '5', { ...p, date: '2026-12-16', elevationM: 2797 }, NOW);
+    await saveReminder(db, '6', p, NOW);
+
+    const rows = await listPendingReminders(db, '5');
+    expect(rows.map((r: { hike_date: string }) => r.hike_date)).toEqual(['2026-12-16', '2026-12-17']);
+    for (const lang of ['ky', 'ru', 'en']) {
+      const list = buildRemindersList(lang, rows, 'https://alatoo-guard.pages.dev');
+      expect(list.text).toContain('16.12');
+      expect(list.text).toContain('3386');
+      expect(list.markup.inline_keyboard).toHaveLength(2);
+      expect(list.text.replace(/<\/?b>/g, '')).not.toMatch(/[<>&]/);
+      for (const [button] of list.markup.inline_keyboard) {
+        expect(Buffer.byteLength(button.callback_data!)).toBeLessThanOrEqual(64);
+      }
+    }
+
+    await deleteReminder(db, '6', a.id!); // another chat cannot delete it
+    expect(await listPendingReminders(db, '5')).toHaveLength(2);
+    await deleteReminder(db, '5', a.id!);
+    expect(await listPendingReminders(db, '5')).toHaveLength(1);
+
+    const empty = buildRemindersList('ky', [], 'https://alatoo-guard.pages.dev');
+    expect(empty.text).toBe(FORECAST_I18N.ky.listEmpty);
+  });
+});

@@ -5,14 +5,17 @@
 import {
   FORECAST_I18N,
   buildForecastMessage,
+  buildRemindersList,
   cancelMarkup,
-  ensureReminderTable,
+  deleteReminder,
+  listPendingReminders,
   fetchForecastDay,
   formatDateLabel,
   parseForecastPayload,
   saveReminder,
   sendDueReminders
 } from './weatherReminder.js';
+import { readHealth, recordHeartbeat } from './health.js';
 
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
@@ -205,6 +208,7 @@ export const BOT_PROFILE_SPECS = {
     '': [
       { command: 'start', description: 'Main menu & connect alerts / Главное меню' },
       { command: 'status', description: 'Monitored hikes & status / Активные маршруты' },
+      { command: 'reminders', description: 'Weather reminders / Напоминания о погоде' },
       { command: 'sos', description: '112 EMERCOM & GPS help / Помощь 112 и GPS' },
       { command: 'lang', description: 'Language: КЫР / РУС / ENG' },
       { command: 'help', description: 'How AlaToo Guard works / Справка' }
@@ -212,6 +216,7 @@ export const BOT_PROFILE_SPECS = {
     ru: [
       { command: 'start', description: 'Главное меню и подключение авто-тревоги' },
       { command: 'status', description: 'Активные походы и статус таймера' },
+      { command: 'reminders', description: 'Напоминания о погоде перед походом' },
       { command: 'sos', description: 'Экстренная помощь МЧС 112 и GPS' },
       { command: 'lang', description: 'Сменить язык (КЫР / РУС / ENG)' },
       { command: 'help', description: 'Как работает AlaToo Guard' }
@@ -219,6 +224,7 @@ export const BOT_PROFILE_SPECS = {
     ky: [
       { command: 'start', description: 'Башкы меню жана авто-тревоганы кошуу' },
       { command: 'status', description: 'Активдүү маршруттар жана таймер абалы' },
+      { command: 'reminders', description: 'Жолго чыгар алдындагы аба ырайы эскертмелери' },
       { command: 'sos', description: 'Шашылыш жардам ӨКМ 112 жана GPS' },
       { command: 'lang', description: 'Тилди өзгөртүү (КЫР / РУС / ENG)' },
       { command: 'help', description: 'AlaToo Guard кантип иштейт' }
@@ -226,6 +232,7 @@ export const BOT_PROFILE_SPECS = {
     en: [
       { command: 'start', description: 'Main menu & connect rescue alerts' },
       { command: 'status', description: 'Monitored hikes & timer status' },
+      { command: 'reminders', description: 'Weather reminders before a hike' },
       { command: 'sos', description: '112 EMERCOM emergency & GPS guide' },
       { command: 'lang', description: 'Switch language (KY / RU / EN)' },
       { command: 'help', description: 'How AlaToo Guard works' }
@@ -307,7 +314,7 @@ export const BOT_I18N = {
         '• Предупреждение о сходе с тропы и компас до связи/укрытий',
         '• Режим SOS: звуковой свисток 3 кГц, стробоскоп и короткий SMS &lt;160 симв.',
         '',
-        '<b>Команды:</b> /status — активные походы • /sos — 112 и GPS • /lang — сменить язык',
+        '<b>Команды:</b> /status — активные походы • /reminders — напоминания о погоде • /sos — 112 и GPS • /lang — сменить язык',
         `🌐 Приложение: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
@@ -411,7 +418,7 @@ export const BOT_I18N = {
         '• Чыйырдан четтөө эскертүүсү жана байланыш/баш калка компасы',
         '• SOS режими: 3 кГц ышкырык, экран жаркылдагы жана кыска SMS (&lt;160 белги)',
         '',
-        '<b>Буйруктар:</b> /status — маршруттар • /sos — 112 жана GPS • /lang — тилди өзгөртүү',
+        '<b>Буйруктар:</b> /status — маршруттар • /reminders — аба ырайы эскертмелери • /sos — 112 жана GPS • /lang — тилди өзгөртүү',
         `🌐 Колдонмо: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
@@ -515,7 +522,7 @@ export const BOT_I18N = {
         '• Off-trail deviation alert &amp; offline compass to nearest signal/shelter',
         '• OLED SOS screen: 3 kHz rescue whistle, strobe &amp; &lt;160-char SMS generator',
         '',
-        '<b>Commands:</b> /status — active hikes • /sos — 112 &amp; GPS • /lang — change language',
+        '<b>Commands:</b> /status — active hikes • /reminders — weather reminders • /sos — 112 &amp; GPS • /lang — change language',
         `🌐 App: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
@@ -1937,11 +1944,21 @@ async function handleTelegramWebhook(request, env, ctx) {
     const cbUsernameLower = cb.from?.username ? String(cb.from.username).toLowerCase() : null;
     const cbFirstName = String(cb.from?.first_name ?? '');
 
+    if (dataStr.startsWith('wxl:')) {
+      await deleteReminder(env.DB, cbChatId, dataStr.slice(4));
+      const cbLang = await getSubscriberLang(env.DB, cbChatId, 'ru');
+      const list = buildRemindersList(cbLang, await listPendingReminders(env.DB, cbChatId), appBaseUrl);
+      ctx.waitUntil(
+        Promise.all([
+          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, FORECAST_I18N[cbLang].cancelled),
+          editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, list.text, list.markup)
+        ])
+      );
+      return jsonResponse(request, { ok: true });
+    }
+
     if (dataStr.startsWith('wxc:')) {
-      await ensureReminderTable(env.DB);
-      await env.DB.prepare('DELETE FROM weather_reminders WHERE id = ? AND chat_id = ?')
-        .bind(dataStr.slice(4), cbChatId)
-        .run();
+      await deleteReminder(env.DB, cbChatId, dataStr.slice(4));
       const cbLang = await getSubscriberLang(env.DB, cbChatId, 'ru');
       const cancelledText = FORECAST_I18N[cbLang].cancelled;
       ctx.waitUntil(
@@ -2316,6 +2333,12 @@ async function handleTelegramWebhook(request, env, ctx) {
     return jsonResponse(request, { ok: true });
   }
 
+  if (command === '/reminders') {
+    const list = buildRemindersList(resolvedLang, await listPendingReminders(env.DB, chatId), appBaseUrl);
+    ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, list.text, list.markup));
+    return jsonResponse(request, { ok: true });
+  }
+
   if (command === '/sos') {
     ctx.waitUntil(
       sendTelegramMessage(
@@ -2504,6 +2527,13 @@ export default {
     const path = url.pathname;
 
     try {
+      if (request.method === 'GET' && path === '/api/health') {
+        const health = await readHealth(env, Date.now(), () =>
+          callTelegramApi(env.TELEGRAM_BOT_TOKEN, 'getWebhookInfo', {})
+        );
+        return jsonResponse(request, health, health.ok ? 200 : 503);
+      }
+
       if (request.method === 'GET' && path === '/api/config') {
         return await handleGetConfig(request, env, url);
       }
@@ -2563,7 +2593,12 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runOverdueCheck(env));
+    ctx.waitUntil(
+      runOverdueCheck(env).then(
+        () => recordHeartbeat(env.DB, 'cron', Date.now()),
+        (error) => recordHeartbeat(env.DB, 'cron', Date.now(), error instanceof Error ? error.message : error)
+      )
+    );
     ctx.waitUntil(
       sendDueReminders(env, Date.now(), {
         fetchDay: (lat, lon, elev, date) => fetchForecastDay(lat, lon, elev, date),
