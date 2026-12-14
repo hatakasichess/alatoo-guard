@@ -72,3 +72,43 @@ test.describe('iPhone in the Instagram browser', () => {
     await expect(page.getByRole('note').filter({ hasText: 'Откройте в браузере' })).toHaveCount(0);
   });
 });
+
+test('a recorded track can be shared as a GPX file from the map', async ({ page, context }) => {
+  await grantGps(context);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared?: { name: string; type: string; text: string }[] };
+    w.__shared = [];
+    Object.defineProperty(navigator, 'canShare', { value: (d: { files?: File[] }) => Boolean(d.files?.length) });
+    Object.defineProperty(navigator, 'share', {
+      value: async (d: { files: File[] }) => {
+        for (const f of d.files) w.__shared!.push({ name: f.name, type: f.type, text: await f.text() });
+      }
+    });
+  });
+  await openApp(page);
+  // Two recorded points, as the app stores them while a track is being written.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('alatoo-guard-db');
+        req.onsuccess = () => {
+          const tx = req.result.transaction('breadcrumbs', 'readwrite');
+          const store = tx.objectStore('breadcrumbs');
+          const t0 = Date.UTC(2026, 11, 15, 4);
+          store.add({ sessionId: 'e2e', timestamp: t0, lat: 42.556, lon: 74.5, alt: 2200, accuracy: 8 });
+          store.add({ sessionId: 'e2e', timestamp: t0 + 600_000, lat: 42.55, lon: 74.505, alt: 2350, accuracy: 8 });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      })
+  );
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Карта' }).click();
+  await page.getByRole('button', { name: 'Поделиться треком' }).click();
+  const shared = await page.waitForFunction(() => (window as unknown as { __shared: unknown[] }).__shared[0]);
+  const file = (await shared.jsonValue()) as { name: string; type: string; text: string };
+  expect(file.name).toBe('alatoo-ala-archa-aksai-2026-12-15.gpx');
+  expect(file.type).toBe('application/gpx+xml');
+  expect(file.text).toContain('<trkpt lat="42.556000" lon="74.500000">');
+  expect(file.text).toContain('Ала-Арча — Водопад Ак-Сай');
+});

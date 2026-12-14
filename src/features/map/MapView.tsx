@@ -14,6 +14,7 @@ import {
   Navigation,
   Play,
   Search,
+  Share2,
   Square,
   Trash2,
   X
@@ -52,7 +53,7 @@ import {
   type Language
 } from '../../utils/geo';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
-import { saveFile } from '../../utils/fileExport';
+import { canShareFile, saveFile, shareFile } from '../../utils/fileExport';
 import { BackToStart } from '../safety/BackToStart';
 import { CheckInShare } from '../safety/CheckInShare';
 import {
@@ -874,6 +875,20 @@ export function MapView({
 
   const [gpxSaved, setGpxSaved] = useState(false);
 
+  // The recorded track as a GPX file, prepared ahead so "Share" opens the share sheet straight
+  // from the tap (browsers refuse sharing after an await).
+  const trackFile = useMemo(() => {
+    if (breadcrumbs.length < 2) return null;
+    const xml = exportBreadcrumbsToGpx(breadcrumbs, `${route.name[lang]} — AlaToo Guard`);
+    const day = new Date(breadcrumbs[0].timestamp).toISOString().slice(0, 10);
+    return new File([xml], `alatoo-${route.id}-${day}.gpx`, { type: 'application/gpx+xml' });
+  }, [breadcrumbs, route.id, route.name, lang]);
+  const canShareTrack = useMemo(() => (trackFile ? canShareFile(trackFile) : false), [trackFile]);
+
+  const handleShareTrack = () => {
+    if (trackFile) void shareFile(trackFile, route.name[lang]);
+  };
+
   const handleExportGpx = async () => {
     if (breadcrumbs.length < 2) return;
     const xml = exportBreadcrumbsToGpx(breadcrumbs, `${route.name.en} — Track`);
@@ -1411,6 +1426,17 @@ export function MapView({
                 <Download className="w-3.5 h-3.5 text-sky-400" />
               )}
               <span>{gpxSaved ? t.gpxSaved : t.exportGpx}</span>
+            </button>
+          )}
+
+          {canShareTrack && (
+            <button
+              type="button"
+              onClick={handleShareTrack}
+              className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-sky-400" />
+              <span>{t.shareTrack}</span>
             </button>
           )}
         </div>

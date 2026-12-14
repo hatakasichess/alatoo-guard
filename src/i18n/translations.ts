@@ -126,6 +126,7 @@ export interface TranslationDict {
     clearTrack: string;
     exportGpx: string;
     gpxSaved: string;
+    shareTrack: string;
     ecoMode: string;
     ecoDesc: string;
     layers: {
@@ -552,6 +553,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       clearTrack: 'Тазалоо',
       exportGpx: '.GPX экспорт',
       gpxSaved: 'Сакталды',
+      shareTrack: 'Трек менен бөлүшүү',
       ecoMode: 'Эко батарея (30 сек)',
       ecoDesc: 'Суукта батареяны үнөмдөйт',
       layers: {
@@ -988,6 +990,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       clearTrack: 'Сброс',
       exportGpx: 'Экспорт .GPX',
       gpxSaved: 'Сохранено',
+      shareTrack: 'Поделиться треком',
       ecoMode: 'Эко батарея (30с)',
       ecoDesc: 'Сберегает заряд на холоде',
       layers: {
@@ -1424,6 +1427,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       clearTrack: 'Clear',
       exportGpx: 'Export .GPX',
       gpxSaved: 'Saved',
+      shareTrack: 'Share track',
       ecoMode: 'Eco Battery (30s)',
       ecoDesc: 'Saves battery in freezing cold',
       layers: {
