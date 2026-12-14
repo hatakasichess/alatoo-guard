@@ -64,6 +64,17 @@ export interface TranslationDict {
     storyCaptionTitle: string;
     storyCaptionCopy: string;
     storyCaptionCopied: string;
+    planTitle: string;
+    planTomorrow: string;
+    planDayAfter: string;
+    planDayTemp: string;
+    planWindRain: string;
+    planDaylight: string;
+    planStartBy: string;
+    planStorm: string;
+    planTooLong: string;
+    planMultiDay: string;
+    planOffline: string;
     storyShareFailed: string;
     storyHintShare: string;
     storyHintDownload: string;
@@ -306,6 +317,10 @@ export interface TranslationDict {
     iosStep: string;
     inAppNote: string;
     closeBtn: string;
+    hintIosTitle: string;
+    hintIosBody: string;
+    hintInAppTitle: string;
+    hintInAppBody: string;
   };
   telegramPromo: {
     channelTitle: string;
@@ -335,6 +350,13 @@ export interface TranslationDict {
     checkInSms: string;
     checkInShare: string;
     checkInCopied: string;
+    backToStartTitle: string;
+    backToStartTrack: string;
+    backToStartTrailhead: string;
+    backToStartHint: string;
+    compassOn: string;
+    compassNorthUp: string;
+    compassEnable: string;
     openMap: string;
     dismiss: string;
     stormPossible: string;
@@ -413,6 +435,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyCaptionTitle: 'Пост үчүн текст',
       storyCaptionCopy: 'Көчүрүү',
       storyCaptionCopied: 'Көчүрүлдү',
+      planTitle: 'Эртеңкиге план',
+      planTomorrow: 'Эртең',
+      planDayAfter: 'Бүрсүгүнү',
+      planDayTemp: '{date}: күндүз / түнкүсүн',
+      planWindRain: 'Шамал · жаан',
+      planDaylight: 'Жарык убакыт',
+      planStartBy: '{time} кечиктирбей чыгыңыз: маршрут ~{hours} саат, күн батаардан 30 мүнөт мурун кайтасыз.',
+      planStorm: 'Таң эрте чыгыңыз ({start}), чагылгандан мурун кырлардан төмөн түшүү үчүн.',
+      planTooLong: 'Маршрут жарык күнгө ({sunrise}–{sunset}) батпайт: түнөөнү пландаңыз же кыскараак жолду тандаңыз.',
+      planMultiDay: 'Көп күндүк маршрут: ар бир күндүн аба ырайын жана түнөөчү жерлерди караңыз.',
+      planOffline: 'Божомол телефондо сакталат — тармаксыз да көрүнөт.',
       storyShareFailed: "Бөлүшүү ачылган жок — сүрөттү жүктөп алып, Instagram'га кол менен кошуңуз.",
       storyHintShare: '«Бөлүшүү» → Instagram → Сторис. Же жүктөп алып, кийин жарыялаңыз.',
       storyHintDownload: 'Сүрөттү жүктөп алып, телефондон Instagram сторисине кошуңуз.',
@@ -688,7 +721,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Safari’де «Бөлүшүү» (↑) баскычын басып → «Башкы экранга» (Add to Home Screen) тандаңыз. Android Chrome’до: ⋮ → «Орнотуу».',
       inAppNote:
         'Эгер Telegram ичинен ачылса: жогорку бурчтагы ⋮ же браузер белгисин басып, Safari / Chrome аркылуу ачыңыз.',
-      closeBtn: 'Түшүндүм'
+      closeBtn: 'Түшүндүм',
+      hintIosTitle: "iPhone'го орнотуңуз",
+      hintIosBody: "Safari'нин ылдыйындагы «Бөлүшүү» ↑ баскычын басып, «Башкы экранга» тандаңыз. Ошондо тиркеме тоодо тармаксыз иштейт.",
+      hintInAppTitle: 'Браузерде ачыңыз',
+      hintInAppBody: 'Instagram же Telegram ичинен тиркемени орнотууга болбойт, оффлайн карталар өчүп калышы мүмкүн. ⋯ басып, «Браузерде ачуу» (Safari же Chrome) тандаңыз.',
     },
     telegramPromo: {
       channelTitle: 'Telegram-канал @alatooguard',
@@ -720,6 +757,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       checkInSms: 'SMS',
       checkInShare: 'Бөлүшүү',
       checkInCopied: 'Көчүрүлдү',
+      backToStartTitle: 'Башталышка кайтуу',
+      backToStartTrack: 'тректин башына',
+      backToStartTrailhead: 'маршруттун башына',
+      backToStartHint: 'Бул түз багыт. Жол менен кайтыңыз: капталды түз кесип өтүү коркунучтуу.',
+      compassOn: 'Жебе компас боюнча бурулат',
+      compassNorthUp: 'Компас жок: жебе түндүк жогору болгондогу багытты көрсөтөт',
+      compassEnable: 'Компасты күйгүзүү',
       openMap: 'Картаны ачуу',
       dismiss: 'Жабуу',
       stormPossible: 'Чагылган болушу мүмкүн',
@@ -796,6 +840,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyCaptionTitle: 'Подпись к посту',
       storyCaptionCopy: 'Скопировать',
       storyCaptionCopied: 'Скопировано',
+      planTitle: 'План на завтра',
+      planTomorrow: 'Завтра',
+      planDayAfter: 'Послезавтра',
+      planDayTemp: '{date}: днём / ночью',
+      planWindRain: 'Ветер · осадки',
+      planDaylight: 'Светлое время',
+      planStartBy: 'Выходите не позже {time}: маршрут ~{hours} ч, вернётесь за 30 минут до заката.',
+      planStorm: 'Выходите на рассвете ({start}), чтобы до грозы спуститься ниже гребней.',
+      planTooLong: 'Маршрут не помещается в светлое время ({sunrise}–{sunset}): планируйте ночёвку или выберите маршрут короче.',
+      planMultiDay: 'Многодневный маршрут: смотрите прогноз на каждый день и места ночёвок.',
+      planOffline: 'Прогноз сохраняется в телефоне — будет виден без сети.',
       storyShareFailed: 'Меню «Поделиться» не открылось — скачайте картинку и добавьте её в Instagram вручную.',
       storyHintShare: '«Поделиться» → Instagram → История. Или скачайте и опубликуйте позже.',
       storyHintDownload: 'Скачайте картинку и добавьте её в сторис Instagram с телефона.',
@@ -1071,7 +1126,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'На iPhone (Safari): нажмите «Поделиться» (↑) → «На экран „Домой“». На Android (Chrome): меню ⋮ → «Установить приложение».',
       inAppNote:
         'Если сайт открыт внутри Telegram: нажмите ⋮ (или значок браузера) и выберите «Открыть в Safari / Chrome».',
-      closeBtn: 'Понятно'
+      closeBtn: 'Понятно',
+      hintIosTitle: 'Установите на iPhone',
+      hintIosBody: 'Нажмите «Поделиться» ↑ внизу Safari → «На экран „Домой“». Так приложение работает в горах без сети.',
+      hintInAppTitle: 'Откройте в браузере',
+      hintInAppBody: 'Из Instagram или Telegram приложение не установить, а оффлайн-карты могут пропасть. Нажмите ⋯ → «Открыть в браузере» (Safari или Chrome).',
     },
     telegramPromo: {
       channelTitle: 'Telegram-канал @alatooguard',
@@ -1103,6 +1162,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       checkInSms: 'SMS',
       checkInShare: 'Поделиться',
       checkInCopied: 'Скопировано',
+      backToStartTitle: 'Назад к старту',
+      backToStartTrack: 'к началу вашего трека',
+      backToStartTrailhead: 'к началу маршрута',
+      backToStartHint: 'Это направление по прямой. Возвращайтесь по тропе: напрямик по склону опасно.',
+      compassOn: 'Стрелка повёрнута по компасу',
+      compassNorthUp: 'Компаса нет: стрелка показывает направление, если север сверху',
+      compassEnable: 'Включить компас',
       openMap: 'Открыть карту',
       dismiss: 'Скрыть',
       stormPossible: 'Возможна гроза',
@@ -1179,6 +1245,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyCaptionTitle: 'Post caption',
       storyCaptionCopy: 'Copy',
       storyCaptionCopied: 'Copied',
+      planTitle: 'Plan for tomorrow',
+      planTomorrow: 'Tomorrow',
+      planDayAfter: 'Day after',
+      planDayTemp: '{date}: day / night',
+      planWindRain: 'Wind · rain',
+      planDaylight: 'Daylight',
+      planStartBy: 'Start by {time}: the route takes ~{hours} h, so you are back 30 minutes before sunset.',
+      planStorm: 'Start at sunrise ({start}) to be below the ridges before the storm.',
+      planTooLong: 'The route does not fit into daylight ({sunrise}–{sunset}): plan a night out or pick a shorter route.',
+      planMultiDay: 'Multi-day route: check the forecast for each day and your camps.',
+      planOffline: 'The forecast is saved on the phone and shows offline.',
       storyShareFailed: "The share sheet didn't open — download the image and add it to Instagram manually.",
       storyHintShare: 'Share → Instagram → Story. Or download it and post later.',
       storyHintDownload: 'Download the image and add it to your Instagram story from your phone.',
@@ -1454,7 +1531,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'On iPhone (Safari): tap Share (↑) → "Add to Home Screen". On Android (Chrome): tap ⋮ → "Install app".',
       inAppNote:
         'If opened inside Telegram: tap ⋮ or the browser icon first and choose "Open in Safari / Chrome".',
-      closeBtn: 'Got it'
+      closeBtn: 'Got it',
+      hintIosTitle: 'Install on your iPhone',
+      hintIosBody: 'Tap Share ↑ at the bottom of Safari → “Add to Home Screen”. Then the app works in the mountains without network.',
+      hintInAppTitle: 'Open in your browser',
+      hintInAppBody: 'Inside Instagram or Telegram the app cannot be installed and offline maps may be lost. Tap ⋯ → “Open in browser” (Safari or Chrome).',
     },
     telegramPromo: {
       channelTitle: 'Telegram Channel @alatooguard',
@@ -1486,6 +1567,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       checkInSms: 'SMS',
       checkInShare: 'Share',
       checkInCopied: 'Copied',
+      backToStartTitle: 'Back to start',
+      backToStartTrack: 'start of your track',
+      backToStartTrailhead: 'start of the route',
+      backToStartHint: 'This is the straight-line direction. Go back along the trail: cutting across slopes is dangerous.',
+      compassOn: 'Arrow follows the compass',
+      compassNorthUp: 'No compass: the arrow assumes north is up',
+      compassEnable: 'Turn on compass',
       openMap: 'Open map',
       dismiss: 'Dismiss',
       stormPossible: 'Thunderstorms possible',

@@ -1,4 +1,4 @@
-import { db, type MountainWeatherData, type ThunderstormOutlook } from '../db/database';
+import { db, type DayForecast, type MountainWeatherData, type ThunderstormOutlook } from '../db/database';
 import type { MountainRoute } from '../data/routes';
 
 export interface WeatherResult {
@@ -54,11 +54,11 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
       url.searchParams.set('current', 'temperature_2m,wind_speed_10m,weather_code');
       url.searchParams.set(
         'daily',
-        'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+        'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,weather_code,wind_speed_10m_max'
       );
       url.searchParams.set('hourly', 'weather_code,cape,precipitation_probability');
       url.searchParams.set('timezone', 'Asia/Bishkek');
-      url.searchParams.set('forecast_days', '2');
+      url.searchParams.set('forecast_days', '3');
 
       const res = await fetch(url.toString());
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -75,6 +75,9 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
           precipitation_probability_max?: number[];
           sunrise?: string[];
           sunset?: string[];
+          time?: string[];
+          weather_code?: (number | null)[];
+          wind_speed_10m_max?: (number | null)[];
         };
         hourly?: HourlyForecast;
       };
@@ -98,7 +101,8 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
         precipitationProbMax: Math.round(json.daily?.precipitation_probability_max?.[0] ?? 0),
         sunriseIso: json.daily?.sunrise?.[0] ?? '',
         sunsetIso: json.daily?.sunset?.[0] ?? '',
-        thunderstorm: assessThunderstorm(json.hourly, Date.now()) ?? undefined
+        thunderstorm: assessThunderstorm(json.hourly, Date.now()) ?? undefined,
+        days: buildDayForecasts(json.daily, json.hourly)
       };
 
       const fetchedAt = Date.now();
@@ -165,6 +169,96 @@ export function assessThunderstorm(hourly: HourlyForecast | undefined, nowMs: nu
     }
   }
   return possibleFrom ? { level: 'possible', fromHM: possibleFrom } : null;
+}
+
+/** Hiking hours checked for storms on a planned day (Bishkek time). */
+const PLAN_STORM_FROM_HOUR = 8;
+
+/** Thunderstorm outlook for one whole hiking day (08:00-21:00), used when planning ahead. */
+export function assessThunderstormForDay(
+  hourly: HourlyForecast | undefined,
+  date: string
+): ThunderstormOutlook | null {
+  const times = hourly?.time;
+  if (!times) return null;
+  let possibleFrom: string | null = null;
+  for (let i = 0; i < times.length; i++) {
+    const time = times[i];
+    if (!time.startsWith(date)) continue;
+    const hour = Number(time.slice(11, 13));
+    if (hour < PLAN_STORM_FROM_HOUR || hour > 21) continue;
+    const code = hourly?.weather_code?.[i];
+    if (typeof code === 'number' && THUNDER_CODES.has(code)) return { level: 'likely', fromHM: time.slice(11, 16) };
+    const cape = hourly?.cape?.[i];
+    const rain = hourly?.precipitation_probability?.[i];
+    if (possibleFrom === null && typeof cape === 'number' && cape >= CAPE_STORM_J_KG && typeof rain === 'number' && rain >= CAPE_RAIN_PROB) {
+      possibleFrom = time.slice(11, 16);
+    }
+  }
+  return possibleFrom ? { level: 'possible', fromHM: possibleFrom } : null;
+}
+
+type DailyForecast = {
+  time?: string[];
+  temperature_2m_min?: number[];
+  temperature_2m_max?: number[];
+  precipitation_probability_max?: number[];
+  sunrise?: string[];
+  sunset?: string[];
+  weather_code?: (number | null)[];
+  wind_speed_10m_max?: (number | null)[];
+};
+
+/** Per-day forecast (today, tomorrow, the day after); days with missing numbers are skipped. */
+export function buildDayForecasts(daily: DailyForecast | undefined, hourly: HourlyForecast | undefined): DayForecast[] {
+  const days: DayForecast[] = [];
+  for (let i = 0; i < (daily?.time?.length ?? 0); i++) {
+    const date = daily!.time![i];
+    const minC = daily?.temperature_2m_min?.[i];
+    const maxC = daily?.temperature_2m_max?.[i];
+    if (typeof minC !== 'number' || typeof maxC !== 'number') continue;
+    days.push({
+      date,
+      minC: Math.round(minC),
+      maxC: Math.round(maxC),
+      precipProbMax: Math.round(daily?.precipitation_probability_max?.[i] ?? 0),
+      windMaxKmh: Math.round(daily?.wind_speed_10m_max?.[i] ?? 0),
+      weatherCode: daily?.weather_code?.[i] ?? 0,
+      sunriseIso: daily?.sunrise?.[i] ?? '',
+      sunsetIso: daily?.sunset?.[i] ?? '',
+      thunderstorm: assessThunderstormForDay(hourly, date)
+    });
+  }
+  return days;
+}
+
+export type StartPlan =
+  | { kind: 'startBy'; startByHM: string }
+  | { kind: 'storm'; startHM: string; stormHM: string }
+  | { kind: 'tooLong'; sunriseHM: string; sunsetHM: string }
+  | { kind: 'multiDay' }
+  | null;
+
+/** Back 30 min before sunset, as for the turn-back reminder. */
+const PLAN_SUNSET_BUFFER_MIN = 30;
+const MULTI_DAY_HOURS = 20;
+
+/**
+ * When to set off on a planned day: late enough is "sunset − 30 min − route time"; on a storm
+ * day start at sunrise; if the route does not fit between sunrise and sunset, say so.
+ */
+export function planStart(day: DayForecast, estimatedHours: number): StartPlan {
+  if (estimatedHours >= MULTI_DAY_HOURS) return { kind: 'multiDay' };
+  const sunriseHM = formatTimeHM(day.sunriseIso);
+  const sunsetHM = formatTimeHM(day.sunsetIso);
+  if (sunriseHM === '—' || sunsetHM === '—') return null;
+  const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+  const fromMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const latest = toMin(sunsetHM) - PLAN_SUNSET_BUFFER_MIN - Math.round(estimatedHours * 60);
+  if (latest < toMin(sunriseHM)) return { kind: 'tooLong', sunriseHM, sunsetHM };
+  if (day.thunderstorm) return { kind: 'storm', startHM: sunriseHM, stormHM: day.thunderstorm.fromHM };
+  // Round down to 15 minutes so the advice reads naturally
+  return { kind: 'startBy', startByHM: fromMin(Math.floor(latest / 15) * 15) };
 }
 
 /** "HH:MM" from an Open-Meteo local ISO time (already in Asia/Bishkek), or "—" when missing. */

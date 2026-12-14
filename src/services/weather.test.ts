@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessThunderstorm, computeTurnBackTime, formatTimeHM } from './weather';
+import { assessThunderstorm, buildDayForecasts, computeTurnBackTime, formatTimeHM, planStart } from './weather';
 
 describe('turn-back deadline', () => {
   // 13 Dec 2026, 15:57 in Bishkek (UTC+6) = 09:57 UTC
@@ -61,5 +61,56 @@ describe('thunderstorm outlook', () => {
 
   it('returns null without hourly data', () => {
     expect(assessThunderstorm(undefined, now)).toBeNull();
+  });
+});
+
+describe('day plan', () => {
+  const day = {
+    date: '2026-07-11',
+    minC: 4,
+    maxC: 16,
+    precipProbMax: 20,
+    windMaxKmh: 18,
+    weatherCode: 2,
+    sunriseIso: '2026-07-11T05:20',
+    sunsetIso: '2026-07-11T20:35',
+    thunderstorm: null
+  };
+
+  it('builds days from daily data and checks the whole hiking day for storms', () => {
+    const days = buildDayForecasts(
+      {
+        time: ['2026-07-10', '2026-07-11'],
+        temperature_2m_min: [3.6, 4.2],
+        temperature_2m_max: [15.4, 16.1],
+        precipitation_probability_max: [10, 60],
+        sunrise: ['2026-07-10T05:19', '2026-07-11T05:20'],
+        sunset: ['2026-07-10T20:36', '2026-07-11T20:35'],
+        weather_code: [1, 95],
+        wind_speed_10m_max: [12.4, 30.6]
+      },
+      { time: ['2026-07-11T07:00', '2026-07-11T13:00'], weather_code: [95, 95], cape: [0, 0], precipitation_probability: [0, 0] }
+    );
+    expect(days).toHaveLength(2);
+    expect(days[1]).toMatchObject({ date: '2026-07-11', minC: 4, maxC: 16, windMaxKmh: 31 });
+    // 07:00 is before the hiking window, 13:00 is inside it
+    expect(days[1].thunderstorm).toEqual({ level: 'likely', fromHM: '13:00' });
+    expect(days[0].thunderstorm).toBeNull();
+  });
+
+  it('says how late you can start, rounded down to 15 minutes', () => {
+    // 20:35 − 30 min − 4.5 h = 15:35 → 15:30
+    expect(planStart(day, 4.5)).toEqual({ kind: 'startBy', startByHM: '15:30' });
+  });
+
+  it('starts at sunrise on a storm day and flags routes longer than daylight', () => {
+    expect(planStart({ ...day, thunderstorm: { level: 'possible', fromHM: '14:00' } }, 6)).toEqual({
+      kind: 'storm',
+      startHM: '05:20',
+      stormHM: '14:00'
+    });
+    const winter = { ...day, sunriseIso: '2026-12-15T08:20', sunsetIso: '2026-12-15T17:30' };
+    expect(planStart(winter, 9.5)).toEqual({ kind: 'tooLong', sunriseHM: '08:20', sunsetHM: '17:30' });
+    expect(planStart(day, 30)).toEqual({ kind: 'multiDay' });
   });
 });

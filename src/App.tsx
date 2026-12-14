@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BatteryLow, BookOpen, Clock, Map as MapIcon, Mountain, Navigation, ShieldAlert, Sunset, X } from 'lucide-react';
+import { BatteryLow, BookOpen, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
@@ -52,6 +52,7 @@ import {
   isReportNearRoute,
   resolvePendingIdsToRemove
 } from './utils/reports';
+import { installHintKind, type InstallHintKind } from './utils/platform';
 
 type ActiveTab = 'routes' | 'map' | 'timer' | 'guides';
 
@@ -62,6 +63,12 @@ interface BeforeInstallPromptEvent extends Event {
 
 const DISCLAIMER_KEY = 'alatoo_guard_disclaimer_accepted_v1';
 const LANG_KEY = 'alatoo_guard_lang';
+const INSTALL_HINT_KEY = 'alatoo_guard_install_hint_dismissed_v1';
+
+function isStandaloneDisplay(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true);
+}
 
 function extractRescueToken(): string | null {
   const hash = window.location.hash;
@@ -109,6 +116,16 @@ export function App() {
       window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true
     );
   });
+  // iPhone users (no install prompt in Safari) and people inside Instagram/Telegram browsers
+  const [installHint, setInstallHint] = useState<InstallHintKind>(() =>
+    localStorage.getItem(INSTALL_HINT_KEY)
+      ? null
+      : installHintKind(navigator.userAgent, navigator.maxTouchPoints ?? 0, isStandaloneDisplay(), isNativeApp())
+  );
+  const dismissInstallHint = () => {
+    localStorage.setItem(INSTALL_HINT_KEY, '1');
+    setInstallHint(null);
+  };
   const [deferredInstallPrompt, setDeferredInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showPwaInstallGuide, setShowPwaInstallGuide] = useState<boolean>(false);
@@ -736,6 +753,32 @@ export function App() {
               className="btn-tactile min-h-9 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 text-xs font-semibold text-slate-950 cursor-pointer"
             >
               {t.timer.reminderCheckInBtn}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {installHint && activeTab === 'routes' && !safetyBanner && (
+        <div role="note" className="border-b border-sky-400/25 bg-sky-500/10 px-3.5 py-2.5">
+          <div className="mx-auto max-w-2xl flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2 text-xs min-w-0">
+              <Share className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <div className="font-semibold text-white">
+                  {installHint === 'ios' ? t.pwaInstall.hintIosTitle : t.pwaInstall.hintInAppTitle}
+                </div>
+                <div className="text-slate-300 leading-relaxed">
+                  {installHint === 'ios' ? t.pwaInstall.hintIosBody : t.pwaInstall.hintInAppBody}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={dismissInstallHint}
+              aria-label={t.pwaInstall.closeBtn}
+              className="btn-tactile h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-slate-300 hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

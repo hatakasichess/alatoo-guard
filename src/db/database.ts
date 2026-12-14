@@ -54,6 +54,21 @@ export interface MountainWeatherData {
   sunsetIso: string;
   /** Thunderstorm outlook for the rest of today (missing in caches older than this field). */
   thunderstorm?: ThunderstormOutlook;
+  /** Today, tomorrow and the day after, for planning (missing in older caches). */
+  days?: DayForecast[];
+}
+
+export interface DayForecast {
+  /** "YYYY-MM-DD", Asia/Bishkek */
+  date: string;
+  minC: number;
+  maxC: number;
+  precipProbMax: number;
+  windMaxKmh: number;
+  weatherCode: number;
+  sunriseIso: string;
+  sunsetIso: string;
+  thunderstorm: ThunderstormOutlook | null;
 }
 
 export interface ThunderstormOutlook {

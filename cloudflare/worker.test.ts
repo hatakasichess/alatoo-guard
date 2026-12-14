@@ -485,3 +485,43 @@ describe('Telegram bot localization & handle resolution helpers', () => {
     }
   });
 });
+
+describe('client error reports', () => {
+  it('keeps only known, length-capped string fields', async () => {
+    const { parseClientErrorReport } = await import('./worker.js');
+    expect(parseClientErrorReport(null)).toBeNull();
+    expect(parseClientErrorReport({ message: '   ' })).toBeNull();
+    const report = parseClientErrorReport({ message: 'x'.repeat(500), platform: 'android', extra: 'drop me', lang: 42 });
+    expect(report.message).toHaveLength(300);
+    expect(report.platform).toBe('android');
+    expect(report.lang).toBe('');
+    expect(report).not.toHaveProperty('extra');
+  });
+
+  it('builds a valid Telegram HTML alert with escaped text', async () => {
+    const { buildClientErrorAlert, parseClientErrorReport } = await import('./worker.js');
+    const html = buildClientErrorAlert(
+      parseClientErrorReport({
+        message: 'TypeError: a < b && c',
+        stack: 'TypeError: a < b\n    at App (index-abc.js:1:2)',
+        platform: 'web',
+        version: 'de526ad',
+        lang: 'ru',
+        screen: '#/route/ala-archa-aksai',
+        ua: 'Mozilla/5.0'
+      })
+    );
+    assertValidTelegramHtml(html, 'client error alert');
+    expect(html).toContain('a &lt; b &amp;&amp; c');
+    expect(html).toContain('версия de526ad');
+  });
+
+  it('answers 400 to a non-report', async () => {
+    const res = await workerDefault.fetch(
+      new Request('https://api.test/api/client-errors', { method: 'POST', body: 'nope' }),
+      {} as never,
+      { waitUntil: () => undefined } as never
+    );
+    expect(res.status).toBe(400);
+  });
+});

@@ -1611,6 +1611,86 @@ async function handleGetReports(request, env, url) {
   return jsonResponse(request, { ok: true, reports });
 }
 
+const CLIENT_ERROR_FIELDS = {
+  kind: 20,
+  message: 300,
+  stack: 1500,
+  version: 20,
+  platform: 10,
+  lang: 5,
+  screen: 80,
+  ua: 200
+};
+
+/**
+ * Validates a client error report: known string fields only, length-capped. Returns null when
+ * the body is not a report. The app already removes personal data before sending.
+ */
+export function parseClientErrorReport(body) {
+  if (!body || typeof body !== 'object' || typeof body.message !== 'string' || !body.message.trim()) {
+    return null;
+  }
+  const report = {};
+  for (const [field, max] of Object.entries(CLIENT_ERROR_FIELDS)) {
+    const value = body[field];
+    report[field] = typeof value === 'string' ? value.slice(0, max) : '';
+  }
+  return report;
+}
+
+export function buildClientErrorAlert(report) {
+  const firstFrames = report.stack.split('\n').slice(0, 4).join('\n');
+  return [
+    '<b>AlaToo Guard: ошибка в приложении</b>',
+    `<code>${escapeHtml(report.message)}</code>`,
+    firstFrames ? `<code>${escapeHtml(firstFrames)}</code>` : '',
+    escapeHtml(
+      `${report.platform || '?'} · версия ${report.version || '?'} · ${report.lang || '?'} · ${report.screen || '#/'}`
+    ),
+    `<i>${escapeHtml(report.ua)}</i>`
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * POST /api/client-errors: logs the report and sends each new kind of error (same message and
+ * top frame) to the admin chat at most once a day, with per-IP and global caps.
+ */
+async function handleClientError(request, env, ctx) {
+  let body = null;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const report = parseClientErrorReport(body);
+  if (!report) {
+    return jsonResponse(request, { ok: false, error: 'Invalid report' }, 400);
+  }
+
+  console.error(JSON.stringify({ message: 'client_error', ...report }));
+
+  const now = Date.now();
+  const ipHash = await getClientIpHash(request, 'alatoo-clienterr-v1');
+  const perIp = await consumeRateLimit(env.DB, `clienterr-ip:${ipHash}`, 20, 3600 * 1000, now);
+  if (!perIp.allowed) {
+    return jsonResponse(request, { ok: true, forwarded: false });
+  }
+
+  const fingerprint = (await sha256Hex(`${report.message}|${report.stack.split('\n')[1] || ''}`)).slice(0, 24);
+  const firstToday = await consumeRateLimit(env.DB, `clienterr:${fingerprint}`, 1, 24 * 3600 * 1000, now);
+  let forwarded = false;
+  if (firstToday.allowed && env.TELEGRAM_BOT_TOKEN && env.ADMIN_CHAT_ID) {
+    const global = await consumeRateLimit(env.DB, 'clienterr:all', 30, 24 * 3600 * 1000, now);
+    if (global.allowed) {
+      forwarded = true;
+      ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, env.ADMIN_CHAT_ID, buildClientErrorAlert(report)));
+    }
+  }
+  return jsonResponse(request, { ok: true, forwarded });
+}
+
 async function handleCreateReport(request, env, ctx) {
   const body = await request.json();
   const rawId = String(body.id ?? '').trim();
@@ -2387,6 +2467,10 @@ export default {
 
       if (request.method === 'POST' && path === '/api/reports') {
         return await handleCreateReport(request, env, ctx);
+      }
+
+      if (request.method === 'POST' && path === '/api/client-errors') {
+        return await handleClientError(request, env, ctx);
       }
 
       if (request.method === 'POST' && path === '/api/reports/status') {
