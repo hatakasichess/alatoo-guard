@@ -53,6 +53,7 @@ import {
 } from '../../utils/geo';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
 import { saveFile } from '../../utils/fileExport';
+import { BackToStart } from '../safety/BackToStart';
 import { CheckInShare } from '../safety/CheckInShare';
 import {
   effectiveTrailDistance,
@@ -1334,6 +1335,16 @@ export function MapView({
 
         {(isTracking || hikeStats) && (
           <CheckInShare fix={gpsFix} routeName={route.name[lang]} lang={lang} t={tSafety} />
+        )}
+
+        {gpsFix && (isTracking || hikeStats) && (
+          <BackToStart
+            fix={gpsFix}
+            trackStart={breadcrumbs.length > 0 ? { lat: breadcrumbs[0].lat, lon: breadcrumbs[0].lon } : null}
+            trailhead={route.trailhead}
+            lang={lang}
+            t={tSafety}
+          />
         )}
 
         {hikeStats && (

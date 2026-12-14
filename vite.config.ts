@@ -96,7 +96,15 @@ function seoRoutePages(): Plugin {
   };
 }
 
+/** Short commit id (Cloudflare Pages / GitHub Actions) or the build date, shown in error reports. */
+const APP_VERSION =
+  (process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 7) ||
+  new Date().toISOString().slice(0, 10);
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION)
+  },
   // Unit tests only; the browser tests in e2e/ run with Playwright
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'cloudflare/**/*.test.{ts,tsx}', 'supabase/**/*.test.{ts,tsx}']

@@ -44,37 +44,74 @@
   <body>
     <main class="wrap">
       <h1>AlaToo Guard — Политика конфиденциальности / Privacy Policy</h1>
-      <p class="muted">Обновлено / Updated: 2026-12-03 • Проект с открытым исходным кодом для безопасности в горах Кыргызстана.</p>
+      <p class="muted">Обновлено / Updated: 2026-12-14 • Проект с открытым исходным кодом для безопасности в горах Кыргызстана.</p>
 
       <h2>1. Геолокация и фоновый GPS / Location &amp; Background GPS</h2>
       <p>
-        Координаты GPS обрабатываются локально в памяти устройства (IndexedDB) для записи обратного следа, предупреждений о сходе с тропы и работы оффлайн-компаса SOS. В нативном Android-приложении фоновый GPS запускается только по явному нажатию кнопки записи трека и отображает постоянное уведомление.
+        Координаты GPS обрабатываются локально на устройстве (IndexedDB): запись трека, статистика похода, предупреждения «вы сошли с тропы» и «пора поворачивать» (время заката считается на телефоне), стрелка «Назад к старту» и компас SOS. В Android-приложении фоновый GPS работает только пока вы пишете трек или запущен таймер «Я вернулся», и при этом всегда видно постоянное уведомление.
       </p>
       <p class="muted">
-        GPS coordinates are processed locally on your device for backtrack recording, off-trail alerts, and the offline SOS compass. Background GPS on Android only runs when you explicitly start trail recording with an active foreground service notification.
+        GPS coordinates are processed on your device: track recording, hike stats, off-trail and turn-back alerts (sunset is computed on the phone), the back-to-start arrow and the SOS compass. On Android, background GPS runs only while you record a track or the safety timer is running, always with a visible notification.
       </p>
 
-      <h2>2. Таймер «Я вернулся» / Dead Man’s Switch Safety Timer</h2>
+      <h2>2. Таймер «Я вернулся» / Safety Timer</h2>
       <p>
-        Когда вы добровольно запускаете таймер безопасности и есть интернет, ваше имя, описание одежды, приложенное фото, контрольное время, контакт близкого и последние координаты передаются на сервер AlaToo Guard (Cloudflare D1) исключительно для отправки тревоги доверенному контакту при просрочке. Все записи автоматически и безвозвратно удаляются через <strong>7 дней</strong>.
+        Когда вы сами запускаете таймер безопасности и есть интернет, ваше имя, описание одежды, приложенное фото, контрольное время, контакт близкого и последние координаты передаются на сервер AlaToo Guard (Cloudflare D1) только для того, чтобы предупредить доверенный контакт при просрочке. Все записи автоматически и безвозвратно удаляются через <strong>7 дней</strong>.
       </p>
       <p class="muted">
-        Only when you arm the optional Dead Man’s Switch timer online are your session details stored in Cloudflare D1 to notify your designated contact if check-in is missed. All safety sessions auto-expire and delete after <strong>7 days</strong>.
+        Only when you start the safety timer online are your name, clothing description, optional photo, deadline, contact and last position stored on the AlaToo Guard server (Cloudflare D1), solely to alert your contact if you miss the check-in. All sessions are deleted automatically after <strong>7 days</strong>.
       </p>
 
-      <h2>3. Камера и фонарик / Camera &amp; Torch</h2>
+      <h2>3. «Я тут», SOS-SMS и поделиться / Check-in, SOS SMS and sharing</h2>
       <p>
-        Доступ к камере используется только для включения аппаратной светодиодной вспышки в режиме SOS или добровольной съёмки/выбора фото одежды перед походом.
+        Кнопки «Я тут, всё в порядке» и SOS-SMS открывают ваше приложение SMS или мессенджер с готовым текстом (координаты, высота, маршрут, ссылка на карту). Сообщение уходит только после того, как вы сами нажмёте «Отправить», и не проходит через сервер AlaToo Guard.
+      </p>
+      <p class="muted">
+        The check-in and SOS SMS buttons open your SMS or messaging app with a prepared text (coordinates, altitude, route, map link). Nothing is sent until you press Send yourself, and it does not go through the AlaToo Guard server.
       </p>
 
-      <h2>4. Точки сообщества и IP-лимиты / Community Reports &amp; Anti-Spam</h2>
+      <h2>4. Уведомления, заряд батареи и компас / Notifications, battery and compass</h2>
       <p>
-        Отправленные точки связи, воды, укрытий и опасностей проверяются модератором перед публикацией. Для защиты от спама и накрутки голосов IP-адрес преобразуется в односторонний криптографический SHA-256 хэш на короткий срок — исходный IP не сохраняется.
+        Предупреждения безопасности показываются как уведомления, созданные на самом устройстве. Уровень заряда батареи и направление компаса читаются только на телефоне, чтобы предупредить о низком заряде и повернуть стрелку, и никуда не отправляются.
+      </p>
+      <p class="muted">
+        Safety alerts are notifications created on the device itself. Battery level and compass heading are read on the phone only (low-battery warning, arrow direction) and are never sent anywhere.
       </p>
 
-      <h2>5. Отсутствие рекламы и трекеров / Zero Ads or Trackers</h2>
+      <h2>5. Камера и фонарик / Camera &amp; Torch</h2>
       <p>
-        AlaToo Guard не содержит рекламы, аналитических SDK и не продаёт данные третьим лицам. Код открыт на GitHub: <a href="https://github.com/hatakasichess/alatoo-guard">hatakasichess/alatoo-guard</a>.
+        Доступ к камере используется только для включения вспышки в режиме SOS или для добровольной съёмки/выбора фото одежды перед походом.
+      </p>
+      <p class="muted">The camera is used only to switch on the flashlight in SOS mode or to take/pick a clothing photo before a hike if you choose to.</p>
+
+      <h2>6. Точки сообщества и защита от спама / Community Reports &amp; Anti-Spam</h2>
+      <p>
+        Отправленные точки связи, воды, укрытий и опасностей проверяются модератором перед публикацией. Для защиты от спама IP-адрес преобразуется в односторонний хэш SHA-256 на короткий срок — сам IP не сохраняется.
+      </p>
+      <p class="muted">Reported points are reviewed by a moderator before they appear. For anti-spam limits the IP address is turned into a short-lived one-way SHA-256 hash; the IP itself is not stored.</p>
+
+      <h2>7. Отчёты об ошибках / Error reports</h2>
+      <p>
+        Если в приложении происходит сбой, на сервер AlaToo Guard отправляется технический отчёт: текст ошибки, версия приложения, платформа (сайт или Android), язык, экран и данные браузера. Перед отправкой из него удаляются координаты, номера телефонов, адреса email и секретные части ссылок. Отчёт пересылается разработчику в Telegram, чтобы исправить ошибку. IP-адрес используется только в виде хэша для ограничения частоты.
+      </p>
+      <p class="muted">
+        If the app crashes, a technical report is sent to the AlaToo Guard server: the error text, app version, platform (website or Android), language, screen and browser details. Coordinates, phone numbers, emails and secret parts of links are removed before sending. The report is forwarded to the developer on Telegram to fix the bug. The IP address is used only as a hash for rate limits.
+      </p>
+
+      <h2>8. Статистика посещений сайта / Website analytics</h2>
+      <p>
+        На сайте alatoo-guard.pages.dev может использоваться Cloudflare Web Analytics: без cookies, без отслеживания между сайтами и без сбора персональных данных. Видны только общие цифры — сколько открыли страницы, откуда пришли (например, из Instagram), страна и тип устройства. В Android-приложении статистика не собирается. Рекламы нет, данные не продаются.
+      </p>
+      <p class="muted">
+        The website may use Cloudflare Web Analytics: no cookies, no cross-site tracking, no personal data — only aggregate page views, referrer (e.g. Instagram), country and device type. The Android app collects no analytics. There are no ads and no data is sold.
+      </p>
+
+      <h2>9. Сторонние сервисы / Third-party services</h2>
+      <p>
+        Карты загружаются с серверов OpenStreetMap, OpenTopoMap и OpenFreeMap, прогноз погоды — с Open-Meteo (запрашивается точка маршрута, а не ваше местоположение). Эти сервисы видят ваш IP-адрес, как любой сайт. Код AlaToo Guard открыт: <a href="https://github.com/hatakasichess/alatoo-guard">github.com/hatakasichess/alatoo-guard</a>.
+      </p>
+      <p class="muted">
+        Maps are loaded from OpenStreetMap, OpenTopoMap and OpenFreeMap servers, weather from Open-Meteo (for the route&#39;s point, not your location). Like any website, these services see your IP address. AlaToo Guard is open source.
       </p>
 
       <p><a href="/">← Вернуться в AlaToo Guard / Back to App</a></p>

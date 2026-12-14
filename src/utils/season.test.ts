@@ -30,3 +30,13 @@ describe('season warning', () => {
     }
   });
 });
+
+describe('altitude advice', () => {
+  it('only for routes reaching 3000 m, with acclimatisation advice for multi-day ones', async () => {
+    const { altitudeAdvice } = await import('./altitude');
+    expect(altitudeAdvice({ maxElevationM: 2797, estimatedHours: 4.5 })).toBeNull();
+    expect(altitudeAdvice({ maxElevationM: 3913, estimatedHours: 9 })).toEqual({ multiDay: false });
+    expect(altitudeAdvice({ maxElevationM: 3665, estimatedHours: 17.5 })).toEqual({ multiDay: false });
+    expect(altitudeAdvice({ maxElevationM: 4200, estimatedHours: 40 })).toEqual({ multiDay: true });
+  });
+});

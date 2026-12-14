@@ -17,6 +17,8 @@ import {
   Shield,
   Smartphone,
   Snowflake,
+  HeartPulse,
+  ChevronDown,
   Trash2,
   Instagram,
   X
@@ -33,6 +35,8 @@ import {
 } from '../../services/weather';
 import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { buildGearList } from '../../utils/gear';
+import { ALTITUDE_TEXT, altitudeAdvice } from '../../utils/altitude';
+import { DayPlan } from './DayPlan';
 import { bishkekMonth, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
 import {
   filterAndSortCorridors,
@@ -369,6 +373,7 @@ export function RoutesView({
 
   const [storyRoute, setStoryRoute] = useState<MountainRoute | null>(null);
   const currentMonth = useMemo(() => bishkekMonth(), []);
+  const todayDate = useMemo(() => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10), []);
 
   const resetAllFilters = () => {
     setRegionFilter('all');
@@ -841,6 +846,26 @@ export function RoutesView({
                   );
                 })()}
 
+                {(() => {
+                  const altitude = altitudeAdvice(route);
+                  if (!altitude) return null;
+                  const text = ALTITUDE_TEXT[lang];
+                  return (
+                    <details className="group mt-2 rounded-lg bg-violet-500/[0.07] ring-1 ring-inset ring-violet-400/20 px-2.5 py-2 text-xs text-violet-100">
+                      <summary className="flex items-center gap-2 cursor-pointer list-none font-medium">
+                        <HeartPulse className="w-4 h-4 shrink-0 text-violet-300" />
+                        <span className="flex-1">{text.title}</span>
+                        <ChevronDown className="w-3.5 h-3.5 text-violet-300 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <ul className="mt-1.5 pl-6 space-y-1 leading-relaxed text-slate-300 list-disc marker:text-violet-300/60">
+                        <li>{text.signs}</li>
+                        <li>{altitude.multiDay ? text.multiDay : text.dayTrip}</li>
+                        <li className="text-red-200">{text.danger}</li>
+                      </ul>
+                    </details>
+                  );
+                })()}
+
                 {route.borderPermitRequired && (
                   <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 ring-1 ring-amber-500/25 px-2 py-0.5 text-[11px] font-medium text-amber-300">
                     <AlertTriangle className="w-3 h-3 shrink-0" />
@@ -968,6 +993,10 @@ export function RoutesView({
                             {turnBack.turnBackHM}
                           </span>
                         </div>
+                      )}
+
+                      {weather.data.days && (
+                        <DayPlan days={weather.data.days} route={route} todayDate={todayDate} t={t} tSafety={tSafety} />
                       )}
                     </div>
                   ) : (

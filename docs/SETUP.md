@@ -33,6 +33,18 @@ Configure in **Cloudflare Dashboard -> Workers & Pages -> `alatoo-guard-api` -> 
 - `ADMIN_API_SECRET` (Secret, optional) — Admin secret accepted by `POST /api/telegram/register-webhook` via `X-Admin-Secret`.
 - `RESEND_API_KEY` & `RESEND_FROM_EMAIL` (optional) — Enables automatic email overdue alerts when a hiker's emergency contact channel is an email address.
 
+### Error reports from the app
+The app sends crash reports (scrubbed of coordinates, phone numbers, emails and URL tokens) to
+`POST /api/client-errors`. The worker logs them and forwards each new kind of error to
+`ADMIN_CHAT_ID` in Telegram at most once a day (max 30 a day). After updating
+`cloudflare/worker.js`, redeploy the worker (paste the code in the Cloudflare dashboard editor or
+run `npx wrangler deploy`); no database changes are needed.
+
+### Website analytics (optional)
+Cloudflare Dashboard → **Workers & Pages → alatoo-guard → Metrics → Web Analytics → Enable**.
+Cloudflare then adds its cookieless beacon to the website on the next deploy; the Android app is
+not affected. The privacy policy already describes it.
+
 ### Registering the Telegram Webhook
 The webhook registration endpoint requires `POST` and the `X-Admin-Secret` header (`ADMIN_API_SECRET` or bot token):
 
@@ -49,6 +61,8 @@ The `android/` Capacitor project is configured with locked-screen background GPS
 
 ### Automated Cloud Build (`.github/workflows/build-android-apk.yml`)
 Every push to `main` builds `alatoo-guard.apk` and uploads it to **Actions -> Artifacts** and **Releases -> `latest-apk`**.
+
+Step-by-step guide in Russian (key, secrets, Play Console forms): [docs/GOOGLE_PLAY.md](GOOGLE_PLAY.md).
 
 To automatically produce a **signed Google Play Release APK + `.aab`** instead of a debug `.apk`, add these 4 Repository Secrets on GitHub:
 - `ANDROID_KEYSTORE_BASE64` — Base64-encoded `.jks` / `.keystore` signing file

@@ -8,7 +8,7 @@ export const OFF_TRACK = { latitude: 42.5616, longitude: 74.50075, accuracy: 10 
  * Fresh app with the safety disclaimer accepted, Russian UI and no network outside localhost
  * (map tiles, weather and the cloud API fail fast, as they would in the mountains).
  */
-export async function openApp(page: Page, path = '/') {
+export async function openApp(page: Page, path = '/', setup?: () => Promise<void>) {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('e2e-init')) {
       sessionStorage.setItem('e2e-init', '1');
@@ -19,6 +19,8 @@ export async function openApp(page: Page, path = '/') {
     (url) => !['localhost', '127.0.0.1'].includes(url.hostname),
     (route) => route.abort('internetdisconnected')
   );
+  // Mocks registered after the block take precedence (Playwright matches newest routes first)
+  await setup?.();
   await page.goto(path);
 }
 
