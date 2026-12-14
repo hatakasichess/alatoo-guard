@@ -4,15 +4,24 @@ on:
   push:
     branches:
       - main
+  # Pull requests that can break the Android build (e.g. Dependabot updates of Gradle or
+  # Capacitor) get a build check too; only main publishes the release.
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 # A newer push supersedes an older build, so an older run can never move
-# latest-apk back to an older commit.
+# latest-apk back to an older commit. Pull requests build in their own group.
 concurrency:
-  group: android-apk-release
+  group: android-apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
