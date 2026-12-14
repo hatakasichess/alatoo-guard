@@ -1,0 +1,20 @@
+# Cloudflare Worker "alatoo-guard-api": API for the safety timer, Telegram bot, community reports
+# and crash reports. Deployed by .github/workflows/deploy-worker.yml on every push to main that
+# changes cloudflare/ (or by hand: cd cloudflare && npx wrangler deploy).
+name = "alatoo-guard-api"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Plain-text variables (ADMIN_CHAT_ID, APP_BASE_URL, ...) stay as set in the Cloudflare dashboard;
+# secrets (TELEGRAM_BOT_TOKEN, ...) are never touched by a deploy.
+keep_vars = true
+
+# Overdue "I'm back" timers are checked every 2 minutes, even if the hiker's phone is off.
+[triggers]
+crons = ["*/2 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alatoo-guard-db"
+database_id = "1ee98a1a-cf50-44ed-84ad-8ddb7c54eeef"

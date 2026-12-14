@@ -311,7 +311,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
               </div>
             </div>
 
-            <div className="text-xs text-slate-500 text-center">{t.ttlNotice}</div>
+            <div className="text-xs text-slate-400 text-center">{t.ttlNotice}</div>
           </>
         )}
       </div>

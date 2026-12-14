@@ -36,9 +36,23 @@ Configure in **Cloudflare Dashboard -> Workers & Pages -> `alatoo-guard-api` -> 
 ### Error reports from the app
 The app sends crash reports (scrubbed of coordinates, phone numbers, emails and URL tokens) to
 `POST /api/client-errors`. The worker logs them and forwards each new kind of error to
-`ADMIN_CHAT_ID` in Telegram at most once a day (max 30 a day). After updating
-`cloudflare/worker.js`, redeploy the worker (paste the code in the Cloudflare dashboard editor or
-run `npx wrangler deploy`); no database changes are needed.
+`ADMIN_CHAT_ID` in Telegram at most once a day (max 30 a day). No database changes are needed.
+
+### Deploying the worker automatically
+`cloudflare/wrangler.toml` describes the worker (D1 binding, the 2-minute cron). The workflow
+`.github/workflows/deploy-worker.yml` runs the worker tests and deploys it on every push to `main`
+that changes `cloudflare/`, and can be started by hand (**Actions → Deploy Cloudflare Worker →
+Run workflow**). One-time setup:
+
+1. Cloudflare Dashboard → **My Profile → API Tokens → Create Token** → template
+   **Edit Cloudflare Workers** → limit it to your account → **Create**. Copy the token.
+2. Account ID: Cloudflare Dashboard → **Workers & Pages** → right column **Account ID**.
+3. GitHub → repository **Settings → Secrets and variables → Actions → New repository secret**:
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. **Actions → Deploy Cloudflare Worker → Run workflow** for the first deploy.
+
+Text variables and secrets set in the dashboard stay as they are (`keep_vars = true`). Without
+the two GitHub secrets the workflow only runs the tests. By hand: `cd cloudflare && npx wrangler deploy`.
 
 ### Website analytics (optional)
 Cloudflare Dashboard → **Workers & Pages → alatoo-guard → Metrics → Web Analytics → Enable**.

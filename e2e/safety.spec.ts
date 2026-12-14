@@ -56,3 +56,32 @@ test('off-trail alert shows on any tab while the timer runs and clears back on t
   await context.setGeolocation(ON_TRACK);
   await expect(banner).toBeHidden();
 });
+
+test('medical card: filled in on the timer tab, kept after reload, shown in SOS and tagged in the SMS', async ({ page, context }) => {
+  await grantGps(context);
+  await openApp(page);
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+
+  const card = page.getByRole('region', { name: 'Медицинская карточка' });
+  await card.getByRole('button', { name: 'Заполнить' }).click();
+  await card.getByLabel('Группа крови').selectOption('B+');
+  await card.getByLabel('Аллергии').fill('пенициллин');
+  await card.getByLabel('Постоянные лекарства').fill('инсулин');
+  await card.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(card).toContainText('B (III) Rh+');
+  await expect(card).toContainText('пенициллин');
+
+  await page.reload();
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+  await expect(page.getByRole('region', { name: 'Медицинская карточка' })).toContainText('инсулин');
+
+  const sos = page.getByRole('button', { name: /SOS/ }).first();
+  await sos.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(2400);
+  await page.mouse.up();
+  const sosCard = page.getByRole('dialog', { name: /SOS/ }).getByRole('region', { name: 'Медицинская карточка' });
+  await expect(sosCard).toContainText('B (III) Rh+');
+  await expect(sosCard).toContainText('пенициллин');
+  await expect(page.locator('a[href^="sms:"]').first()).toHaveAttribute('href', /MED%3AB%2B%2FALLERGY%2FRX|MED:B\+\/ALLERGY\/RX/);
+});

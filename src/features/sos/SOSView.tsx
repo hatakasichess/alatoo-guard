@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { type MountainRoute } from '../../data/routes';
 import { useEmergencyContact } from '../safety/useEmergencyContact';
+import { MedicalCardSos } from '../safety/MedicalCardPanel';
+import { loadMedicalCard, medicalSmsTag } from '../../utils/medicalCard';
 import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
 import {
@@ -34,6 +36,7 @@ import { SOS_MORSE_PATTERN, startSosWhistle, stopSosWhistle } from '../../utils/
 interface SOSViewProps {
   lang: Language;
   t: TranslationDict['sos'];
+  tMedical: TranslationDict['medical'];
   routes: MountainRoute[];
   routeId: string;
   gpsFix: LiveGpsFix | null;
@@ -42,7 +45,7 @@ interface SOSViewProps {
 
 type IssueCode = 'LOST' | 'INJURY' | 'ALTITUDE' | 'COLD';
 
-export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewProps) {
+export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: SOSViewProps) {
   const route = useMemo(
     () => routes.find((r) => r.id === routeId) ?? routes[0],
     [routes, routeId]
@@ -65,6 +68,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
 
   // Pre-fill the SOS SMS with the emergency contact from the running "I'm back" timer.
   const smsContact = useEmergencyContact();
+  const [medicalCard] = useState(() => loadMedicalCard());
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 15000);
@@ -205,7 +209,8 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
     batteryPct,
     routeCode: route.smsCode,
     issueCode,
-    noFix: !hasFix
+    noFix: !hasFix,
+    medicalTag: medicalSmsTag(medicalCard)
   });
 
   const handleCopyCoords = async () => {
@@ -404,6 +409,8 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
             <span>{copied ? t.copied : t.copyCoords}</span>
           </button>
         </div>
+
+        <MedicalCardSos card={medicalCard} t={tMedical} lang={lang} />
 
         {/* Emergency Issue Selector + SMS Preview */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2.5">

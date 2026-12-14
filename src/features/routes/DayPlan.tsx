@@ -108,7 +108,7 @@ export function DayPlan({
             {advice}
           </p>
         )}
-        <p className="text-[11px] text-slate-500">{t.planOffline}</p>
+        <p className="text-[11px] text-slate-400">{t.planOffline}</p>
       </div>
     </details>
   );

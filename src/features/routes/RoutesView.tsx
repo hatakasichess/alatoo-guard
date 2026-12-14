@@ -519,7 +519,7 @@ export function RoutesView({
               <span>{t.regions[key]}</span>
               <span
                 className={`font-mono tabular-nums text-[10px] ${
-                  active ? 'text-slate-700' : 'text-slate-500'
+                  active ? 'text-slate-700' : 'text-slate-400'
                 }`}
               >
                 {cnt}
@@ -916,7 +916,7 @@ export function RoutesView({
                       {t.weatherTitle}
                     </span>
                     {weather?.source === 'cache' && (
-                      <span className="text-[11px] text-slate-500">{t.weatherCached}</span>
+                      <span className="text-[11px] text-slate-400">{t.weatherCached}</span>
                     )}
                   </div>
 
@@ -1000,7 +1000,7 @@ export function RoutesView({
                       )}
                     </div>
                   ) : (
-                    <div className="text-xs text-slate-500">{t.weatherUnavailable}</div>
+                    <div className="text-xs text-slate-400">{t.weatherUnavailable}</div>
                   )}
                 </div>
 

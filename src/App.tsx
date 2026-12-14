@@ -675,6 +675,7 @@ export function App() {
         <SOSView
           lang={lang}
           t={t.sos}
+          tMedical={t.medical}
           routes={routesWithVerified}
           routeId={selectedRouteId}
           gpsFix={effectiveFix}
@@ -895,6 +896,7 @@ export function App() {
             lang={lang}
             t={t.timer}
             tSafety={t.safety}
+            tMedical={t.medical}
             telegramPromo={t.telegramPromo}
             routes={allRoutes}
             selectedRouteId={selectedRouteId}

@@ -29,11 +29,13 @@ import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
 import { publicAppOrigin } from '../../utils/publicOrigin';
 import { CheckInShare } from '../safety/CheckInShare';
+import { MedicalCardPanel } from '../safety/MedicalCardPanel';
 
 interface TimerViewProps {
   lang: Language;
   t: TranslationDict['timer'];
   tSafety: TranslationDict['safety'];
+  tMedical: TranslationDict['medical'];
   telegramPromo: TranslationDict['telegramPromo'];
   routes: MountainRoute[];
   selectedRouteId: string;
@@ -101,6 +103,7 @@ export function TimerView({
   lang,
   t,
   tSafety,
+  tMedical,
   telegramPromo,
   routes,
   selectedRouteId,
@@ -415,6 +418,8 @@ export function TimerView({
           t={tSafety}
         />
 
+        <MedicalCardPanel t={tMedical} lang={lang} />
+
         {/* Telegram Auto-Alert Link Card */}
         {botDeepLink && (
           <div
@@ -708,6 +713,8 @@ export function TimerView({
           <span>{t.activateBtn}</span>
         </button>
       </form>
+
+      <MedicalCardPanel t={tMedical} lang={lang} />
 
       {history.length > 0 && (
         <div className="space-y-2">

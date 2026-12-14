@@ -241,6 +241,8 @@ export interface SosSmsParams {
    * without altitude or a map pin, so rescuers never mistake it for the caller's position.
    */
   noFix?: boolean;
+  /** Short ASCII medical tag such as "MED:B+/ALLERGY" (see medicalSmsTag). Dropped first if space is short. */
+  medicalTag?: string;
 }
 
 /**
@@ -264,15 +266,23 @@ export function buildSosSmsBody(params: SosSmsParams): string {
     ? ` ${params.routeCode.replace(/[^\x20-\x7E]/g, '').slice(0, 14)}`
     : '';
 
+  const medPart = params.medicalTag
+    ? ` ${params.medicalTag.replace(/[^\x20-\x7E]/g, '').slice(0, 24)}`
+    : '';
+
   if (params.noFix) {
-    let noFixMsg = `SOS!${issuePart} NOGPS${batPart}${routePart} START:${latStr},${lonStr}`;
+    let noFixMsg = `SOS!${issuePart} NOGPS${batPart}${routePart}${medPart} START:${latStr},${lonStr}`;
+    if (noFixMsg.length > 160) noFixMsg = `SOS!${issuePart} NOGPS${batPart}${routePart} START:${latStr},${lonStr}`;
     if (noFixMsg.length > 160) noFixMsg = `SOS! NOGPS${routePart} START:${latStr},${lonStr}`;
     return noFixMsg.slice(0, 160);
   }
 
   const mapLink = `https://maps.google.com/?q=${latStr},${lonStr}`;
-  let msg = `SOS!${issuePart} ${latStr},${lonStr}${altPart}${batPart}${routePart} ${mapLink}`;
+  let msg = `SOS!${issuePart} ${latStr},${lonStr}${altPart}${batPart}${routePart}${medPart} ${mapLink}`;
 
+  if (msg.length > 160) {
+    msg = `SOS!${issuePart} ${latStr},${lonStr}${altPart}${batPart}${routePart} ${mapLink}`;
+  }
   if (msg.length > 160) {
     msg = `SOS! ${latStr},${lonStr}${altPart}${batPart} ${mapLink}`;
   }

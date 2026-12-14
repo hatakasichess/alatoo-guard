@@ -333,6 +333,25 @@ export interface TranslationDict {
     guidesCommunityTitle: string;
     guidesCommunityDesc: string;
   };
+  medical: {
+    title: string;
+    hint: string;
+    bloodType: string;
+    bloodUnknown: string;
+    allergies: string;
+    allergiesPlaceholder: string;
+    medications: string;
+    medicationsPlaceholder: string;
+    conditions: string;
+    conditionsPlaceholder: string;
+    save: string;
+    saved: string;
+    clear: string;
+    edit: string;
+    fill: string;
+    empty: string;
+    smsNote: string;
+  };
   safety: {
     offTrailTitle: string;
     offTrailBody: string;
@@ -740,6 +759,25 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guidesCommunityDesc:
         'Каналга катталып, тоого чыгарда 112/GPS авто-тревога ботун кошуп алыңыз.'
     },
+    medical: {
+      title: 'Медициналык карточка',
+      hint: 'Жолго чыкканга чейин толтуруңуз. Ушул телефондо гана сакталат жана SOS экранында куткаруучуларга көрсөтүлөт.',
+      bloodType: 'Кан тобу',
+      bloodUnknown: 'Билбейм',
+      allergies: 'Аллергия',
+      allergiesPlaceholder: 'мисалы, пенициллин, аары чагуу',
+      medications: 'Дайыма ичкен дарылар',
+      medicationsPlaceholder: 'мисалы, инсулин',
+      conditions: 'Өнөкөт оорулар',
+      conditionsPlaceholder: 'мисалы, астма, диабет',
+      save: 'Сактоо',
+      saved: 'Сакталды',
+      clear: 'Тазалоо',
+      edit: 'Өзгөртүү',
+      fill: 'Толтуруу',
+      empty: 'Карточка толтурулган эмес',
+      smsNote: 'SMSке кан тобу жана аллергия, дары тууралуу белгилер гана кетет.'
+    },
     safety: {
       offTrailTitle: 'Сиз жолдон чыгып кеттиңиз',
       offTrailBody: 'Изге чейин {distance}, багыты {bearing}. Картаны ачып, изге кайтыңыз.',
@@ -1145,6 +1183,25 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guidesCommunityDesc:
         'Подписывайтесь на канал новостей и подключите бота авто-тревоги 112/GPS перед выходом в горы.'
     },
+    medical: {
+      title: 'Медицинская карточка',
+      hint: 'Заполните до выхода. Хранится только на этом телефоне и показывается на экране SOS для спасателей.',
+      bloodType: 'Группа крови',
+      bloodUnknown: 'Не знаю',
+      allergies: 'Аллергии',
+      allergiesPlaceholder: 'например, пенициллин, укусы пчёл',
+      medications: 'Постоянные лекарства',
+      medicationsPlaceholder: 'например, инсулин',
+      conditions: 'Хронические болезни',
+      conditionsPlaceholder: 'например, астма, диабет',
+      save: 'Сохранить',
+      saved: 'Сохранено',
+      clear: 'Очистить',
+      edit: 'Изменить',
+      fill: 'Заполнить',
+      empty: 'Карточка не заполнена',
+      smsNote: 'В SMS уходит только группа крови и отметки об аллергии и лекарствах.'
+    },
     safety: {
       offTrailTitle: 'Вы сошли с тропы',
       offTrailBody: 'До трека {distance}, направление {bearing}. Откройте карту и вернитесь на тропу.',
@@ -1549,6 +1606,25 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guidesCommunityTitle: 'AlaToo Guard on Telegram',
       guidesCommunityDesc:
         'Follow our channel for trail updates and connect the 112/GPS safety bot before hiking.'
+    },
+    medical: {
+      title: 'Medical card',
+      hint: 'Fill it in before you go. It stays on this phone only and is shown on the SOS screen for rescuers.',
+      bloodType: 'Blood type',
+      bloodUnknown: "Don't know",
+      allergies: 'Allergies',
+      allergiesPlaceholder: 'e.g. penicillin, bee stings',
+      medications: 'Regular medicines',
+      medicationsPlaceholder: 'e.g. insulin',
+      conditions: 'Chronic conditions',
+      conditionsPlaceholder: 'e.g. asthma, diabetes',
+      save: 'Save',
+      saved: 'Saved',
+      clear: 'Clear',
+      edit: 'Edit',
+      fill: 'Fill in',
+      empty: 'Card not filled in',
+      smsNote: 'The SMS carries only the blood type and flags for allergies and medicines.'
     },
     safety: {
       offTrailTitle: "You've left the trail",
