@@ -29,6 +29,16 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'maplibre-gl'
         update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript-eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'lucide-react'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
@@ -43,3 +53,10 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    ignore:
+      # Gradle and the Android Gradle Plugin must move together (Gradle 9 breaks the current
+      # plugin): upgrade majors by hand
+      - dependency-name: 'gradle-wrapper'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'com.android.tools.build:gradle'
+        update-types: ['version-update:semver-major']
