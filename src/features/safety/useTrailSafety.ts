@@ -36,6 +36,21 @@ export interface TurnBackInfo {
   afterSunset: boolean;
 }
 
+interface BatteryLike {
+  level: number;
+  charging: boolean;
+  addEventListener: (type: string, listener: () => void) => void;
+  removeEventListener: (type: string, listener: () => void) => void;
+}
+
+/** 20 or 10 when the battery is at or below that level and not charging, otherwise null. */
+export function lowBatteryThreshold(pct: number, charging: boolean): 20 | 10 | null {
+  if (charging) return null;
+  if (pct <= 10) return 10;
+  if (pct <= 20) return 20;
+  return null;
+}
+
 const formatBishkekHM = (ms: number) => new Date(ms + 6 * 3600 * 1000).toISOString().slice(11, 16);
 
 export const fillTemplate = (text: string, values: Record<string, string>) =>
@@ -58,8 +73,9 @@ export function useTrailSafety({
   active: boolean;
   lang: Language;
   t: TranslationDict['safety'];
-}): { offTrail: OffTrailInfo | null; turnBack: TurnBackInfo | null } {
+}): { offTrail: OffTrailInfo | null; turnBack: TurnBackInfo | null; lowBattery: number | null } {
   const [offTrail, setOffTrail] = useState<OffTrailInfo | null>(null);
+  const [lowBattery, setLowBattery] = useState<number | null>(null);
   const [turnBack, setTurnBack] = useState<TurnBackInfo | null>(null);
   const offStateRef = useRef<OffTrailState>(INITIAL_OFF_TRAIL_STATE);
   const turnBackAlertedRef = useRef<Record<string, true>>({});
@@ -140,7 +156,52 @@ export function useTrailSafety({
     return () => window.clearInterval(id);
   }, [active, fix, route.id, route.polyline, route.estimatedHours, t]);
 
-  return { offTrail, turnBack };
+  // Low battery: a dead phone is why many lost hikers can't be found. Warn at 20% and 10%.
+  useEffect(() => {
+    if (!active) {
+      setLowBattery(null);
+      return;
+    }
+    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryLike> };
+    if (typeof nav.getBattery !== 'function') return;
+    let battery: BatteryLike | null = null;
+    let cancelled = false;
+    const alerted = new Set<number>();
+    const update = () => {
+      if (!battery || cancelled) return;
+      const pct = Math.round(battery.level * 100);
+      const threshold = lowBatteryThreshold(pct, battery.charging);
+      setLowBattery(threshold === null ? null : pct);
+      if (threshold !== null && !alerted.has(threshold)) {
+        alerted.add(threshold);
+        void sendSafetyAlert({
+          tag: 'alatoo-low-battery',
+          title: fillTemplate(t.lowBatteryTitle, { pct: String(pct) }),
+          body: t.lowBatteryBody,
+          vibrate: [200, 100, 200]
+        });
+      }
+    };
+    nav
+      .getBattery()
+      .then((b) => {
+        if (cancelled) return;
+        battery = b;
+        b.addEventListener('levelchange', update);
+        b.addEventListener('chargingchange', update);
+        update();
+      })
+      .catch(() => {
+        // Battery API unavailable (iOS Safari, Firefox): nothing to watch
+      });
+    return () => {
+      cancelled = true;
+      battery?.removeEventListener('levelchange', update);
+      battery?.removeEventListener('chargingchange', update);
+    };
+  }, [active, t]);
+
+  return { offTrail, turnBack, lowBattery };
 }
 
 export { formatBishkekHM };

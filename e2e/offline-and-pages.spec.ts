@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+import { openApp } from './helpers';
+
+test('the app starts with no network once it has been opened', async ({ page, context }) => {
+  await openApp(page);
+  await expect(page.getByText('Ала-Арча — Водопад Ак-Сай').first()).toBeVisible();
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg.active) throw new Error('no active service worker');
+  });
+  // Wait until the service worker controls the page, so the reload below is served from it
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Ала-Арча — Водопад Ак-Сай').first()).toBeVisible();
+});
+
+test.describe('static route pages', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('Kyrgyz page links to its Russian twin and opens the app in Kyrgyz', async ({ page }) => {
+    await page.route((url) => url.hostname !== 'localhost', (route) => route.abort());
+    const res = await page.goto('/ky/route/ala-archa-aksai/');
+    expect(res?.status()).toBe(200);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ky');
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      'https://alatoo-guard.pages.dev/og/ky/ala-archa-aksai.png'
+    );
+    await expect(page.getByRole('link', { name: 'Русский' })).toHaveAttribute('href', '/route/ala-archa-aksai/');
+
+    const img = await page.request.get('/og/ky/ala-archa-aksai.png');
+    expect(img.headers()['content-type']).toContain('image/png');
+
+    await page.evaluate(() => localStorage.setItem('alatoo_guard_disclaimer_accepted_v1', '1'));
+    await page.getByRole('link', { name: 'Маршрутту картадан ачуу' }).click();
+    await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Маршруттар' })).toBeVisible();
+  });
+});

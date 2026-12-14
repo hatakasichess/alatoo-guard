@@ -1,13 +1,17 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { encodePolyline } from './src/utils/polylineCodec';
 import { MOUNTAIN_ROUTES } from './src/data/routes';
 import {
+  hubPagePath,
+  PAGE_LANGS,
   publicRoutes,
   renderRobots,
   renderRoutePage,
@@ -15,6 +19,7 @@ import {
   renderSitemap,
   routePagePath
 } from './src/seo/routePages';
+import { buildOgSvg, ogImagePath } from './src/seo/ogImage';
 
 const POLYLINE_CODEC = fileURLToPath(new URL('./src/utils/polylineCodec.ts', import.meta.url));
 
@@ -44,17 +49,47 @@ function compactAtlasTracks(): Plugin {
   };
 }
 
-/** Emits crawlable /route/<id>/ pages, /routes/, sitemap.xml and robots.txt into the build. */
+const OG_FONTS = ['NotoSans-Regular.ttf', 'NotoSans-Bold.ttf'].map((f) =>
+  fileURLToPath(new URL(`./scripts/og-fonts/${f}`, import.meta.url))
+);
+const OG_CACHE = fileURLToPath(new URL('./node_modules/.cache/og-images/', import.meta.url));
+
+/** Rasterises a link-preview SVG to PNG; unchanged images come from a local cache. */
+async function renderOgPng(svg: string): Promise<Buffer> {
+  const hash = createHash('sha1').update(svg).digest('hex');
+  const cached = `${OG_CACHE}${hash}.png`;
+  if (existsSync(cached)) return readFileSync(cached);
+  const { Resvg } = await import('@resvg/resvg-js');
+  const png = new Resvg(svg, {
+    font: { fontFiles: OG_FONTS, loadSystemFonts: false, defaultFontFamily: 'Noto Sans' }
+  })
+    .render()
+    .asPng();
+  mkdirSync(OG_CACHE, { recursive: true });
+  writeFileSync(cached, png);
+  return png;
+}
+
+/**
+ * Emits crawlable /route/<id>/ pages in Russian and Kyrgyz (/ky/route/<id>/), the /routes/
+ * hubs, a link-preview image per route and language (/og/...), sitemap.xml and robots.txt.
+ */
 function seoRoutePages(): Plugin {
   return {
     name: 'alatoo-seo-route-pages',
-    apply: 'build',
-    generateBundle() {
+    // Web build only: the Android app (vite build --mode app) needs neither the pages nor ~40 MB of images.
+    apply: (_config, env) => env.command === 'build' && env.mode !== 'app',
+    async generateBundle() {
       const routes = publicRoutes(MOUNTAIN_ROUTES);
-      const emit = (fileName: string, source: string) =>
+      const emit = (fileName: string, source: string | Uint8Array) =>
         this.emitFile({ type: 'asset', fileName, source });
-      for (const route of routes) emit(`${routePagePath(route.id)}index.html`, renderRoutePage(route));
-      emit('routes/index.html', renderRoutesHub(routes));
+      for (const lang of PAGE_LANGS) {
+        for (const route of routes) {
+          emit(`${routePagePath(route.id, lang)}index.html`, renderRoutePage(route, lang));
+          emit(ogImagePath(route.id, lang), await renderOgPng(buildOgSvg(route, lang)));
+        }
+        emit(`${hubPagePath(lang)}index.html`, renderRoutesHub(routes, lang));
+      }
       emit('sitemap.xml', renderSitemap(routes, new Date().toISOString().slice(0, 10)));
       emit('robots.txt', renderRobots());
     }
@@ -62,6 +97,10 @@ function seoRoutePages(): Plugin {
 }
 
 export default defineConfig({
+  // Unit tests only; the browser tests in e2e/ run with Playwright
+  test: {
+    include: ['src/**/*.test.{ts,tsx}', 'cloudflare/**/*.test.{ts,tsx}', 'supabase/**/*.test.{ts,tsx}']
+  },
   build: {
     chunkSizeWarningLimit: 1100,
     rollupOptions: {
@@ -122,7 +161,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
         // SEO pages are for search engines and first visits, not for the offline app shell.
-        globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**'],
+        globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**', 'ky/**', 'og/**'],
         // Let the static route pages load as themselves instead of the cached app shell.
         navigateFallbackDenylist: [/^\/routes?\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         runtimeCaching: [

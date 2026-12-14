@@ -28,10 +28,12 @@ import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
 import { publicAppOrigin } from '../../utils/publicOrigin';
+import { CheckInShare } from '../safety/CheckInShare';
 
 interface TimerViewProps {
   lang: Language;
   t: TranslationDict['timer'];
+  tSafety: TranslationDict['safety'];
   telegramPromo: TranslationDict['telegramPromo'];
   routes: MountainRoute[];
   selectedRouteId: string;
@@ -98,6 +100,7 @@ const HISTORY_STATUS_DOT: Record<SafetyTimerRecord['status'], string> = {
 export function TimerView({
   lang,
   t,
+  tSafety,
   telegramPromo,
   routes,
   selectedRouteId,
@@ -135,6 +138,8 @@ export function TimerView({
         setBotUsername(cfg.botUsername);
       }
     });
+    // loadTimers only reads the database and sets state: once on mount is enough
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -157,6 +162,7 @@ export function TimerView({
     };
     const id = window.setInterval(poll, 15000);
     return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadTimers only reads the database
   }, [activeTimer]);
 
   // Automatically mark overdue locally if deadline passed
@@ -164,6 +170,7 @@ export function TimerView({
     if (activeTimer && activeTimer.status === 'active' && nowTick > activeTimer.deadlineAt) {
       void db.safetyTimers.update(activeTimer.id, { status: 'overdue' }).then(() => loadTimers());
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadTimers only reads the database
   }, [activeTimer, nowTick]);
 
   const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -400,6 +407,13 @@ export function TimerView({
             </button>
           </div>
         </div>
+
+        <CheckInShare
+          fix={gpsFix}
+          routeName={activeTimer.routeName ?? routes.find((r) => r.id === activeTimer.routeId)?.name[lang] ?? ''}
+          lang={lang}
+          t={tSafety}
+        />
 
         {/* Telegram Auto-Alert Link Card */}
         {botDeepLink && (

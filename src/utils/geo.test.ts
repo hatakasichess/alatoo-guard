@@ -5,6 +5,7 @@ import {
   buildRouteShareUrl,
   buildSmsHref,
   extractPhoneNumber,
+  buildCheckInMessage,
   buildSosSmsBody,
   buildTacticalGridGeoJSON,
   calculateBearing,
@@ -226,5 +227,27 @@ describe('SOS SMS recipient', () => {
     expect(buildSmsHref('SOS', iphoneUa, 'iPhone', 5, '+996555123456')).toBe('sms:+996555123456&body=SOS');
     expect(buildSmsHref('SOS', 'Android', 'Linux armv8l', 5, '+996555123456')).toBe('sms:+996555123456?body=SOS');
     expect(buildSmsHref('SOS', 'Android', 'Linux armv8l', 5, null)).toBe('sms:?body=SOS');
+  });
+});
+
+describe('check-in message', () => {
+  it('has coordinates, altitude, route, Bishkek time and a map link', () => {
+    const text = buildCheckInMessage({
+      lat: 42.560851,
+      lon: 74.484031,
+      altitudeM: 2201.6,
+      routeName: 'Ала-Арча — Водопад Ак-Сай',
+      nowMs: Date.parse('2026-07-10T09:05:00Z'),
+      lang: 'ru'
+    });
+    expect(text).toBe(
+      'Я в порядке. Сейчас здесь: 42.56085, 74.48403 (2202 м), маршрут «Ала-Арча — Водопад Ак-Сай», 15:05. Карта: https://maps.google.com/?q=42.56085,74.48403'
+    );
+  });
+
+  it('skips a missing altitude', () => {
+    const text = buildCheckInMessage({ lat: 42.5, lon: 74.4, altitudeM: null, routeName: 'X', nowMs: 0, lang: 'en' });
+    expect(text).not.toMatch(/\d m\)/);
+    expect(text).toContain('https://maps.google.com/?q=42.50000,74.40000');
   });
 });

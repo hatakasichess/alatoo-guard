@@ -16,6 +16,7 @@ import {
   Share2,
   Shield,
   Smartphone,
+  Snowflake,
   Trash2,
   Instagram,
   X
@@ -32,6 +33,7 @@ import {
 } from '../../services/weather';
 import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { buildGearList } from '../../utils/gear';
+import { bishkekMonth, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
 import {
   filterAndSortCorridors,
   getVariantDisplayLabel,
@@ -249,6 +251,8 @@ export function RoutesView({
     return () => {
       cancelled = true;
     };
+    // weatherMap is read as a cache; depending on it would refetch after every result
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleActiveRoutes]);
 
   const handleDownload = async (route: MountainRoute) => {
@@ -364,6 +368,7 @@ export function RoutesView({
   };
 
   const [storyRoute, setStoryRoute] = useState<MountainRoute | null>(null);
+  const currentMonth = useMemo(() => bishkekMonth(), []);
 
   const resetAllFilters = () => {
     setRegionFilter('all');
@@ -812,6 +817,29 @@ export function RoutesView({
                 <p className="text-[13px] sm:text-sm text-slate-300 mt-2 leading-relaxed">
                   {route.summary[lang]}
                 </p>
+
+                {(() => {
+                  const season = seasonWarning(route, currentMonth);
+                  if (!season) return null;
+                  return (
+                    <div
+                      role="note"
+                      className={`mt-2.5 rounded-lg px-2.5 py-2 text-xs ring-1 ring-inset ${
+                        season.level === 'high'
+                          ? 'bg-[#FF3B30]/10 ring-[#FF3B30]/25 text-red-100'
+                          : 'bg-sky-500/[0.07] ring-sky-400/20 text-sky-100'
+                      }`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <Snowflake
+                          className={`w-4 h-4 shrink-0 mt-px ${season.level === 'high' ? 'text-[#FF6B60]' : 'text-sky-300'}`}
+                        />
+                        <span className="leading-relaxed">{SEASON_TEXT[season.kind][lang]}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1 pl-6">{SEASON_NOTE[lang]}</div>
+                    </div>
+                  );
+                })()}
 
                 {route.borderPermitRequired && (
                   <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 ring-1 ring-amber-500/25 px-2 py-0.5 text-[11px] font-medium text-amber-300">

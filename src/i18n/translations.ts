@@ -326,6 +326,15 @@ export interface TranslationDict {
     turnBackNowTitle: string;
     turnBackNowBody: string;
     afterSunsetBody: string;
+    lowBatteryTitle: string;
+    lowBatteryBody: string;
+    checkInTitle: string;
+    checkInHint: string;
+    checkInNeedsGps: string;
+    checkInSmsTo: string;
+    checkInSms: string;
+    checkInShare: string;
+    checkInCopied: string;
     openMap: string;
     dismiss: string;
     stormPossible: string;
@@ -702,6 +711,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       turnBackNowTitle: 'Артка кайтуу убактысы келди',
       turnBackNowBody: 'Азыр кайтпасаңыз, түшүү караңгыга туш келет. Күн батышы болжол менен {sunset}.',
       afterSunsetBody: 'Күн батып кетти. Мындан ары өйдө барбаңыз; жол көрүнбөсө — ордуңузда калып, жылуу кийинип, 112ге чалыңыз.',
+      lowBatteryTitle: 'Заряд {pct}%',
+      lowBatteryBody: 'Жакыныңызга азыр жайгашкан жериңизди жөнөтүңүз («Мен бул жердемин»), эко-режимди күйгүзүңүз жана текшерүүлөрдүн ортосунда учак режимин колдонуңуз.',
+      checkInTitle: 'Мен бул жердемин, баары жакшы',
+      checkInHint: 'Жакыныңызга координаттарды SMS же Telegram аркылуу жөнөтүңүз — SOS режимисиз.',
+      checkInNeedsGps: 'GPS жайгашкан жериңизди тапканда баскычтар иштейт.',
+      checkInSmsTo: 'SMS алат',
+      checkInSms: 'SMS',
+      checkInShare: 'Бөлүшүү',
+      checkInCopied: 'Көчүрүлдү',
       openMap: 'Картаны ачуу',
       dismiss: 'Жабуу',
       stormPossible: 'Чагылган болушу мүмкүн',
@@ -1076,6 +1094,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       turnBackNowTitle: 'Пора поворачивать назад',
       turnBackNowBody: 'Если не повернуть сейчас, спуск придётся на темноту. Закат около {sunset}.',
       afterSunsetBody: 'Солнце уже село. Не идите дальше вверх; если тропу не видно — оставайтесь на месте, утеплитесь и звоните 112.',
+      lowBatteryTitle: 'Заряд {pct}%',
+      lowBatteryBody: 'Отправьте близкому свою точку сейчас («Я тут, всё в порядке»), включите эко-режим и между проверками держите телефон в авиарежиме.',
+      checkInTitle: 'Я тут, всё в порядке',
+      checkInHint: 'Отправьте близкому свои координаты по SMS или в Telegram — без режима SOS.',
+      checkInNeedsGps: 'Кнопки заработают, когда GPS определит ваше место.',
+      checkInSmsTo: 'SMS получит',
+      checkInSms: 'SMS',
+      checkInShare: 'Поделиться',
+      checkInCopied: 'Скопировано',
       openMap: 'Открыть карту',
       dismiss: 'Скрыть',
       stormPossible: 'Возможна гроза',
@@ -1450,6 +1477,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       turnBackNowTitle: 'Time to turn back',
       turnBackNowBody: "If you don't turn back now, you'll be descending in the dark. Sunset is around {sunset}.",
       afterSunsetBody: "The sun has set. Don't go any higher; if you can't see the trail, stay where you are, keep warm and call 112.",
+      lowBatteryTitle: 'Battery {pct}%',
+      lowBatteryBody: "Send your location to someone now (\"I'm here, all OK\"), turn on eco mode and keep the phone in airplane mode between checks.",
+      checkInTitle: "I'm here, all OK",
+      checkInHint: 'Send your coordinates to someone by SMS or Telegram — without SOS mode.',
+      checkInNeedsGps: 'The buttons work once GPS finds your position.',
+      checkInSmsTo: 'SMS goes to',
+      checkInSms: 'SMS',
+      checkInShare: 'Share',
+      checkInCopied: 'Copied',
       openMap: 'Open map',
       dismiss: 'Dismiss',
       stormPossible: 'Thunderstorms possible',

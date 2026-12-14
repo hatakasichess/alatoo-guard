@@ -53,6 +53,7 @@ import {
 } from '../../utils/geo';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
 import { saveFile } from '../../utils/fileExport';
+import { CheckInShare } from '../safety/CheckInShare';
 import {
   effectiveTrailDistance,
   estimateHoursToFinish,
@@ -166,6 +167,7 @@ const GPS_SIMULATOR_ENABLED =
 interface MapViewProps {
   lang: Language;
   t: TranslationDict['map'];
+  tSafety: TranslationDict['safety'];
   routes: MountainRoute[];
   selectedRouteId: string;
   onSelectRoute: (routeId: string) => void;
@@ -195,6 +197,7 @@ const LAYER_COLORS: Record<RescuePointType, string> = {
 export function MapView({
   lang,
   t,
+  tSafety,
   routes,
   selectedRouteId,
   onSelectRoute,
@@ -582,6 +585,8 @@ export function MapView({
       mapRef.current = null;
       setMapReady(false);
     };
+    // The map is created once; route changes are applied by the effects below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Toggle vector vs raster basemap visibility synchronously without blocking on streaming tiles
@@ -1326,6 +1331,10 @@ export function MapView({
             <span className="font-mono font-semibold text-white">{breadcrumbs.length}</span>
           </div>
         </div>
+
+        {(isTracking || hikeStats) && (
+          <CheckInShare fix={gpsFix} routeName={route.name[lang]} lang={lang} t={tSafety} />
+        )}
 
         {hikeStats && (
           <div className="grid grid-cols-3 gap-2 text-xs">

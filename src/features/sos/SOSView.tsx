@@ -15,13 +15,12 @@ import {
   X
 } from 'lucide-react';
 import { type MountainRoute } from '../../data/routes';
-import { db } from '../../db/database';
+import { useEmergencyContact } from '../safety/useEmergencyContact';
 import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
 import {
   bearingToCardinal,
   buildSmsHref,
-  extractPhoneNumber,
   buildSosSmsBody,
   findNearestPoint,
   formatDistance,
@@ -65,25 +64,7 @@ export function SOSView({ lang, t, routes, routeId, gpsFix, onExit }: SOSViewPro
   useEffect(() => acquireScreenWakeLock(setWakeLockActive), []);
 
   // Pre-fill the SOS SMS with the emergency contact from the running "I'm back" timer.
-  const [smsContact, setSmsContact] = useState<{ name: string; phone: string } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    db.safetyTimers
-      .toArray()
-      .then((all) => {
-        const running = all
-          .filter((x) => x.status === 'active' || x.status === 'overdue')
-          .sort((a, b) => b.createdAt - a.createdAt)[0];
-        const phone = extractPhoneNumber(running?.contactPhoneOrTg);
-        if (!cancelled && running && phone) setSmsContact({ name: running.contactName.trim(), phone });
-      })
-      .catch(() => {
-        // no saved timer: the user picks the recipient in the SMS app
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const smsContact = useEmergencyContact();
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 15000);

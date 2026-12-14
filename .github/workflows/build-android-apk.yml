@@ -40,7 +40,8 @@ jobs:
         run: npm ci
 
       - name: Build web bundle
-        run: npm run build
+        # --mode app: skips the website-only route pages and link-preview images
+        run: npm run build:app
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
