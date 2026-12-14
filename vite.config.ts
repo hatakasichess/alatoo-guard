@@ -171,7 +171,7 @@ export default defineConfig({
         // SEO pages are for search engines and first visits, not for the offline app shell.
         globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**', 'ky/**', 'og/**'],
         // Let the static route pages load as themselves instead of the cached app shell.
-        navigateFallbackDenylist: [/^\/routes?\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
+        navigateFallbackDenylist: [/^\/routes?\//, /^\/ky\//, /^\/og\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/([a-c]\.)?tile\.opentopomap\.org\/.*/i,

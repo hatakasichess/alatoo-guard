@@ -17,6 +17,20 @@ test('the app starts with no network once it has been opened', async ({ page, co
   await expect(page.getByText('Ала-Арча — Водопад Ак-Сай').first()).toBeVisible();
 });
 
+test('with the app installed, links to route pages still open the pages, not the app', async ({ page }) => {
+  await openApp(page);
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 20_000 }).toBe(true);
+  for (const [path, lang] of [
+    ['/ky/route/ala-archa-aksai/', 'ky'],
+    ['/route/ala-archa-aksai/', 'ru'],
+    ['/ky/routes/', 'ky']
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(page.locator('h1')).toBeVisible();
+  }
+});
+
 test.describe('static route pages', () => {
   test.use({ serviceWorkers: 'block' });
 
