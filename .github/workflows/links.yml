@@ -1,0 +1,22 @@
+name: Link check
+
+# Once a week: do the links in the README, docs, privacy policy and app (APK download, Telegram
+# bot and channel, Instagram) still open? A failed run makes GitHub email the repository owner.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: node scripts/check-links.mjs
