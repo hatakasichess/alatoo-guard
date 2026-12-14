@@ -54,6 +54,15 @@ import {
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
 import { saveFile } from '../../utils/fileExport';
 import {
+  effectiveTrailDistance,
+  estimateHoursToFinish,
+  isLoopTrack,
+  MONITOR_RADIUS_M,
+  OFF_TRAIL_M,
+  summarizeBreadcrumbs,
+  trackProgress
+} from '../../utils/trailSafety';
+import {
   getVariantDisplayLabel,
   groupRoutesByCorridor,
   groupRoutesForSelect,
@@ -810,26 +819,44 @@ export function MapView({
     const bearingBack = calculateBearing(gpsFix.lat, gpsFix.lon, nearestPoint[1], nearestPoint[0]);
     return {
       distanceMeters,
-      isOffTrail: distanceMeters > 100,
+      isOffTrail: effectiveTrailDistance(distanceMeters, gpsFix.accuracyM) > OFF_TRAIL_M,
       bearingBack
     };
   }, [gpsFix, route.polyline]);
+
+  // Walked so far (from the recorded track) and what is left to the finish (along the route)
+  const hikeStats = useMemo(() => {
+    const walked = breadcrumbs.length >= 2 ? summarizeBreadcrumbs(breadcrumbs) : null;
+    let toFinish: { distanceM: number; hours: number } | null = null;
+    if (gpsFix && route.polyline.length >= 2) {
+      const progress = trackProgress({ lat: gpsFix.lat, lon: gpsFix.lon }, route.polyline);
+      if (progress.offsetM <= MONITOR_RADIUS_M) {
+        const loop = isLoopTrack(route.polyline);
+        toFinish = {
+          distanceM: Math.max(0, progress.totalM - progress.alongM),
+          hours: estimateHoursToFinish(progress, route.estimatedHours, loop)
+        };
+      }
+    }
+    return walked || toFinish ? { walked, toFinish } : null;
+  }, [breadcrumbs, gpsFix, route.polyline, route.estimatedHours]);
+
+  const formatHours = (h: number) => {
+    const totalMin = Math.max(1, Math.round(h * 60));
+    const hh = Math.floor(totalMin / 60);
+    const mm = totalMin % 60;
+    const hUnit = lang === 'en' ? 'h' : lang === 'ky' ? 'саат' : 'ч';
+    const mUnit = lang === 'en' ? 'min' : lang === 'ky' ? 'мүн' : 'мин';
+    return hh > 0 ? `${hh} ${hUnit} ${mm} ${mUnit}` : `${mm} ${mUnit}`;
+  };
 
   const showOffTrailAlert = Boolean(
     trailMetrics?.isOffTrail &&
       (isTracking || gpsFix?.simulated || (trailMetrics && trailMetrics.distanceMeters <= 5000))
   );
 
-  // Trigger subtle haptic alert if user drifts off-trail while tracking
-  const lastAlertRef = useRef<number>(0);
-  useEffect(() => {
-    if (isTracking && trailMetrics?.isOffTrail && Date.now() - lastAlertRef.current > 20000) {
-      lastAlertRef.current = Date.now();
-      if ('vibrate' in navigator) {
-        navigator.vibrate([150, 80, 150]);
-      }
-    }
-  }, [isTracking, trailMetrics?.isOffTrail]);
+  // Vibration + system notification for leaving the trail live in useTrailSafety (App level),
+  // so they also work on other tabs and with the screen off.
 
   const clearTrack = async () => {
     await db.breadcrumbs.clear();
@@ -1299,6 +1326,32 @@ export function MapView({
             <span className="font-mono font-semibold text-white">{breadcrumbs.length}</span>
           </div>
         </div>
+
+        {hikeStats && (
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.06] px-2.5 py-2">
+              <div className="text-slate-400">{t.statWalked}</div>
+              <div className="font-semibold text-white tabular-nums mt-0.5">
+                {hikeStats.walked ? formatDistance(hikeStats.walked.distanceM, lang) : '—'}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.06] px-2.5 py-2">
+              <div className="text-slate-400">{t.statClimb}</div>
+              <div className="font-semibold text-white tabular-nums mt-0.5">
+                {hikeStats.walked ? `+${hikeStats.walked.gainM} ${lang === 'en' ? 'm' : 'м'}` : '—'}
+              </div>
+            </div>
+            <div className="rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.06] px-2.5 py-2">
+              <div className="text-slate-400">{t.statToFinish}</div>
+              <div className="font-semibold text-white tabular-nums mt-0.5">
+                {hikeStats.toFinish ? formatDistance(hikeStats.toFinish.distanceM, lang) : '—'}
+              </div>
+              {hikeStats.toFinish && hikeStats.toFinish.distanceM > 50 && (
+                <div className="text-[11px] text-slate-400 tabular-nums">~{formatHours(hikeStats.toFinish.hours)}</div>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <button

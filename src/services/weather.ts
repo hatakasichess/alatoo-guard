@@ -1,4 +1,4 @@
-import { db, type MountainWeatherData } from '../db/database';
+import { db, type MountainWeatherData, type ThunderstormOutlook } from '../db/database';
 import type { MountainRoute } from '../data/routes';
 
 export interface WeatherResult {
@@ -56,6 +56,7 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
         'daily',
         'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
       );
+      url.searchParams.set('hourly', 'weather_code,cape,precipitation_probability');
       url.searchParams.set('timezone', 'Asia/Bishkek');
       url.searchParams.set('forecast_days', '2');
 
@@ -75,6 +76,7 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
           sunrise?: string[];
           sunset?: string[];
         };
+        hourly?: HourlyForecast;
       };
 
       // Never invent weather: an incomplete answer falls back to the cache (or "unavailable").
@@ -95,7 +97,8 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
         maxTempTodayC: Math.round(json.daily?.temperature_2m_max?.[0] ?? 5),
         precipitationProbMax: Math.round(json.daily?.precipitation_probability_max?.[0] ?? 0),
         sunriseIso: json.daily?.sunrise?.[0] ?? '',
-        sunsetIso: json.daily?.sunset?.[0] ?? ''
+        sunsetIso: json.daily?.sunset?.[0] ?? '',
+        thunderstorm: assessThunderstorm(json.hourly, Date.now()) ?? undefined
       };
 
       const fetchedAt = Date.now();
@@ -120,6 +123,49 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
 }
 
 const BISHKEK_UTC_OFFSET_MS = 6 * 3600 * 1000; // Asia/Bishkek is UTC+6 all year (no DST)
+
+export interface HourlyForecast {
+  time?: string[];
+  weather_code?: (number | null)[];
+  cape?: (number | null)[];
+  precipitation_probability?: (number | null)[];
+}
+
+/** WMO weather codes 95, 96, 99: thunderstorm (with or without hail). */
+const THUNDER_CODES = new Set([95, 96, 99]);
+/** Convective energy that together with a decent rain chance means storms can build. */
+const CAPE_STORM_J_KG = 800;
+const CAPE_RAIN_PROB = 30;
+
+/**
+ * Thunderstorm outlook for the rest of today (Bishkek time, from the current hour to 21:00):
+ * "likely" when the model forecasts a thunderstorm code, "possible" when the air is unstable
+ * (CAPE) and rain is likely. Afternoon storms on ridges are the classic Tien Shan summer hazard.
+ */
+export function assessThunderstorm(hourly: HourlyForecast | undefined, nowMs: number): ThunderstormOutlook | null {
+  const times = hourly?.time;
+  if (!times || times.length === 0) return null;
+  const nowLocal = new Date(nowMs + BISHKEK_UTC_OFFSET_MS).toISOString();
+  const today = nowLocal.slice(0, 10);
+  const currentHour = nowLocal.slice(0, 13);
+
+  let possibleFrom: string | null = null;
+  for (let i = 0; i < times.length; i++) {
+    const time = times[i];
+    if (!time.startsWith(today) || time.slice(0, 13) < currentHour) continue;
+    if (Number(time.slice(11, 13)) > 21) continue;
+    const code = hourly?.weather_code?.[i];
+    if (typeof code === 'number' && THUNDER_CODES.has(code)) {
+      return { level: 'likely', fromHM: time.slice(11, 16) };
+    }
+    const cape = hourly?.cape?.[i];
+    const rain = hourly?.precipitation_probability?.[i];
+    if (possibleFrom === null && typeof cape === 'number' && cape >= CAPE_STORM_J_KG && typeof rain === 'number' && rain >= CAPE_RAIN_PROB) {
+      possibleFrom = time.slice(11, 16);
+    }
+  }
+  return possibleFrom ? { level: 'possible', fromHM: possibleFrom } : null;
+}
 
 /** "HH:MM" from an Open-Meteo local ISO time (already in Asia/Bishkek), or "—" when missing. */
 export function formatTimeHM(iso: string): string {
