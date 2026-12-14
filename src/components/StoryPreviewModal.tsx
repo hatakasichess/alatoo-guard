@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Download, Instagram, Link2, Loader2, RotateCcw, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, Instagram, Link2, Loader2, RotateCcw, Share2, X } from 'lucide-react';
 import type { MountainRoute } from '../data/routes';
 import type { TranslationDict } from '../i18n/translations';
 import { buildRouteShareUrl, type Language } from '../utils/geo';
 import { canShareFile, isNativeApp, NATIVE_SAVE_FOLDER, saveFile, shareFile } from '../utils/fileExport';
 import { renderRouteStory } from '../utils/storyImage';
+import { buildStoryCaption } from '../utils/storyCaption';
+import { publicAppOrigin } from '../utils/publicOrigin';
 
 interface StoryPreviewModalProps {
   route: MountainRoute;
@@ -14,7 +16,7 @@ interface StoryPreviewModalProps {
 }
 
 type Status = 'loading' | 'ready' | 'error';
-type Feedback = 'downloaded' | 'copied' | 'shareFailed' | 'saveFailed' | null;
+type Feedback = 'downloaded' | 'copied' | 'captionCopied' | 'shareFailed' | 'saveFailed' | null;
 
 /**
  * Shows the generated story image first, with explicit actions underneath (share to
@@ -93,10 +95,24 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(buildRouteShareUrl(window.location.origin, route.id));
+      await navigator.clipboard.writeText(buildRouteShareUrl(publicAppOrigin(), route.id));
       flash('copied');
     } catch {
       // clipboard blocked: nothing else to do
+    }
+  };
+
+  const caption = useMemo(
+    () => buildStoryCaption(route, lang, t.difficulty[route.difficulty], publicAppOrigin()),
+    [route, lang, t]
+  );
+
+  const handleCopyCaption = async () => {
+    try {
+      await navigator.clipboard.writeText(caption);
+      flash('captionCopied');
+    } catch {
+      // clipboard blocked: the text is still selectable in the box
     }
   };
 
@@ -194,6 +210,32 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
               {feedback === 'copied' ? t.routeLinkCopied : t.storyCopyLink}
             </button>
           </div>
+        </div>
+
+        <div className="rounded-xl bg-white/[0.03] ring-1 ring-inset ring-white/[0.08] p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-200">{t.storyCaptionTitle}</span>
+            <button
+              type="button"
+              onClick={() => void handleCopyCaption()}
+              className="btn-tactile min-h-9 rounded-lg bg-white/[0.07] hover:bg-white/[0.1] px-2.5 text-xs font-medium text-slate-100 flex items-center gap-1.5 cursor-pointer"
+            >
+              {feedback === 'captionCopied' ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              {feedback === 'captionCopied' ? t.storyCaptionCopied : t.storyCaptionCopy}
+            </button>
+          </div>
+          <textarea
+            readOnly
+            value={caption}
+            rows={5}
+            aria-label={t.storyCaptionTitle}
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full resize-none rounded-lg bg-black/30 p-2.5 text-[11px] leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+          />
         </div>
 
         <p className="text-xs text-slate-400 leading-relaxed" aria-live="polite">

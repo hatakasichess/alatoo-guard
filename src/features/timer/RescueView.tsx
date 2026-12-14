@@ -20,6 +20,7 @@ import {
   formatBishkekDateTime,
   type Language
 } from '../../utils/geo';
+import { publicAppOrigin } from '../../utils/publicOrigin';
 
 interface RescueViewProps {
   lang: Language;
@@ -132,7 +133,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
         lastLat: record.lastLat,
         lastLon: record.lastLon,
         lastAlt: record.lastAlt,
-        rescueUrl: `${window.location.origin}/#/rescue/${record.token}`
+        rescueUrl: `${publicAppOrigin()}/#/rescue/${record.token}`
       })
     : '';
 

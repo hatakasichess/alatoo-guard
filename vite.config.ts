@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import type { Plugin } from 'vite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { encodePolyline } from './src/utils/polylineCodec';
 import { MOUNTAIN_ROUTES } from './src/data/routes';
 import {
   publicRoutes,
@@ -12,6 +15,34 @@ import {
   renderSitemap,
   routePagePath
 } from './src/seo/routePages';
+
+const POLYLINE_CODEC = fileURLToPath(new URL('./src/utils/polylineCodec.ts', import.meta.url));
+
+/**
+ * atlasRoutes.json stays plain JSON for the data scripts, but in the app bundle its track
+ * coordinates ship as encoded-polyline strings (decoded on load): about 4x less to download
+ * and parse on the first visit.
+ */
+function compactAtlasTracks(): Plugin {
+  return {
+    name: 'alatoo-compact-atlas-tracks',
+    enforce: 'post',
+    transform(_code, id) {
+      if (!/[\\/]src[\\/]data[\\/]atlasRoutes\.json$/.test(id)) return null;
+      const routes = JSON.parse(readFileSync(id, 'utf-8')) as { polyline?: [number, number][] }[];
+      const compact = routes.map((r) => ({ ...r, polyline: encodePolyline(r.polyline ?? []) }));
+      return {
+        code: [
+          `import { decodePolyline } from ${JSON.stringify(POLYLINE_CODEC.replace(/\\/g, '/'))};`,
+          `const routes = JSON.parse(${JSON.stringify(JSON.stringify(compact))});`,
+          'for (const r of routes) r.polyline = decodePolyline(r.polyline);',
+          'export default routes;'
+        ].join('\n'),
+        map: null
+      };
+    }
+  };
+}
 
 /** Emits crawlable /route/<id>/ pages, /routes/, sitemap.xml and robots.txt into the build. */
 function seoRoutePages(): Plugin {
@@ -45,6 +76,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    compactAtlasTracks(),
     tailwindcss(),
     seoRoutePages(),
     VitePWA({

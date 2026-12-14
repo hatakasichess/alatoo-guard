@@ -44,6 +44,13 @@ export interface TranslationDict {
     windUnit: string;
     gearTitle: string;
     storyBtn: string;
+    regionPackTitle: string;
+    regionPackBtn: string;
+    regionPackProgress: string;
+    regionPackDone: string;
+    regionPackTooMany: string;
+    regionPackHint: string;
+    regionPackCancel: string;
     storySaved: string;
     storyTitle: string;
     storyClose: string;
@@ -54,6 +61,9 @@ export interface TranslationDict {
     storyDownload: string;
     storyDownloaded: string;
     storyCopyLink: string;
+    storyCaptionTitle: string;
+    storyCaptionCopy: string;
+    storyCaptionCopied: string;
     storyShareFailed: string;
     storyHintShare: string;
     storyHintDownload: string;
@@ -123,6 +133,9 @@ export interface TranslationDict {
     simOffTrail: string;
     simSummit: string;
     pointsRecorded: string;
+    statWalked: string;
+    statClimb: string;
+    statToFinish: string;
     centerOnMe: string;
     fitRoute: string;
     basemapTopo: string;
@@ -305,6 +318,20 @@ export interface TranslationDict {
     guidesCommunityTitle: string;
     guidesCommunityDesc: string;
   };
+  safety: {
+    offTrailTitle: string;
+    offTrailBody: string;
+    turnBackSoonTitle: string;
+    turnBackSoonBody: string;
+    turnBackNowTitle: string;
+    turnBackNowBody: string;
+    afterSunsetBody: string;
+    openMap: string;
+    dismiss: string;
+    stormPossible: string;
+    stormLikely: string;
+    stormAdvice: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, TranslationDict> = {
@@ -357,6 +384,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       windUnit: 'км/саат',
       gearTitle: 'Эмне алып алуу керек',
       storyBtn: 'Сторис үчүн сүрөт',
+      regionPackTitle: 'Оффлайн жүктөлө элек маршруттар: {n}',
+      regionPackBtn: 'Баарын жүктөө',
+      regionPackProgress: 'Жүктөлүүдө: {i} / {n}…',
+      regionPackDone: 'Аймактын бардык маршруттары оффлайн даяр ({n})',
+      regionPackTooMany: 'Бир жолу {max} маршруттан ашпайт — фильтрди тактаңыз (мисалы, түрү же татаалдыгы).',
+      regionPackHint: 'Карталар телефондо орун алат — Wi-Fi аркылуу жүктөңүз.',
+      regionPackCancel: 'Токтотуу',
       storySaved: 'Сүрөт сакталды',
       storyTitle: 'Сторис үчүн сүрөт',
       storyClose: 'Жабуу',
@@ -367,6 +401,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyDownload: 'Жүктөп алуу',
       storyDownloaded: 'Сакталды',
       storyCopyLink: 'Шилтеме',
+      storyCaptionTitle: 'Пост үчүн текст',
+      storyCaptionCopy: 'Көчүрүү',
+      storyCaptionCopied: 'Көчүрүлдү',
       storyShareFailed: "Бөлүшүү ачылган жок — сүрөттү жүктөп алып, Instagram'га кол менен кошуңуз.",
       storyHintShare: '«Бөлүшүү» → Instagram → Сторис. Же жүктөп алып, кийин жарыялаңыз.',
       storyHintDownload: 'Сүрөттү жүктөп алып, телефондон Instagram сторисине кошуңуз.',
@@ -460,6 +497,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simOffTrail: 'Чыйырдан сырт (+220м)',
       simSummit: 'Чоку / Ашуу',
       pointsRecorded: 'Жазылган чекиттер',
+      statWalked: 'Басылды',
+      statClimb: 'Көтөрүлүү',
+      statToFinish: 'Финишке чейин',
       centerOnMe: 'Менин ордум',
       fitRoute: 'Маршрут',
       basemapTopo: 'Топо',
@@ -653,6 +693,20 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guidesCommunityTitle: 'Telegram’дагы AlaToo Guard коомчулугу',
       guidesCommunityDesc:
         'Каналга катталып, тоого чыгарда 112/GPS авто-тревога ботун кошуп алыңыз.'
+    },
+    safety: {
+      offTrailTitle: 'Сиз жолдон чыгып кеттиңиз',
+      offTrailBody: 'Изге чейин {distance}, багыты {bearing}. Картаны ачып, изге кайтыңыз.',
+      turnBackSoonTitle: 'Жакында артка кайтуу керек',
+      turnBackSoonBody: 'Караңгы киргенге чейин түшүү үчүн {time} чейин артка буруңуз.',
+      turnBackNowTitle: 'Артка кайтуу убактысы келди',
+      turnBackNowBody: 'Азыр кайтпасаңыз, түшүү караңгыга туш келет. Күн батышы болжол менен {sunset}.',
+      afterSunsetBody: 'Күн батып кетти. Мындан ары өйдө барбаңыз; жол көрүнбөсө — ордуңузда калып, жылуу кийинип, 112ге чалыңыз.',
+      openMap: 'Картаны ачуу',
+      dismiss: 'Жабуу',
+      stormPossible: 'Чагылган болушу мүмкүн',
+      stormLikely: 'Чагылган күтүлөт',
+      stormAdvice: '{time} баштап. Түшкө чейин кырдан жана чокулардан ылдый болуңуз.'
     }
   },
   ru: {
@@ -704,6 +758,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       windUnit: 'км/ч',
       gearTitle: 'Что взять с собой',
       storyBtn: 'Картинка для сторис',
+      regionPackTitle: 'Маршрутов региона без оффлайн-карты: {n}',
+      regionPackBtn: 'Скачать все',
+      regionPackProgress: 'Скачиваю {i} из {n}…',
+      regionPackDone: 'Все маршруты региона готовы оффлайн ({n})',
+      regionPackTooMany: 'За раз — не больше {max} маршрутов: уточните фильтр (например, тип или сложность).',
+      regionPackHint: 'Карты займут место на телефоне — лучше качать по Wi-Fi.',
+      regionPackCancel: 'Остановить',
       storySaved: 'Картинка сохранена',
       storyTitle: 'Картинка для сторис',
       storyClose: 'Закрыть',
@@ -714,6 +775,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyDownload: 'Скачать',
       storyDownloaded: 'Сохранено',
       storyCopyLink: 'Ссылка',
+      storyCaptionTitle: 'Подпись к посту',
+      storyCaptionCopy: 'Скопировать',
+      storyCaptionCopied: 'Скопировано',
       storyShareFailed: 'Меню «Поделиться» не открылось — скачайте картинку и добавьте её в Instagram вручную.',
       storyHintShare: '«Поделиться» → Instagram → История. Или скачайте и опубликуйте позже.',
       storyHintDownload: 'Скачайте картинку и добавьте её в сторис Instagram с телефона.',
@@ -807,6 +871,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simOffTrail: 'Вне тропы (+220м)',
       simSummit: 'Вершина / Перевал',
       pointsRecorded: 'Точек в следе',
+      statWalked: 'Пройдено',
+      statClimb: 'Набор',
+      statToFinish: 'До финиша',
       centerOnMe: 'Где я',
       fitRoute: 'Весь маршрут',
       basemapTopo: 'Топо',
@@ -1000,6 +1067,20 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guidesCommunityTitle: 'Сообщество AlaToo Guard в Telegram',
       guidesCommunityDesc:
         'Подписывайтесь на канал новостей и подключите бота авто-тревоги 112/GPS перед выходом в горы.'
+    },
+    safety: {
+      offTrailTitle: 'Вы сошли с тропы',
+      offTrailBody: 'До трека {distance}, направление {bearing}. Откройте карту и вернитесь на тропу.',
+      turnBackSoonTitle: 'Скоро пора поворачивать',
+      turnBackSoonBody: 'Чтобы спуститься до темноты, развернитесь до {time}.',
+      turnBackNowTitle: 'Пора поворачивать назад',
+      turnBackNowBody: 'Если не повернуть сейчас, спуск придётся на темноту. Закат около {sunset}.',
+      afterSunsetBody: 'Солнце уже село. Не идите дальше вверх; если тропу не видно — оставайтесь на месте, утеплитесь и звоните 112.',
+      openMap: 'Открыть карту',
+      dismiss: 'Скрыть',
+      stormPossible: 'Возможна гроза',
+      stormLikely: 'Ожидается гроза',
+      stormAdvice: 'с {time}. К обеду будьте ниже гребней и вершин.'
     }
   },
   en: {
@@ -1051,6 +1132,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       windUnit: 'km/h',
       gearTitle: 'What to pack',
       storyBtn: 'Story image',
+      regionPackTitle: 'Routes in this region not offline yet: {n}',
+      regionPackBtn: 'Download all',
+      regionPackProgress: 'Downloading {i} of {n}…',
+      regionPackDone: 'All routes in this region are ready offline ({n})',
+      regionPackTooMany: 'Up to {max} routes at a time — narrow the filter (e.g. type or difficulty).',
+      regionPackHint: 'Maps take space on your phone — best downloaded over Wi-Fi.',
+      regionPackCancel: 'Stop',
       storySaved: 'Image saved',
       storyTitle: 'Story image',
       storyClose: 'Close',
@@ -1061,6 +1149,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       storyDownload: 'Download',
       storyDownloaded: 'Saved',
       storyCopyLink: 'Link',
+      storyCaptionTitle: 'Post caption',
+      storyCaptionCopy: 'Copy',
+      storyCaptionCopied: 'Copied',
       storyShareFailed: "The share sheet didn't open — download the image and add it to Instagram manually.",
       storyHintShare: 'Share → Instagram → Story. Or download it and post later.',
       storyHintDownload: 'Download the image and add it to your Instagram story from your phone.',
@@ -1154,6 +1245,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       simOffTrail: 'Off-Trail (+220m)',
       simSummit: 'Summit / Pass',
       pointsRecorded: 'Points logged',
+      statWalked: 'Walked',
+      statClimb: 'Climb',
+      statToFinish: 'To finish',
       centerOnMe: 'Center',
       fitRoute: 'Fit Route',
       basemapTopo: 'Topo',
@@ -1347,6 +1441,20 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       guidesCommunityTitle: 'AlaToo Guard on Telegram',
       guidesCommunityDesc:
         'Follow our channel for trail updates and connect the 112/GPS safety bot before hiking.'
+    },
+    safety: {
+      offTrailTitle: "You've left the trail",
+      offTrailBody: 'The track is {distance} away, heading {bearing}. Open the map and get back on the trail.',
+      turnBackSoonTitle: 'Time to turn back soon',
+      turnBackSoonBody: 'To get down before dark, turn around by {time}.',
+      turnBackNowTitle: 'Time to turn back',
+      turnBackNowBody: "If you don't turn back now, you'll be descending in the dark. Sunset is around {sunset}.",
+      afterSunsetBody: "The sun has set. Don't go any higher; if you can't see the trail, stay where you are, keep warm and call 112.",
+      openMap: 'Open map',
+      dismiss: 'Dismiss',
+      stormPossible: 'Thunderstorms possible',
+      stormLikely: 'Thunderstorms expected',
+      stormAdvice: 'from {time}. Be below ridges and summits by midday.'
     }
   }
 };

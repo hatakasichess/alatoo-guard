@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
   Backpack,
   Bot,
   Check,
   CheckCircle2,
+  CloudLightning,
   CloudSun,
   Download,
   FileUp,
@@ -31,17 +32,22 @@ import {
 } from '../../services/weather';
 import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { buildGearList } from '../../utils/gear';
-import { StoryPreviewModal } from '../../components/StoryPreviewModal';
-import { parseGpxFileToRoutes } from '../../utils/gpx';
 import {
   filterAndSortCorridors,
   getVariantDisplayLabel,
   type RouteSortOption
 } from '../../utils/routeGrouping';
+import { publicAppOrigin } from '../../utils/publicOrigin';
+
+// Story rendering (canvas + map tiles) loads only when someone opens the story preview.
+const StoryPreviewModal = lazy(() =>
+  import('../../components/StoryPreviewModal').then((m) => ({ default: m.StoryPreviewModal }))
+);
 
 interface RoutesViewProps {
   lang: Language;
   t: TranslationDict['routes'];
+  tSafety: TranslationDict['safety'];
   telegramPromo: TranslationDict['telegramPromo'];
   routes: MountainRoute[];
   selectedRouteId: string;
@@ -139,6 +145,7 @@ const CATEGORY_KEYS: Array<'all' | RouteCategory> = [
 export function RoutesView({
   lang,
   t,
+  tSafety,
   telegramPromo,
   routes,
   selectedRouteId,
@@ -260,6 +267,43 @@ export function RoutesView({
     }
   };
 
+  // Offline pack for every route of the selected region, one route after another.
+  // Capped per run so we don't bulk-download from the free community tile servers.
+  const REGION_PACK_MAX = 25;
+  const [regionPack, setRegionPack] = useState<{ index: number; total: number } | null>(null);
+  const regionPackCancelRef = useRef(false);
+  const regionRoutes = useMemo(
+    () => (regionFilter === 'all' ? [] : filteredCorridors.flatMap((g) => g.variants)),
+    [regionFilter, filteredCorridors]
+  );
+  const regionMissing = useMemo(() => regionRoutes.filter((r) => !packs[r.id]), [regionRoutes, packs]);
+
+  const handleRegionPack = async () => {
+    if (downloadingId || regionPack || regionMissing.length === 0 || regionMissing.length > REGION_PACK_MAX) return;
+    regionPackCancelRef.current = false;
+    const queue = [...regionMissing];
+    try {
+      for (let i = 0; i < queue.length; i++) {
+        if (regionPackCancelRef.current) break;
+        const route = queue[i];
+        setRegionPack({ index: i + 1, total: queue.length });
+        setDownloadingId(route.id);
+        setProgress({ done: 0, total: 1 });
+        try {
+          await downloadRouteOfflinePack(route, (p) => setProgress(p));
+          const updated = await db.offlinePacks.get(route.id);
+          if (updated) setPacks((prev) => ({ ...prev, [route.id]: updated }));
+        } catch {
+          // one failed route should not stop the rest
+        }
+      }
+    } finally {
+      setDownloadingId(null);
+      setProgress(null);
+      setRegionPack(null);
+    }
+  };
+
   const handleGpxImport = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     if (files.length === 0) return;
@@ -267,6 +311,7 @@ export function RoutesView({
     for (const file of files) {
       try {
         const text = await file.text();
+        const { parseGpxFileToRoutes } = await import('../../utils/gpx');
         const parsedList = parseGpxFileToRoutes(text, file.name);
         imported.push(...parsedList);
       } catch {
@@ -295,7 +340,7 @@ export function RoutesView({
   };
 
   const handleShareRoute = async (route: MountainRoute) => {
-    const shareUrl = buildRouteShareUrl(window.location.origin, route.id);
+    const shareUrl = buildRouteShareUrl(publicAppOrigin(), route.id);
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -539,6 +584,50 @@ export function RoutesView({
           ))}
         </select>
       </div>
+
+      {regionRoutes.length > 0 && (
+        <div className="surface-card px-3.5 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-start gap-2 min-w-0">
+            <Download className="w-4 h-4 text-emerald-400 shrink-0 mt-px" />
+            <div className="min-w-0">
+              <div className="font-semibold text-white">
+                {regionPack
+                  ? t.regionPackProgress.replace('{i}', String(regionPack.index)).replace('{n}', String(regionPack.total))
+                  : regionMissing.length === 0
+                    ? t.regionPackDone.replace('{n}', String(regionRoutes.length))
+                    : t.regionPackTitle.replace('{n}', String(regionMissing.length))}
+              </div>
+              <div className="text-slate-400 mt-0.5">
+                {regionMissing.length > REGION_PACK_MAX && !regionPack
+                  ? t.regionPackTooMany.replace('{max}', String(REGION_PACK_MAX))
+                  : t.regionPackHint}
+              </div>
+            </div>
+          </div>
+          {regionPack ? (
+            <button
+              type="button"
+              onClick={() => {
+                regionPackCancelRef.current = true;
+              }}
+              className="btn-tactile min-h-10 rounded-xl bg-white/[0.06] ring-1 ring-inset ring-white/[0.1] px-3 font-medium text-slate-100 cursor-pointer"
+            >
+              {t.regionPackCancel}
+            </button>
+          ) : (
+            regionMissing.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void handleRegionPack()}
+                disabled={Boolean(downloadingId) || regionMissing.length > REGION_PACK_MAX}
+                className="btn-tactile min-h-10 rounded-xl bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/30 px-3 font-semibold text-emerald-200 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+              >
+                {t.regionPackBtn}
+              </button>
+            )
+          )}
+        </div>
+      )}
 
       {/* Result Counter Bar */}
       <div className="flex items-center justify-between gap-2 text-xs text-slate-400 px-0.5">
@@ -811,6 +900,29 @@ export function RoutesView({
                         </div>
                       </div>
 
+                      {weather.data.thunderstorm && (
+                        <div
+                          role="note"
+                          className={`mt-2.5 rounded-lg px-2.5 py-2 flex items-start gap-2 text-xs ring-1 ring-inset ${
+                            weather.data.thunderstorm.level === 'likely'
+                              ? 'bg-[#FF3B30]/10 ring-[#FF3B30]/25 text-red-100'
+                              : 'bg-amber-500/10 ring-amber-400/20 text-amber-100'
+                          }`}
+                        >
+                          <CloudLightning
+                            className={`w-4 h-4 shrink-0 mt-px ${
+                              weather.data.thunderstorm.level === 'likely' ? 'text-[#FF6B60]' : 'text-amber-400'
+                            }`}
+                          />
+                          <span>
+                            <span className="font-semibold">
+                              {weather.data.thunderstorm.level === 'likely' ? tSafety.stormLikely : tSafety.stormPossible}
+                            </span>{' '}
+                            {tSafety.stormAdvice.replace('{time}', weather.data.thunderstorm.fromHM)}
+                          </span>
+                        </div>
+                      )}
+
                       {turnBack && (
                         <div className="border-t border-white/[0.05] mt-2.5 pt-2 flex items-center justify-between gap-2 text-xs">
                           <span className="inline-flex items-center gap-1.5 text-slate-300">
@@ -979,7 +1091,9 @@ export function RoutesView({
       )}
 
       {storyRoute && (
-        <StoryPreviewModal route={storyRoute} lang={lang} t={t} onClose={() => setStoryRoute(null)} />
+        <Suspense fallback={null}>
+          <StoryPreviewModal route={storyRoute} lang={lang} t={t} onClose={() => setStoryRoute(null)} />
+        </Suspense>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Clock, Map as MapIcon, Mountain, ShieldAlert } from 'lucide-react';
+import { BookOpen, Clock, Map as MapIcon, Mountain, Navigation, ShieldAlert, Sunset, X } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
@@ -9,16 +9,28 @@ import {
   type PendingReportRecord,
   type SafetyTimerRecord
 } from './db/database';
-import { GuidesView } from './features/guides/GuidesView';
 import { RoutesView } from './features/routes/RoutesView';
 import { SOSView } from './features/sos/SOSView';
-import { RescueView } from './features/timer/RescueView';
-import { TimerView } from './features/timer/TimerView';
 import { TRANSLATIONS } from './i18n/translations';
+import { fillTemplate, formatBishkekHM, useTrailSafety } from './features/safety/useTrailSafety';
+import { requestAlertPermission, sendSafetyAlert } from './services/alerts';
 
 const MapView = lazy(() =>
   import('./features/map/MapView').then((m) => ({ default: m.MapView }))
 );
+// Loaded on demand to keep the first load small; the service worker precaches them for offline use.
+const TimerView = lazy(() => import('./features/timer/TimerView').then((m) => ({ default: m.TimerView })));
+const GuidesView = lazy(() => import('./features/guides/GuidesView').then((m) => ({ default: m.GuidesView })));
+const RescueView = lazy(() => import('./features/timer/RescueView').then((m) => ({ default: m.RescueView })));
+
+function ViewFallback() {
+  return (
+    <div className="surface-card h-40 flex items-center justify-center" role="status" aria-busy="true">
+      <span className="h-5 w-5 rounded-full border-2 border-white/15 border-t-sky-400 animate-spin" />
+    </div>
+  );
+}
+
 import {
   confirmCommunityReport,
   createCloudSession,
@@ -33,7 +45,7 @@ import {
   stopNativeBackgroundGps
 } from './services/nativeGps';
 import type { LiveGpsFix } from './types/gps';
-import { extractRouteIdFromUrl, type Language } from './utils/geo';
+import { bearingToCardinal, extractRouteIdFromUrl, formatDistance, type Language } from './utils/geo';
 import {
   communityReportToRescuePoint,
   filterUnsyncedOrUnverifiedPending,
@@ -115,6 +127,24 @@ export function App() {
     () => [...customRoutes, ...MOUNTAIN_ROUTES],
     [customRoutes]
   );
+
+  // Off-trail and turn-back alerts on any tab while a track is recorded or a timer is running
+  const safetyRoute = useMemo(
+    () => allRoutes.find((r) => r.id === selectedRouteId) ?? allRoutes[0],
+    [allRoutes, selectedRouteId]
+  );
+  const { offTrail, turnBack } = useTrailSafety({
+    route: safetyRoute,
+    fix: effectiveFix,
+    active: isTracking || hasActiveTimer,
+    lang,
+    t: t.safety
+  });
+  const [dismissedSafetyKey, setDismissedSafetyKey] = useState<string | null>(null);
+  // On the map tab the map's own off-trail card (with the arrow) is shown instead.
+  const bannerOffTrail = activeTab === 'map' ? null : offTrail;
+  const safetyBannerKey = bannerOffTrail ? 'off-trail' : turnBack ? `turn-back-${turnBack.level}` : null;
+  const showSafetyBanner = safetyBannerKey !== null && safetyBannerKey !== dismissedSafetyKey;
 
   // Merge ONLY verified community reports into routes for RescueView & SOSView compass safety
   const routesWithVerified = useMemo(() => {
@@ -523,18 +553,12 @@ export function App() {
         const flagKey = `alatoo_reminded_${threshold}_${timer.id}`;
         if (!localStorage.getItem(flagKey)) {
           localStorage.setItem(flagKey, '1');
-          if ('vibrate' in navigator) {
-            navigator.vibrate([250, 120, 250]);
-          }
-          if ('Notification' in window && Notification.permission === 'granted') {
-            try {
-              new Notification('AlaToo Guard', {
-                body: `${t.timer.reminderBanner} (~${minsLeft} min)`
-              });
-            } catch {
-              // ignore restricted notification contexts
-            }
-          }
+          void sendSafetyAlert({
+            tag: 'alatoo-timer-reminder',
+            title: 'AlaToo Guard',
+            body: `${t.timer.reminderBanner} (~${minsLeft} min)`,
+            vibrate: [250, 120, 250]
+          });
         }
       } else {
         setNearDeadlineTimer(null);
@@ -563,16 +587,18 @@ export function App() {
 
   if (rescueToken) {
     return (
-      <RescueView
-        lang={lang}
-        t={t.rescue}
-        routes={routesWithVerified}
-        token={rescueToken}
-        onBack={() => {
-          window.location.hash = '';
-          setRescueToken(null);
-        }}
-      />
+      <Suspense fallback={<ViewFallback />}>
+        <RescueView
+          lang={lang}
+          t={t.rescue}
+          routes={routesWithVerified}
+          token={rescueToken}
+          onBack={() => {
+            window.location.hash = '';
+            setRescueToken(null);
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -667,12 +693,79 @@ export function App() {
         </div>
       )}
 
+      {showSafetyBanner && (bannerOffTrail || turnBack) && (
+        <div
+          role="alert"
+          className={`border-b px-3.5 py-2.5 ${
+            bannerOffTrail || turnBack?.level === 'now'
+              ? 'bg-[#FF3B30]/12 border-[#FF3B30]/30'
+              : 'bg-amber-500/10 border-amber-500/25'
+          }`}
+        >
+          <div className="mx-auto max-w-2xl flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2 text-xs text-slate-100 min-w-0">
+              {bannerOffTrail ? (
+                <Navigation
+                  className="w-4 h-4 text-[#FF6B60] shrink-0 mt-0.5"
+                  style={{ transform: `rotate(${bannerOffTrail.bearingDeg - 45}deg)` }}
+                />
+              ) : (
+                <Sunset className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              )}
+              <div className="min-w-0">
+                <div className="font-semibold text-white">
+                  {bannerOffTrail
+                    ? t.safety.offTrailTitle
+                    : turnBack?.level === 'now'
+                      ? t.safety.turnBackNowTitle
+                      : t.safety.turnBackSoonTitle}
+                </div>
+                <div className="text-slate-300 leading-relaxed">
+                  {bannerOffTrail
+                    ? fillTemplate(t.safety.offTrailBody, {
+                        distance: formatDistance(bannerOffTrail.distanceM, lang),
+                        bearing: `${Math.round(bannerOffTrail.bearingDeg)}° ${bearingToCardinal(bannerOffTrail.bearingDeg, lang)}`
+                      })
+                    : turnBack?.afterSunset
+                      ? t.safety.afterSunsetBody
+                      : turnBack?.level === 'now'
+                        ? fillTemplate(t.safety.turnBackNowBody, { sunset: formatBishkekHM(turnBack.sunsetMs) })
+                      : fillTemplate(t.safety.turnBackSoonBody, {
+                          time: formatBishkekHM(turnBack?.turnBackAtMs ?? 0)
+                        })}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {bannerOffTrail && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('map')}
+                  className="btn-tactile min-h-9 rounded-lg bg-white/10 hover:bg-white/15 px-2.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  {t.safety.openMap}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDismissedSafetyKey(safetyBannerKey)}
+                aria-label={t.safety.dismiss}
+                className="btn-tactile h-9 w-9 rounded-lg flex items-center justify-center text-slate-300 hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'routes' && (
           <RoutesView
             lang={lang}
             t={t.routes}
+            tSafety={t.safety}
             telegramPromo={t.telegramPromo}
             routes={allRoutes}
             selectedRouteId={selectedRouteId}
@@ -715,6 +808,8 @@ export function App() {
                 if (!isTracking) {
                   trackingSessionRef.current = crypto.randomUUID();
                   lastLoggedAtRef.current = 0;
+                  // off-trail / turn-back alerts must reach the user with the screen off
+                  void requestAlertPermission();
                 }
                 setIsTracking((prev) => !prev);
               }}
@@ -731,6 +826,7 @@ export function App() {
         )}
 
         {activeTab === 'timer' && (
+          <Suspense fallback={<ViewFallback />}>
           <TimerView
             lang={lang}
             t={t.timer}
@@ -745,9 +841,11 @@ export function App() {
             }}
             onTimerStateChange={() => void refreshActiveTimerFlag()}
           />
+          </Suspense>
         )}
 
         {activeTab === 'guides' && (
+          <Suspense fallback={<ViewFallback />}>
           <GuidesView
             lang={lang}
             t={t.guides}
@@ -758,6 +856,7 @@ export function App() {
             onClosePwaInstallGuide={() => setShowPwaInstallGuide(false)}
             pwaInstall={t.pwaInstall}
           />
+          </Suspense>
         )}
       </main>
 

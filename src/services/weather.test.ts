@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTurnBackTime, formatTimeHM } from './weather';
+import { assessThunderstorm, computeTurnBackTime, formatTimeHM } from './weather';
 
 describe('turn-back deadline', () => {
   // 13 Dec 2026, 15:57 in Bishkek (UTC+6) = 09:57 UTC
@@ -28,5 +28,38 @@ describe('turn-back deadline', () => {
   it('returns null instead of a made-up 18:00 sunset when the forecast has none', () => {
     expect(computeTurnBackTime('', 3, now)).toBeNull();
     expect(formatTimeHM('')).toBe('—');
+  });
+});
+
+describe('thunderstorm outlook', () => {
+  // 2026-07-10 09:30 in Bishkek
+  const now = Date.parse('2026-07-10T09:30:00+06:00');
+  const hours = (from: number, to: number, day = '2026-07-10') =>
+    Array.from({ length: to - from + 1 }, (_, i) => `${day}T${String(from + i).padStart(2, '0')}:00`);
+
+  it('reports a forecast thunderstorm code as likely, from its first hour', () => {
+    const time = hours(0, 23);
+    const weather_code = time.map((_, i) => (i === 15 ? 95 : i === 16 ? 96 : 2));
+    expect(assessThunderstorm({ time, weather_code }, now)).toEqual({ level: 'likely', fromHM: '15:00' });
+  });
+
+  it('reports unstable air with rain as possible', () => {
+    const time = hours(0, 23);
+    const cape = time.map((_, i) => (i >= 13 ? 1200 : 100));
+    const precipitation_probability = time.map((_, i) => (i >= 14 ? 45 : 10));
+    expect(assessThunderstorm({ time, weather_code: time.map(() => 3), cape, precipitation_probability }, now)).toEqual({
+      level: 'possible',
+      fromHM: '14:00'
+    });
+  });
+
+  it('ignores past hours, the night and tomorrow', () => {
+    const time = [...hours(0, 23), ...hours(0, 23, '2026-07-11')];
+    const weather_code = time.map((t) => (t.endsWith('T07:00') || t.endsWith('T22:00') || t.startsWith('2026-07-11') ? 95 : 1));
+    expect(assessThunderstorm({ time, weather_code }, now)).toBeNull();
+  });
+
+  it('returns null without hourly data', () => {
+    expect(assessThunderstorm(undefined, now)).toBeNull();
   });
 });

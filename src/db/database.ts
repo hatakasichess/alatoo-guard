@@ -52,6 +52,14 @@ export interface MountainWeatherData {
   precipitationProbMax: number;
   sunriseIso: string;
   sunsetIso: string;
+  /** Thunderstorm outlook for the rest of today (missing in caches older than this field). */
+  thunderstorm?: ThunderstormOutlook;
+}
+
+export interface ThunderstormOutlook {
+  level: 'possible' | 'likely';
+  /** First risky hour today, "HH:MM" Asia/Bishkek. */
+  fromHM: string;
 }
 
 export interface WeatherCacheRecord {

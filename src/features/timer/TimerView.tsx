@@ -27,6 +27,7 @@ import {
 import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
+import { publicAppOrigin } from '../../utils/publicOrigin';
 
 interface TimerViewProps {
   lang: Language;
@@ -263,7 +264,7 @@ export function TimerView({
       ? ` (${route.minElevationM}-${route.maxElevationM} ${lang === 'en' ? 'm' : 'м'})`
       : '';
     const deadlineBishkek = formatBishkekDateTime(timer.deadlineAt);
-    const rescueUrl = `${window.location.origin}/#/rescue/${timer.token}`;
+    const rescueUrl = `${publicAppOrigin()}/#/rescue/${timer.token}`;
     const botInvite = botUsername
       ? `https://t.me/${botUsername}?start=watch_${timer.token}_${lang}`
       : null;
@@ -464,7 +465,7 @@ export function TimerView({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <a
               href={`https://t.me/share/url?url=${encodeURIComponent(
-                botDeepLink ?? `${window.location.origin}/#/rescue/${activeTimer.token}`
+                botDeepLink ?? `${publicAppOrigin()}/#/rescue/${activeTimer.token}`
               )}&text=${encodeURIComponent(shareText)}`}
               target="_blank"
               rel="noreferrer"
