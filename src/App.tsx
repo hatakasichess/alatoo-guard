@@ -1,8 +1,14 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BatteryLow, BookOpen, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
-import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
+import {
+  getMountainRoutesSnapshot,
+  loadRouteTracks,
+  MOUNTAIN_ROUTES,
+  subscribeRouteTracks,
+  type MountainRoute
+} from './data/routes';
 import {
   db,
   type CommunityReportRecord,
@@ -143,9 +149,14 @@ export function App() {
 
   const effectiveFix = simFix ?? realFix;
   const t = TRANSLATIONS[lang];
+  // Atlas tracks arrive in their own file right after the first screen; the list is rebuilt then.
+  const mountainRoutes = useSyncExternalStore(subscribeRouteTracks, getMountainRoutesSnapshot);
+  useEffect(() => {
+    void loadRouteTracks();
+  }, []);
   const allRoutes = useMemo(
-    () => [...customRoutes, ...MOUNTAIN_ROUTES],
-    [customRoutes]
+    () => [...customRoutes, ...mountainRoutes],
+    [customRoutes, mountainRoutes]
   );
 
   // Off-trail and turn-back alerts on any tab while a track is recorded or a timer is running

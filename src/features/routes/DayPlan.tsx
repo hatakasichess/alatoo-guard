@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { CalendarDays, CloudLightning } from 'lucide-react';
+import { BellRing, CalendarDays, CloudLightning } from 'lucide-react';
 import type { DayForecast } from '../../db/database';
 import type { MountainRoute } from '../../data/routes';
 import type { TranslationDict } from '../../i18n/translations';
+import type { Language } from '../../utils/geo';
 import { formatTimeHM, planStart } from '../../services/weather';
 import { fillTemplate } from '../safety/useTrailSafety';
+import { forecastReminderLink } from '../../utils/forecastReminder';
 
 /**
  * "Plan for tomorrow": the forecast at the route's high point for tomorrow or the day after,
@@ -15,13 +17,15 @@ export function DayPlan({
   route,
   todayDate,
   t,
-  tSafety
+  tSafety,
+  lang
 }: {
   days: DayForecast[];
   route: MountainRoute;
   todayDate: string;
   t: TranslationDict['routes'];
   tSafety: TranslationDict['safety'];
+  lang: Language;
 }) {
   const ahead = days.filter((d) => d.date > todayDate).slice(0, 2);
   const [index, setIndex] = useState(0);
@@ -108,7 +112,18 @@ export function DayPlan({
             {advice}
           </p>
         )}
-        <p className="text-[11px] text-slate-400">{t.planOffline}</p>
+        <a
+          href={forecastReminderLink(route, day.date, lang)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-tactile min-h-11 w-full rounded-xl bg-sky-500/10 ring-1 ring-inset ring-sky-400/25 hover:bg-sky-500/15 px-3 text-xs font-semibold text-sky-100 flex items-center justify-center gap-2"
+        >
+          <BellRing className="w-4 h-4 text-sky-300" />
+          {t.planRemind}
+        </a>
+        <p className="text-[11px] text-slate-400">
+          {t.planRemindHint} {t.planOffline}
+        </p>
       </div>
     </details>
   );

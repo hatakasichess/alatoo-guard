@@ -85,3 +85,62 @@ test('medical card: filled in on the timer tab, kept after reload, shown in SOS 
   await expect(sosCard).toContainText('пенициллин');
   await expect(page.locator('a[href^="sms:"]').first()).toHaveAttribute('href', /MED%3AB%2B%2FALLERGY%2FRX|MED:B\+\/ALLERGY\/RX/);
 });
+
+test('SOS battery block: time left, low-battery hint and the saver switch', async ({ page, context }) => {
+  await grantGps(context);
+  await page.addInitScript(() => {
+    const battery = Object.assign(new EventTarget(), { level: 0.25, charging: false, dischargingTime: 2 * 3600 + 20 * 60 });
+    Object.defineProperty(navigator, 'getBattery', { value: () => Promise.resolve(battery) });
+  });
+  await openApp(page);
+  const sosBtn = page.getByRole('button', { name: /SOS/ }).first();
+  await sosBtn.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(2400);
+  await page.mouse.up();
+
+  const block = page.getByRole('region', { name: 'Заряд батареи' });
+  await expect(block).toContainText('25%');
+  await expect(block).toContainText('При таком расходе хватит примерно на 2 ч 20 мин');
+  await expect(block).toContainText('Заряда мало');
+
+  const saver = block.getByRole('button', { name: 'Включить экономию заряда' });
+  await saver.click();
+  await expect(block.getByRole('button', { name: 'Экономия заряда: включена' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(block).not.toContainText('Заряда мало');
+  await expect(page.getByText('Экран не гаснет')).toBeHidden();
+});
+
+test('atlas route tracks load after start: the off-trail alert works on an atlas route too', async ({ page, context }) => {
+  // Atlas tracks ship in their own file in production builds; this route's track is only there.
+  const atlas = (await import('../src/data/atlasRoutes.json', { with: { type: 'json' } })).default as {
+    id: string;
+    polyline: [number, number][];
+  }[];
+  const route = atlas.find((r) => r.id === 'karakol-alakul-ak-suu-pass') ?? atlas.find((r) => r.polyline.length > 50)!;
+  const [lon, lat] = route.polyline[Math.floor(route.polyline.length / 2)];
+  const onTrack = { latitude: lat, longitude: lon, accuracy: 10 };
+
+  const tracksRequest = page.waitForRequest(/atlas-tracks/, { timeout: 10_000 }).catch(() => null);
+  await grantGps(context, onTrack);
+  await openApp(page);
+  // Dev builds keep tracks inline, so the file request only happens against the production build.
+  expect(await tracksRequest).not.toBeNull();
+
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+  await page.locator('#timer-route-select').selectOption(route.id);
+  await page.locator('#timer-hiker-input').fill('Тест');
+  await page.locator('#timer-contact-input').fill('Друг');
+  await page.locator('#timer-channel-input').fill('+996 555 123 456');
+  await page.locator('#timer-clothing-input').fill('Красная куртка');
+  await page.getByRole('button', { name: 'Вышел в горы — запустить таймер' }).click();
+  await page.getByText('Таймер безопасности активен').waitFor();
+
+  const banner = page.getByRole('alert').filter({ hasText: 'сошли с тропы' });
+  await page.waitForTimeout(1500);
+  await expect(banner).toBeHidden();
+  await context.setGeolocation({ ...onTrack, latitude: lat + 0.0055 });
+  await page.waitForTimeout(1500);
+  await context.setGeolocation({ ...onTrack, latitude: lat + 0.0057 });
+  await expect(banner).toBeVisible();
+});

@@ -85,3 +85,19 @@ CREATE TABLE IF NOT EXISTS report_confirmations (
   created_at INTEGER NOT NULL,
   PRIMARY KEY (report_id, voter_hash)
 );
+
+-- Weather reminders from the app's day plan ("remind me in Telegram the day before").
+-- The worker also creates this table itself on first use. Rows are deleted after the hike date.
+CREATE TABLE IF NOT EXISTS weather_reminders (
+  id TEXT PRIMARY KEY,
+  chat_id TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  elevation_m INTEGER NOT NULL,
+  hike_date TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  due_at INTEGER NOT NULL,
+  sent_at INTEGER,
+  created_at INTEGER NOT NULL,
+  UNIQUE (chat_id, lat, lon, hike_date)
+);

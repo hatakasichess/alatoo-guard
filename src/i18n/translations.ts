@@ -73,6 +73,8 @@ export interface TranslationDict {
     planStartBy: string;
     planStorm: string;
     planTooLong: string;
+    planRemind: string;
+    planRemindHint: string;
     planMultiDay: string;
     planOffline: string;
     storyShareFailed: string;
@@ -310,6 +312,16 @@ export interface TranslationDict {
       COLD: string;
     };
     smsPreview: string;
+    batteryTitle: string;
+    saverOn: string;
+    saverOff: string;
+    saverHint: string;
+    estimate: string;
+    estimatePending: string;
+    lowBatteryHint: string;
+    batteryTips: string;
+    hoursShort: string;
+    minutesShort: string;
   };
   pwaInstall: {
     installBtn: string;
@@ -463,6 +475,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       planStartBy: '{time} кечиктирбей чыгыңыз: маршрут ~{hours} саат, күн батаардан 30 мүнөт мурун кайтасыз.',
       planStorm: 'Таң эрте чыгыңыз ({start}), чагылгандан мурун кырлардан төмөн түшүү үчүн.',
       planTooLong: 'Маршрут жарык күнгө ({sunrise}–{sunset}) батпайт: түнөөнү пландаңыз же кыскараак жолду тандаңыз.',
+      planRemind: "Telegram'да бир күн мурун эскертүү",
+      planRemindHint: 'Бот бул күндүн аба ырайын бир күн мурун саат 18:00дө жөнөтөт.',
       planMultiDay: 'Көп күндүк маршрут: ар бир күндүн аба ырайын жана түнөөчү жерлерди караңыз.',
       planOffline: 'Божомол телефондо сакталат — тармаксыз да көрүнөт.',
       storyShareFailed: "Бөлүшүү ачылган жок — сүрөттү жүктөп алып, Instagram'га кол менен кошуңуз.",
@@ -731,7 +745,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         ALTITUDE: 'Бийиктик оорусу',
         COLD: 'Үшүк / Суук'
       },
-      smsPreview: 'SMS тексти (<160 белги):'
+      smsPreview: 'SMS тексти (<160 белги):',
+      batteryTitle: 'Батареянын заряды',
+      saverOn: 'Зарядды үнөмдөө: күйүк',
+      saverOff: 'Зарядды үнөмдөөнү күйгүзүү',
+      saverHint: 'Экран кадимкидей өчө алат. Кайра күйгүзгөндө координаттар жана SOS баскычтары ушул жерде болот.',
+      estimate: 'Ушундай чыгым менен болжол менен {time} жетет',
+      estimatePending: 'Канча убакытка жетерин бир нече мүнөттөн кийин эсептейбиз',
+      lowBatteryHint: 'Заряд аз калды — үнөмдөөнү күйгүзүңүз',
+      batteryTips: 'Заряд көбүрөөк жетиши үчүн: экрандын жарыгын азайтыңыз, башка тиркемелерди жабыңыз, телефонду кийимдин ичинде жылуу кармаңыз. Кыска сүйлөшүңүз.',
+      hoursShort: 'саат',
+      minutesShort: 'мүн'
     },
     pwaInstall: {
       installBtn: 'Тиркемени орнотуу',
@@ -887,6 +911,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       planStartBy: 'Выходите не позже {time}: маршрут ~{hours} ч, вернётесь за 30 минут до заката.',
       planStorm: 'Выходите на рассвете ({start}), чтобы до грозы спуститься ниже гребней.',
       planTooLong: 'Маршрут не помещается в светлое время ({sunrise}–{sunset}): планируйте ночёвку или выберите маршрут короче.',
+      planRemind: 'Напомнить в Telegram накануне',
+      planRemindHint: 'Бот пришлёт прогноз на этот день накануне в 18:00.',
       planMultiDay: 'Многодневный маршрут: смотрите прогноз на каждый день и места ночёвок.',
       planOffline: 'Прогноз сохраняется в телефоне — будет виден без сети.',
       storyShareFailed: 'Меню «Поделиться» не открылось — скачайте картинку и добавьте её в Instagram вручную.',
@@ -1155,7 +1181,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         ALTITUDE: 'Горняшка',
         COLD: 'Холод'
       },
-      smsPreview: 'Текст SMS (<160 символов):'
+      smsPreview: 'Текст SMS (<160 символов):',
+      batteryTitle: 'Заряд батареи',
+      saverOn: 'Экономия заряда: включена',
+      saverOff: 'Включить экономию заряда',
+      saverHint: 'Экран сможет гаснуть, как обычно. Когда включите его снова, координаты и кнопки SOS будут здесь.',
+      estimate: 'При таком расходе хватит примерно на {time}',
+      estimatePending: 'Сколько хватит заряда, посчитаем через несколько минут',
+      lowBatteryHint: 'Заряда мало — включите экономию',
+      batteryTips: 'Чтобы заряда хватило дольше: убавьте яркость, закройте другие приложения, держите телефон в тепле под одеждой. Говорите по телефону коротко.',
+      hoursShort: 'ч',
+      minutesShort: 'мин'
     },
     pwaInstall: {
       installBtn: 'Установить приложение',
@@ -1311,6 +1347,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       planStartBy: 'Start by {time}: the route takes ~{hours} h, so you are back 30 minutes before sunset.',
       planStorm: 'Start at sunrise ({start}) to be below the ridges before the storm.',
       planTooLong: 'The route does not fit into daylight ({sunrise}–{sunset}): plan a night out or pick a shorter route.',
+      planRemind: 'Remind me in Telegram the day before',
+      planRemindHint: 'The bot will send this day’s forecast at 18:00 the day before.',
       planMultiDay: 'Multi-day route: check the forecast for each day and your camps.',
       planOffline: 'The forecast is saved on the phone and shows offline.',
       storyShareFailed: "The share sheet didn't open — download the image and add it to Instagram manually.",
@@ -1579,7 +1617,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         ALTITUDE: 'Altitude',
         COLD: 'Hypothermia'
       },
-      smsPreview: 'SMS Payload (<160 chars):'
+      smsPreview: 'SMS Payload (<160 chars):',
+      batteryTitle: 'Battery',
+      saverOn: 'Battery saver: on',
+      saverOff: 'Turn on battery saver',
+      saverHint: 'The screen can turn off as usual. When you turn it back on, your coordinates and SOS buttons will be here.',
+      estimate: 'About {time} left at this rate',
+      estimatePending: 'We will estimate the time left in a few minutes',
+      lowBatteryHint: 'Battery is low: turn on the saver',
+      batteryTips: 'To make the battery last: lower the brightness, close other apps, keep the phone warm inside your clothes. Keep calls short.',
+      hoursShort: 'h',
+      minutesShort: 'min'
     },
     pwaInstall: {
       installBtn: 'Install App',

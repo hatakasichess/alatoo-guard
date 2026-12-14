@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Instagram, Link2, Loader2, RotateCcw, Share2, X } from 'lucide-react';
-import type { MountainRoute } from '../data/routes';
+import { withRouteTrack, type MountainRoute } from '../data/routes';
 import type { TranslationDict } from '../i18n/translations';
 import { buildRouteShareUrl, type Language } from '../utils/geo';
 import { canShareFile, isNativeApp, NATIVE_SAVE_FOLDER, saveFile, shareFile } from '../utils/fileExport';
@@ -33,12 +33,15 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
-    renderRouteStory(route, lang, {
-      difficulty: t.difficulty,
-      distance: t.distance,
-      elevation: t.elevation,
-      duration: t.duration
-    })
+    withRouteTrack(route)
+      .then((full) =>
+        renderRouteStory(full, lang, {
+          difficulty: t.difficulty,
+          distance: t.distance,
+          elevation: t.elevation,
+          duration: t.duration
+        })
+      )
       .then((b) => {
         if (cancelled) return;
         setBlob(b);

@@ -2,6 +2,18 @@
 // Powers cross-device Dead Man's Switch sessions, RescueView lookups, community moderation,
 // and trilingual (KY / RU / EN) interactive Telegram Bot alerts.
 
+import {
+  FORECAST_I18N,
+  buildForecastMessage,
+  cancelMarkup,
+  ensureReminderTable,
+  fetchForecastDay,
+  formatDateLabel,
+  parseForecastPayload,
+  saveReminder,
+  sendDueReminders
+} from './weatherReminder.js';
+
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
   'ala-archa-ratsek': 'Ала-Арча — Хижина Рацека (3386 м)',
@@ -1925,6 +1937,22 @@ async function handleTelegramWebhook(request, env, ctx) {
     const cbUsernameLower = cb.from?.username ? String(cb.from.username).toLowerCase() : null;
     const cbFirstName = String(cb.from?.first_name ?? '');
 
+    if (dataStr.startsWith('wxc:')) {
+      await ensureReminderTable(env.DB);
+      await env.DB.prepare('DELETE FROM weather_reminders WHERE id = ? AND chat_id = ?')
+        .bind(dataStr.slice(4), cbChatId)
+        .run();
+      const cbLang = await getSubscriberLang(env.DB, cbChatId, 'ru');
+      const cancelledText = FORECAST_I18N[cbLang].cancelled;
+      ctx.waitUntil(
+        Promise.all([
+          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, cancelledText),
+          editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, cancelledText)
+        ])
+      );
+      return jsonResponse(request, { ok: true });
+    }
+
     if (dataStr.startsWith('mod_approve:') || dataStr.startsWith('mod_reject:')) {
       const isAdmin =
         Boolean(env.ADMIN_CHAT_ID) &&
@@ -2121,14 +2149,16 @@ async function handleTelegramWebhook(request, env, ctx) {
   const text = String(msg.text ?? '').trim();
 
   const watchParsed = parseWatchPayload(text);
+  const forecastParsed = parseForecastPayload(text, now);
   const existingSub = await env.DB.prepare(
     'SELECT lang FROM telegram_subscribers WHERE chat_id = ?'
   )
     .bind(chatId)
     .first();
 
-  const resolvedLang = watchParsed?.lang
-    ? watchParsed.lang
+  const payloadLang = watchParsed?.lang ?? forecastParsed?.lang ?? null;
+  const resolvedLang = payloadLang
+    ? payloadLang
     : existingSub?.lang
       ? normalizeLang(existingSub.lang)
       : normalizeLang(msg.from?.language_code, 'ru');
@@ -2148,8 +2178,8 @@ async function handleTelegramWebhook(request, env, ctx) {
       firstName,
       resolvedLang,
       now,
-      watchParsed?.lang ?? null,
-      watchParsed?.lang ?? null
+      payloadLang,
+      payloadLang
     )
     .run();
 
@@ -2165,6 +2195,37 @@ async function handleTelegramWebhook(request, env, ctx) {
     );
     ctx.waitUntil(
       sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, locMsg.text, locMsg.markup)
+    );
+    return jsonResponse(request, { ok: true });
+  }
+
+  if (forecastParsed) {
+    const saved = await saveReminder(env.DB, chatId, forecastParsed, now);
+    const floc = FORECAST_I18N[resolvedLang];
+    if (saved.tooMany) {
+      ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, floc.tooMany));
+      return jsonResponse(request, { ok: true });
+    }
+    const dateLabel = formatDateLabel(forecastParsed.date);
+    ctx.waitUntil(
+      (async () => {
+        await sendTelegramMessage(
+          env.TELEGRAM_BOT_TOKEN,
+          chatId,
+          floc.saved(dateLabel),
+          saved.due ? undefined : cancelMarkup(resolvedLang, saved.id, appBaseUrl)
+        );
+        if (!saved.due) return;
+        // Already past 18:00 the day before (or the hike is today): send the forecast right away.
+        await env.DB.prepare('UPDATE weather_reminders SET sent_at = ? WHERE id = ?').bind(now, saved.id).run();
+        const { lat, lon, elevationM, date } = forecastParsed;
+        const day = await fetchForecastDay(lat, lon, elevationM, date);
+        await sendTelegramMessage(
+          env.TELEGRAM_BOT_TOKEN,
+          chatId,
+          buildForecastMessage(resolvedLang, date, elevationM, day)
+        );
+      })()
     );
     return jsonResponse(request, { ok: true });
   }
@@ -2503,5 +2564,11 @@ export default {
 
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(runOverdueCheck(env));
+    ctx.waitUntil(
+      sendDueReminders(env, Date.now(), {
+        fetchDay: (lat, lon, elev, date) => fetchForecastDay(lat, lon, elev, date),
+        send: (chatId, html) => sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)
+      }).catch(() => 0)
+    );
   }
 };

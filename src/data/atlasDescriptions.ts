@@ -8,6 +8,8 @@ export interface DescribableRoute {
   maxElevationM: number;
   activityTypes?: string[];
   polyline: [number, number][];
+  trackPointCount?: number;
+  trackEnds?: [[number, number], [number, number]];
 }
 
 type Kind = 'hot_spring' | 'waterfall' | 'lake' | 'summit_pass' | 'canyon_gorge' | 'loop' | 'hike';
@@ -34,7 +36,9 @@ function pickKind(route: DescribableRoute): Kind {
     if (acts.has(kind)) return kind;
   }
   const line = route.polyline;
-  if (line.length > 3 && route.distanceKm >= 2 && approxMeters(line[0], line[line.length - 1]) < 300) {
+  const count = line.length > 0 ? line.length : (route.trackPointCount ?? 0);
+  const ends = line.length > 0 ? [line[0], line[line.length - 1]] : route.trackEnds;
+  if (count > 3 && ends && route.distanceKm >= 2 && approxMeters(ends[0], ends[1]) < 300) {
     return 'loop';
   }
   return 'hike';

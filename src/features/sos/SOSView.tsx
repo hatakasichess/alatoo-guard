@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Battery,
+  BatteryLow,
   Check,
   Compass,
   Copy,
@@ -31,6 +32,7 @@ import {
 } from '../../utils/geo';
 import { startSosTorch, stopSosTorch } from '../../utils/flashlight';
 import { acquireScreenWakeLock } from '../../utils/wakeLock';
+import { addBatterySample, estimateHoursLeft, formatHoursLeft, type BatterySample } from '../../utils/batteryEstimate';
 import { SOS_MORSE_PATTERN, startSosWhistle, stopSosWhistle } from '../../utils/whistle';
 
 interface SOSViewProps {
@@ -64,7 +66,15 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
 
-  useEffect(() => acquireScreenWakeLock(setWakeLockActive), []);
+  // Battery saver lets the screen turn off (the wake lock is the biggest drain on this screen).
+  const [saverOn, setSaverOn] = useState(false);
+  useEffect(() => {
+    if (saverOn) {
+      setWakeLockActive(false);
+      return;
+    }
+    return acquireScreenWakeLock(setWakeLockActive);
+  }, [saverOn]);
 
   // SOS opens under the finger that held the header button, right where "Exit SOS" is. Lifting
   // that finger must not count as a tap on Exit, so Exit works only after a new touch or click
@@ -83,23 +93,44 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
     return () => window.clearInterval(id);
   }, []);
 
+  const [batterySamples, setBatterySamples] = useState<BatterySample[]>([]);
+  const [dischargingSec, setDischargingSec] = useState<number | null>(null);
+  const [batteryKnown, setBatteryKnown] = useState(false);
+
   useEffect(() => {
     let mounted = true;
-    const nav = navigator as Navigator & {
-      getBattery?: () => Promise<{ level: number }>;
+    type BatteryLike = EventTarget & { level: number; charging: boolean; dischargingTime: number };
+    const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryLike> };
+    if (!nav.getBattery) return;
+    let battery: BatteryLike | null = null;
+    const read = () => {
+      if (!mounted || !battery) return;
+      setBatteryKnown(true);
+      setBatteryPct(Math.round(battery.level * 100));
+      setDischargingSec(battery.charging ? null : battery.dischargingTime);
+      const b = battery;
+      setBatterySamples((prev) => addBatterySample(prev, { t: Date.now(), level: b.level }, b.charging));
     };
-    if (nav.getBattery) {
-      void nav
-        .getBattery()
-        .then((b) => {
-          if (mounted) setBatteryPct(Math.round(b.level * 100));
-        })
-        .catch(() => {});
-    }
+    void nav
+      .getBattery()
+      .then((b) => {
+        battery = b;
+        read();
+        b.addEventListener('levelchange', read);
+        b.addEventListener('chargingchange', read);
+        b.addEventListener('dischargingtimechange', read);
+      })
+      .catch(() => {});
     return () => {
       mounted = false;
+      battery?.removeEventListener('levelchange', read);
+      battery?.removeEventListener('chargingchange', read);
+      battery?.removeEventListener('dischargingtimechange', read);
     };
   }, []);
+
+  const hoursLeft = estimateHoursLeft(batterySamples, dischargingSec);
+  const lowBattery = batteryPct !== null && batteryPct <= 30;
 
   useEffect(() => {
     return () => {
@@ -421,6 +452,51 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
         </div>
 
         <MedicalCardSos card={medicalCard} t={tMedical} lang={lang} />
+
+        {/* Battery: saver (lets the screen turn off), time left, tips */}
+        <section
+          aria-labelledby="sos-battery-title"
+          className={`rounded-2xl border bg-zinc-950 p-4 space-y-2.5 ${
+            lowBattery && !saverOn ? 'border-amber-500/60' : 'border-zinc-800'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="sos-battery-title" className="flex items-center gap-2 text-sm font-semibold text-white">
+              {lowBattery ? <BatteryLow className="w-4 h-4 text-amber-400" /> : <Battery className="w-4 h-4 text-emerald-400" />}
+              {t.batteryTitle}
+            </h2>
+            <span className="text-base font-semibold tabular-nums text-white">
+              {batteryPct !== null ? `${batteryPct}%` : '—'}
+            </span>
+          </div>
+          {batteryKnown && (
+            <p className="text-xs text-zinc-300">
+              {hoursLeft !== null
+                ? t.estimate.replace('{time}', formatHoursLeft(hoursLeft, { h: t.hoursShort, min: t.minutesShort }))
+                : t.estimatePending}
+            </p>
+          )}
+          {lowBattery && !saverOn && (
+            <p role="status" className="text-xs font-semibold text-amber-300">
+              {t.lowBatteryHint}
+            </p>
+          )}
+          <button
+            type="button"
+            aria-pressed={saverOn}
+            onClick={() => setSaverOn((v) => !v)}
+            className={`btn-tactile w-full min-h-12 rounded-xl px-3 text-sm font-semibold flex items-center justify-center gap-2 border cursor-pointer ${
+              saverOn
+                ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-200'
+                : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-white'
+            }`}
+          >
+            <BatteryLow className="w-4 h-4" />
+            <span>{saverOn ? t.saverOn : t.saverOff}</span>
+          </button>
+          {saverOn && <p className="text-xs text-zinc-400">{t.saverHint}</p>}
+          <p className="text-xs text-zinc-400 leading-relaxed">{t.batteryTips}</p>
+        </section>
 
         {/* Emergency Issue Selector + SMS Preview */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-2.5">

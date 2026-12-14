@@ -104,7 +104,15 @@
         If the app crashes, a technical report is sent to the AlaToo Guard server: the error text, app version, platform (website or Android), language, screen and browser details. Coordinates, phone numbers, emails and secret parts of links are removed before sending. The report is forwarded to the developer on Telegram to fix the bug. The IP address is used only as a hash for rate limits.
       </p>
 
-      <h2>8. Статистика посещений сайта / Website analytics</h2>
+      <h2>8. Напоминание о погоде в Telegram / Weather reminder on Telegram</h2>
+      <p>
+        Если в плане на день нажать «Напомнить в Telegram накануне», бот AlaToo Guard сохраняет ваш Telegram chat id, координаты высшей точки маршрута, её высоту, дату похода и язык. Накануне в 18:00 бот запрашивает прогноз для этой точки у Open-Meteo (передаются только координаты и высота) и присылает его вам. Напоминание удаляется после даты похода; отменить его можно кнопкой в сообщении бота.
+      </p>
+      <p class="muted">
+        If you tap "Remind me in Telegram the day before" in the day plan, the AlaToo Guard bot stores your Telegram chat id, the coordinates and elevation of the route's high point, the hike date and your language. At 18:00 the day before it asks Open-Meteo for the forecast at that point (only the coordinates and elevation are sent) and messages it to you. The reminder is deleted after the hike date, and you can cancel it with the button in the bot's message.
+      </p>
+
+      <h2>9. Статистика посещений сайта / Website analytics</h2>
       <p>
         На сайте alatoo-guard.pages.dev может использоваться Cloudflare Web Analytics: без cookies, без отслеживания между сайтами и без сбора персональных данных. Видны только общие цифры — сколько открыли страницы, откуда пришли (например, из Instagram), страна и тип устройства. В Android-приложении статистика не собирается. Рекламы нет, данные не продаются.
       </p>
@@ -112,7 +120,7 @@
         The website may use Cloudflare Web Analytics: no cookies, no cross-site tracking, no personal data — only aggregate page views, referrer (e.g. Instagram), country and device type. The Android app collects no analytics. There are no ads and no data is sold.
       </p>
 
-      <h2>9. Сторонние сервисы / Third-party services</h2>
+      <h2>10. Сторонние сервисы / Third-party services</h2>
       <p>
         Карты загружаются с серверов OpenStreetMap, OpenTopoMap и OpenFreeMap, прогноз погоды — с Open-Meteo (запрашивается точка маршрута, а не ваше местоположение). Эти сервисы видят ваш IP-адрес, как любой сайт. Код AlaToo Guard открыт: <a href="https://github.com/hatakasichess/alatoo-guard">github.com/hatakasichess/alatoo-guard</a>.
       </p>

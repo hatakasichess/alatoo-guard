@@ -22,19 +22,49 @@ import {
 import { buildOgSvg, ogImagePath } from './src/seo/ogImage';
 
 const POLYLINE_CODEC = fileURLToPath(new URL('./src/utils/polylineCodec.ts', import.meta.url));
+const ATLAS_ROUTES_JSON = fileURLToPath(new URL('./src/data/atlasRoutes.json', import.meta.url));
+const ATLAS_TRACKS_ID = 'virtual:atlas-tracks';
 
 /**
- * atlasRoutes.json stays plain JSON for the data scripts, but in the app bundle its track
- * coordinates ship as encoded-polyline strings (decoded on load): about 4x less to download
- * and parse on the first visit.
+ * atlasRoutes.json stays plain JSON for the data scripts. In the app bundle its track coordinates
+ * ship as encoded-polyline strings (about 4x less to download), and in a production build they
+ * move to their own file, `virtual:atlas-tracks`, which the app loads right after the first screen
+ * (see loadRouteTracks). The route list keeps each track's point count and ends meanwhile.
+ * In dev and tests the tracks stay inline and the virtual module is empty.
  */
 function compactAtlasTracks(): Plugin {
+  let lazyTracks = false;
+  const readRoutes = () => JSON.parse(readFileSync(ATLAS_ROUTES_JSON, 'utf-8')) as { id: string; polyline?: [number, number][] }[];
   return {
     name: 'alatoo-compact-atlas-tracks',
     enforce: 'post',
+    configResolved(config) {
+      lazyTracks = config.command === 'build';
+    },
+    resolveId(id) {
+      return id === ATLAS_TRACKS_ID ? `\0${ATLAS_TRACKS_ID}` : null;
+    },
+    load(id) {
+      if (id !== `\0${ATLAS_TRACKS_ID}`) return null;
+      if (!lazyTracks) return 'export default null;';
+      const tracks = Object.fromEntries(readRoutes().map((r) => [r.id, encodePolyline(r.polyline ?? [])]));
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(tracks))});`;
+    },
     transform(_code, id) {
       if (!/[\\/]src[\\/]data[\\/]atlasRoutes\.json$/.test(id)) return null;
-      const routes = JSON.parse(readFileSync(id, 'utf-8')) as { polyline?: [number, number][] }[];
+      const routes = readRoutes();
+      if (lazyTracks) {
+        const light = routes.map((r) => {
+          const line = r.polyline ?? [];
+          return {
+            ...r,
+            polyline: [],
+            trackPointCount: line.length,
+            trackEnds: line.length > 0 ? [line[0], line[line.length - 1]] : undefined
+          };
+        });
+        return { code: `export default JSON.parse(${JSON.stringify(JSON.stringify(light))});`, map: null };
+      }
       const compact = routes.map((r) => ({ ...r, polyline: encodePolyline(r.polyline ?? []) }));
       return {
         code: [

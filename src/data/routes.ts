@@ -57,8 +57,11 @@ export interface MountainRoute {
   summit: { lat: number; lon: number };
   /** [minLon, minLat, maxLon, maxLat] */
   bbox: [number, number, number, number];
-  /** [lon, lat] GeoJSON LineString order */
+  /** [lon, lat] GeoJSON LineString order. Empty for atlas routes until loadRouteTracks() finishes. */
   polyline: Array<[number, number]>;
+  /** Set by the production build while the track itself is still loading. */
+  trackPointCount?: number;
+  trackEnds?: [[number, number], [number, number]];
   elevationProfile?: number[];
   rescuePoints: RescuePoint[];
 }
@@ -1180,6 +1183,55 @@ export const MOUNTAIN_ROUTES: MountainRoute[] = [
   ...FLAGSHIP_ROUTES,
   ...ATLAS_ROUTES.filter((r) => !SEEN_ROUTE_IDS.has(r.id))
 ];
+
+let routesSnapshot: MountainRoute[] | null = null;
+let tracksPromise: Promise<void> | null = null;
+const tracksListeners = new Set<() => void>();
+
+/**
+ * Loads the atlas tracks, which a production build keeps in their own file so the first screen
+ * appears sooner. Replaces each route in MOUNTAIN_ROUTES with a copy that has its track and
+ * notifies subscribers. Safe to call many times; resolves at once in dev and tests.
+ */
+export function loadRouteTracks(): Promise<void> {
+  if (!tracksPromise) {
+    tracksPromise = import('virtual:atlas-tracks').then(async ({ default: tracks }) => {
+      if (!tracks) return;
+      const { decodePolyline } = await import('../utils/polylineCodec');
+      for (let i = 0; i < MOUNTAIN_ROUTES.length; i++) {
+        const r = MOUNTAIN_ROUTES[i];
+        const encoded = tracks[r.id];
+        if (encoded !== undefined && r.polyline.length === 0) {
+          MOUNTAIN_ROUTES[i] = { ...r, polyline: decodePolyline(encoded) };
+        }
+      }
+      routesSnapshot = [...MOUNTAIN_ROUTES];
+      tracksListeners.forEach((listener) => listener());
+    });
+    tracksPromise.catch(() => {
+      tracksPromise = null;
+    });
+  }
+  return tracksPromise;
+}
+
+export function subscribeRouteTracks(listener: () => void): () => void {
+  tracksListeners.add(listener);
+  return () => tracksListeners.delete(listener);
+}
+
+/** MOUNTAIN_ROUTES as a new array once the tracks have loaded (for useSyncExternalStore). */
+export function getMountainRoutesSnapshot(): MountainRoute[] {
+  return routesSnapshot ?? MOUNTAIN_ROUTES;
+}
+
+/** The same route with its track, waiting for the tracks file if needed (custom routes come back as they are). */
+export async function withRouteTrack<T extends { id: string; polyline: Array<[number, number]> }>(route: T): Promise<T> {
+  if (route.polyline.length > 0) return route;
+  await loadRouteTracks();
+  const loaded = MOUNTAIN_ROUTES.find((r) => r.id === route.id);
+  return loaded && loaded.polyline.length > 0 ? { ...route, polyline: loaded.polyline } : route;
+}
 
 export function getRouteById(id: string): MountainRoute {
   return MOUNTAIN_ROUTES.find((r) => r.id === id) ?? MOUNTAIN_ROUTES[0];

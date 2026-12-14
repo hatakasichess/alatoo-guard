@@ -23,7 +23,7 @@ import {
   Instagram,
   X
 } from 'lucide-react';
-import { type MountainRoute, type RegionCode, type RouteCategory } from '../../data/routes';
+import { type MountainRoute, type RegionCode, type RouteCategory, withRouteTrack } from '../../data/routes';
 import { db, type OfflinePackRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import { downloadRouteOfflinePack } from '../../services/offlinePack';
@@ -264,7 +264,7 @@ export function RoutesView({
     setDownloadingId(route.id);
     setProgress({ done: 0, total: 1 });
     try {
-      await downloadRouteOfflinePack(route, (p) => setProgress(p));
+      await downloadRouteOfflinePack(await withRouteTrack(route), (p) => setProgress(p));
       const updated = await db.offlinePacks.get(route.id);
       if (updated) {
         setPacks((prev) => ({ ...prev, [route.id]: updated }));
@@ -298,7 +298,7 @@ export function RoutesView({
         setDownloadingId(route.id);
         setProgress({ done: 0, total: 1 });
         try {
-          await downloadRouteOfflinePack(route, (p) => setProgress(p));
+          await downloadRouteOfflinePack(await withRouteTrack(route), (p) => setProgress(p));
           const updated = await db.offlinePacks.get(route.id);
           if (updated) setPacks((prev) => ({ ...prev, [route.id]: updated }));
         } catch {
@@ -743,7 +743,7 @@ export function RoutesView({
             return (
               <article
                 key={group.corridorKey}
-                className={`surface-card p-4 sm:p-5 transition-colors ${
+                className={`surface-card route-card p-4 sm:p-5 transition-colors ${
                   isSelected ? 'ring-1 ring-sky-400/45' : ''
                 }`}
               >
@@ -760,7 +760,7 @@ export function RoutesView({
                         ·
                       </span>
                       <span className="font-mono tabular-nums text-slate-400">
-                        {route.polyline.length} {t.osmPointsBadge}
+                        {route.polyline.length || route.trackPointCount || 0} {t.osmPointsBadge}
                       </span>
                     </div>
                     <h3 className="text-[17px] sm:text-lg font-semibold text-white mt-0.5 leading-snug">
@@ -996,7 +996,7 @@ export function RoutesView({
                       )}
 
                       {weather.data.days && (
-                        <DayPlan days={weather.data.days} route={route} todayDate={todayDate} t={t} tSafety={tSafety} />
+                        <DayPlan days={weather.data.days} route={route} todayDate={todayDate} t={t} tSafety={tSafety} lang={lang} />
                       )}
                     </div>
                   ) : (

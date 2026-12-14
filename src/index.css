@@ -52,6 +52,13 @@
   border-radius: 1rem;
 }
 
+/* Route cards below the screen are not laid out or painted until they come near it, which keeps the
+   first screen fast on slow phones. The browser remembers each card's real height once it has seen it. */
+.route-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
 .surface-inset {
   background-color: var(--bg-inset);
   border: 1px solid rgba(255, 255, 255, 0.05);
