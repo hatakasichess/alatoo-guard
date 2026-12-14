@@ -498,7 +498,7 @@ export function RoutesView({
       <div
         role="tablist"
         aria-label={t.title}
-        className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap"
+        className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar -mx-3.5 px-3.5 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap"
       >
         {filterKeys.map((key) => {
           const active = regionFilter === key;
@@ -530,7 +530,7 @@ export function RoutesView({
       </div>
 
       {/* Use-Case Scenario Filter Strip */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap">
+      <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar -mx-3.5 px-3.5 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap">
         {CATEGORY_KEYS.map((cat) => {
           const active = categoryFilter === cat;
           return (
@@ -553,7 +553,7 @@ export function RoutesView({
 
       {/* Difficulty & Sort + Counter Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar">
           {(['all', 'easy', 'moderate', 'hard'] as const).map((diff) => {
             const active = difficultyFilter === diff;
             return (
@@ -788,7 +788,7 @@ export function RoutesView({
                         {t.variationsLabel} ({group.variants.length}):
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar pb-0.5">
                       {group.variants.map((variant, vIdx) => {
                         const activeVar = variant.id === route.id;
                         return (

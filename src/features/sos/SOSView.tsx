@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Battery,
   Check,
@@ -65,6 +65,14 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   useEffect(() => acquireScreenWakeLock(setWakeLockActive), []);
+
+  // SOS opens under the finger that held the header button, right where "Exit SOS" is. Lifting
+  // that finger must not count as a tap on Exit, so Exit works only after a new touch or click
+  // that starts inside this screen (keyboard presses, detail === 0, always work).
+  const exitArmedRef = useRef(false);
+  const armExit = () => {
+    exitArmedRef.current = true;
+  };
 
   // Pre-fill the SOS SMS with the emergency contact from the running "I'm back" timer.
   const smsContact = useEmergencyContact();
@@ -254,6 +262,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
       role="dialog"
       aria-modal="true"
       aria-label={t.emergencyTitle}
+      onPointerDown={armExit}
       className="fixed inset-0 z-50 bg-black text-white overflow-y-auto"
     >
       <div className="mx-auto max-w-lg min-h-full px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
@@ -272,7 +281,8 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
           </div>
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              if (e.detail !== 0 && !exitArmedRef.current) return;
               stopSosWhistle();
               void stopSosTorch();
               setWhistleOn(false);

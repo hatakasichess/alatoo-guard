@@ -1099,7 +1099,7 @@ export function MapView({
 
         {/* Corridor Variations Bar on Map */}
         {corridorSiblings.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar pb-0.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 shrink-0 pr-0.5">
               <GitBranch className="w-3.5 h-3.5 text-sky-400" />
               <span>
