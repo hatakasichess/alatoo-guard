@@ -108,3 +108,29 @@ export async function saveFile(blob: Blob, fileName: string, title: string): Pro
     return (await shareFile(file, title)) ? 'shared' : 'failed';
   }
 }
+
+/**
+ * Shares plain text through the system share sheet (Telegram, WhatsApp…); falls back to the
+ * clipboard. Returns what happened so the UI can say "copied".
+ */
+export async function shareText(text: string, title: string): Promise<'shared' | 'copied' | 'failed'> {
+  try {
+    if (isNativeApp()) {
+      const { Share } = await import('@capacitor/share');
+      await Share.share({ title, text, dialogTitle: title });
+      return 'shared';
+    }
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ title, text });
+      return 'shared';
+    }
+  } catch (err) {
+    if (isCancel(err)) return 'shared';
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}

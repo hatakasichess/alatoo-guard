@@ -1,3 +1,4 @@
+import { buildOgSvg, wrapByWidth } from './ogImage';
 import { describe, expect, it } from 'vitest';
 import { MOUNTAIN_ROUTES } from '../data/routes';
 import {
@@ -34,6 +35,34 @@ describe('SEO route pages', () => {
       expect(hub).toContain(`href="/${routePagePath(r.id)}"`);
       expect(sitemap).toContain(`/${routePagePath(r.id)}</loc>`);
     }
-    expect(sitemap.match(/<url>/g)?.length).toBe(routes.length + 3);
+    // home, privacy, and per language: hub + every route
+    expect(sitemap.match(/<url>/g)?.length).toBe(2 + 2 * (routes.length + 1));
+    expect(sitemap).toContain(`/${routePagePath(routes[0].id, 'ky')}</loc>`);
+  });
+
+  it('renders a Kyrgyz page linked to its Russian twin, with a preview image', () => {
+    const route = MOUNTAIN_ROUTES.find((r) => r.id === 'ala-archa-aksai')!;
+    const ky = renderRoutePage(route, 'ky');
+    expect(ky).toContain('<html lang="ky">');
+    expect(ky).toContain(escapeHtml(route.name.ky));
+    expect(ky).toContain(`<link rel="canonical" href="https://alatoo-guard.pages.dev/ky/route/ala-archa-aksai/">`);
+    expect(ky).toContain('hreflang="ru" href="https://alatoo-guard.pages.dev/route/ala-archa-aksai/"');
+    expect(ky).toContain('href="/?lang=ky#/route/ala-archa-aksai"');
+    expect(ky).toContain('content="https://alatoo-guard.pages.dev/og/ky/ala-archa-aksai.png"');
+    expect(ky).toContain('summary_large_image');
+    const ru = renderRoutePage(route, 'ru');
+    expect(ru).toContain('content="https://alatoo-guard.pages.dev/og/ala-archa-aksai.png"');
+    expect(ru).toContain('<a href="/ky/route/ala-archa-aksai/" hreflang="ky" lang="ky">Кыргызча</a>');
+  });
+});
+
+describe('link preview image', () => {
+  it('wraps long names and escapes text', () => {
+    expect(wrapByWidth('Каракольское ущелье — Ала-Куль — Алтын-Арашан — с. Ак-Суу', 46, 560, 3).length).toBeLessThanOrEqual(3);
+    expect(wrapByWidth('Short', 54, 560, 3)).toEqual(['Short']);
+    const route = MOUNTAIN_ROUTES.find((r) => r.id === 'ala-archa-aksai')!;
+    const svg = buildOgSvg({ ...route, name: { ...route.name, ru: 'A & <B>' } }, 'ru');
+    expect(svg).toContain('A &amp; &lt;B&gt;');
+    expect(svg).toMatch(/^<svg [^>]*width="1200" height="630"/);
   });
 });

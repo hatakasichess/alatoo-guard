@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Clock, Map as MapIcon, Mountain, Navigation, ShieldAlert, Sunset, X } from 'lucide-react';
+import { BatteryLow, BookOpen, Clock, Map as MapIcon, Mountain, Navigation, ShieldAlert, Sunset, X } from 'lucide-react';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import { MOUNTAIN_ROUTES, type MountainRoute } from './data/routes';
@@ -77,8 +77,11 @@ function extractRescueToken(): string | null {
 
 export function App() {
   const [lang, setLang] = useState<Language>(() => {
+    // ?lang= comes from the static route pages (/ky/route/...), so the app opens in that language.
+    const fromUrl = new URLSearchParams(window.location.search).get('lang');
     const saved = localStorage.getItem(LANG_KEY);
-    return saved === 'ky' || saved === 'ru' || saved === 'en' ? saved : 'ru';
+    const pick = fromUrl ?? saved;
+    return pick === 'ky' || pick === 'ru' || pick === 'en' ? pick : 'ru';
   });
 
   const [disclaimerAccepted, setDisclaimerAccepted] = useState<boolean>(
@@ -133,7 +136,7 @@ export function App() {
     () => allRoutes.find((r) => r.id === selectedRouteId) ?? allRoutes[0],
     [allRoutes, selectedRouteId]
   );
-  const { offTrail, turnBack } = useTrailSafety({
+  const { offTrail, turnBack, lowBattery } = useTrailSafety({
     route: safetyRoute,
     fix: effectiveFix,
     active: isTracking || hasActiveTimer,
@@ -141,10 +144,51 @@ export function App() {
     t: t.safety
   });
   const [dismissedSafetyKey, setDismissedSafetyKey] = useState<string | null>(null);
-  // On the map tab the map's own off-trail card (with the arrow) is shown instead.
-  const bannerOffTrail = activeTab === 'map' ? null : offTrail;
-  const safetyBannerKey = bannerOffTrail ? 'off-trail' : turnBack ? `turn-back-${turnBack.level}` : null;
-  const showSafetyBanner = safetyBannerKey !== null && safetyBannerKey !== dismissedSafetyKey;
+  // One banner at a time, most urgent first. On the map tab the map's own off-trail card
+  // (with the arrow) is shown instead of the banner.
+  const safetyBanner = useMemo(() => {
+    const bannerOffTrail = activeTab === 'map' ? null : offTrail;
+    if (bannerOffTrail) {
+      return {
+        key: 'off-trail',
+        tone: 'red' as const,
+        icon: (
+          <Navigation
+            className="w-4 h-4 text-[#FF6B60] shrink-0 mt-0.5"
+            style={{ transform: `rotate(${bannerOffTrail.bearingDeg - 45}deg)` }}
+          />
+        ),
+        title: t.safety.offTrailTitle,
+        body: fillTemplate(t.safety.offTrailBody, {
+          distance: formatDistance(bannerOffTrail.distanceM, lang),
+          bearing: `${Math.round(bannerOffTrail.bearingDeg)}° ${bearingToCardinal(bannerOffTrail.bearingDeg, lang)}`
+        })
+      };
+    }
+    if (turnBack) {
+      return {
+        key: `turn-back-${turnBack.afterSunset ? 'dark' : turnBack.level}`,
+        tone: turnBack.level === 'now' ? ('red' as const) : ('amber' as const),
+        icon: <Sunset className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />,
+        title: turnBack.level === 'now' ? t.safety.turnBackNowTitle : t.safety.turnBackSoonTitle,
+        body: turnBack.afterSunset
+          ? t.safety.afterSunsetBody
+          : turnBack.level === 'now'
+            ? fillTemplate(t.safety.turnBackNowBody, { sunset: formatBishkekHM(turnBack.sunsetMs) })
+            : fillTemplate(t.safety.turnBackSoonBody, { time: formatBishkekHM(turnBack.turnBackAtMs) })
+      };
+    }
+    if (lowBattery !== null) {
+      return {
+        key: `battery-${lowBattery <= 10 ? 10 : 20}`,
+        tone: lowBattery <= 10 ? ('red' as const) : ('amber' as const),
+        icon: <BatteryLow className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />,
+        title: fillTemplate(t.safety.lowBatteryTitle, { pct: String(lowBattery) }),
+        body: t.safety.lowBatteryBody
+      };
+    }
+    return null;
+  }, [activeTab, offTrail, turnBack, lowBattery, t, lang]);
 
   // Merge ONLY verified community reports into routes for RescueView & SOSView compass safety
   const routesWithVerified = useMemo(() => {
@@ -248,6 +292,8 @@ export function App() {
         window.clearInterval(intervalId);
       }
     };
+    // verifiedReports is only a fallback when the fetch fails; re-running on it would loop the sync
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline, activeTab]);
 
   const handleCreateReport = async (
@@ -525,6 +571,8 @@ export function App() {
         });
       }
     })();
+    // Sync on position/network changes only; routes and language are read for the first upload
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveFix, isOnline]);
 
   const acceptDisclaimer = () => {
@@ -693,51 +741,23 @@ export function App() {
         </div>
       )}
 
-      {showSafetyBanner && (bannerOffTrail || turnBack) && (
+      {safetyBanner && safetyBanner.key !== dismissedSafetyKey && (
         <div
           role="alert"
           className={`border-b px-3.5 py-2.5 ${
-            bannerOffTrail || turnBack?.level === 'now'
-              ? 'bg-[#FF3B30]/12 border-[#FF3B30]/30'
-              : 'bg-amber-500/10 border-amber-500/25'
+            safetyBanner.tone === 'red' ? 'bg-[#FF3B30]/12 border-[#FF3B30]/30' : 'bg-amber-500/10 border-amber-500/25'
           }`}
         >
           <div className="mx-auto max-w-2xl flex items-start justify-between gap-2.5">
             <div className="flex items-start gap-2 text-xs text-slate-100 min-w-0">
-              {bannerOffTrail ? (
-                <Navigation
-                  className="w-4 h-4 text-[#FF6B60] shrink-0 mt-0.5"
-                  style={{ transform: `rotate(${bannerOffTrail.bearingDeg - 45}deg)` }}
-                />
-              ) : (
-                <Sunset className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              )}
+              {safetyBanner.icon}
               <div className="min-w-0">
-                <div className="font-semibold text-white">
-                  {bannerOffTrail
-                    ? t.safety.offTrailTitle
-                    : turnBack?.level === 'now'
-                      ? t.safety.turnBackNowTitle
-                      : t.safety.turnBackSoonTitle}
-                </div>
-                <div className="text-slate-300 leading-relaxed">
-                  {bannerOffTrail
-                    ? fillTemplate(t.safety.offTrailBody, {
-                        distance: formatDistance(bannerOffTrail.distanceM, lang),
-                        bearing: `${Math.round(bannerOffTrail.bearingDeg)}° ${bearingToCardinal(bannerOffTrail.bearingDeg, lang)}`
-                      })
-                    : turnBack?.afterSunset
-                      ? t.safety.afterSunsetBody
-                      : turnBack?.level === 'now'
-                        ? fillTemplate(t.safety.turnBackNowBody, { sunset: formatBishkekHM(turnBack.sunsetMs) })
-                      : fillTemplate(t.safety.turnBackSoonBody, {
-                          time: formatBishkekHM(turnBack?.turnBackAtMs ?? 0)
-                        })}
-                </div>
+                <div className="font-semibold text-white">{safetyBanner.title}</div>
+                <div className="text-slate-300 leading-relaxed">{safetyBanner.body}</div>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              {bannerOffTrail && (
+              {safetyBanner.key === 'off-trail' && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('map')}
@@ -748,7 +768,7 @@ export function App() {
               )}
               <button
                 type="button"
-                onClick={() => setDismissedSafetyKey(safetyBannerKey)}
+                onClick={() => setDismissedSafetyKey(safetyBanner.key)}
                 aria-label={t.safety.dismiss}
                 className="btn-tactile h-9 w-9 rounded-lg flex items-center justify-center text-slate-300 hover:bg-white/10 cursor-pointer"
               >
@@ -798,6 +818,7 @@ export function App() {
             <MapView
               lang={lang}
               t={t.map}
+              tSafety={t.safety}
               routes={allRoutes}
               selectedRouteId={selectedRouteId}
               onSelectRoute={setSelectedRouteId}
@@ -830,6 +851,7 @@ export function App() {
           <TimerView
             lang={lang}
             t={t.timer}
+            tSafety={t.safety}
             telegramPromo={t.telegramPromo}
             routes={allRoutes}
             selectedRouteId={selectedRouteId}

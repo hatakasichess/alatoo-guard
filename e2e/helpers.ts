@@ -1,0 +1,39 @@
+import type { BrowserContext, Page } from '@playwright/test';
+
+/** On the Ala-Archa — Ak-Sai track, and ~600 m north of it. */
+export const ON_TRACK = { latitude: 42.55613, longitude: 74.50075, accuracy: 10 };
+export const OFF_TRACK = { latitude: 42.5616, longitude: 74.50075, accuracy: 10 };
+
+/**
+ * Fresh app with the safety disclaimer accepted, Russian UI and no network outside localhost
+ * (map tiles, weather and the cloud API fail fast, as they would in the mountains).
+ */
+export async function openApp(page: Page, path = '/') {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e-init')) {
+      sessionStorage.setItem('e2e-init', '1');
+      localStorage.setItem('alatoo_guard_disclaimer_accepted_v1', '1');
+    }
+  });
+  await page.route(
+    (url) => !['localhost', '127.0.0.1'].includes(url.hostname),
+    (route) => route.abort('internetdisconnected')
+  );
+  await page.goto(path);
+}
+
+export async function grantGps(context: BrowserContext, position = ON_TRACK) {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation(position);
+}
+
+export async function startTimer(page: Page, phone = '+996 555 123 456') {
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+  await page.locator('#timer-route-select').selectOption('ala-archa-aksai');
+  await page.locator('#timer-hiker-input').fill('Тест');
+  await page.locator('#timer-contact-input').fill('Друг');
+  await page.locator('#timer-channel-input').fill(phone);
+  await page.locator('#timer-clothing-input').fill('Красная куртка');
+  await page.getByRole('button', { name: 'Вышел в горы — запустить таймер' }).click();
+  await page.getByText('Таймер безопасности активен').waitFor();
+}

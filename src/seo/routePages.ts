@@ -5,15 +5,79 @@
  * the app at /#/route/<id>. Generated at build time by the Vite plugin in vite.config.ts.
  */
 import type { MountainRoute, RegionCode } from '../data/routes';
+import { OG_HEIGHT, OG_WIDTH, ogImagePath } from './ogImage';
 
 export const SITE_ORIGIN = 'https://alatoo-guard.pages.dev';
+
+export type PageLang = 'ru' | 'ky';
+export const PAGE_LANGS: PageLang[] = ['ru', 'ky'];
 
 const REGION_ORDER: RegionCode[] = ['chuy', 'issykkul', 'naryn', 'jalalabad', 'osh', 'talas', 'batken'];
 
 const DIFFICULTY = {
-  easy: { ru: 'Лёгкий', en: 'Easy' },
-  moderate: { ru: 'Средний', en: 'Moderate' },
-  hard: { ru: 'Сложный', en: 'Hard' }
+  easy: { ru: 'Лёгкий', ky: 'Жеңил', en: 'Easy' },
+  moderate: { ru: 'Средний', ky: 'Орточо', en: 'Moderate' },
+  hard: { ru: 'Сложный', ky: 'Татаал', en: 'Hard' }
+} as const;
+
+/** Page text in Russian and Kyrgyz. */
+const TEXT = {
+  ru: {
+    km: 'км',
+    m: 'м',
+    h: 'ч',
+    distance: 'Дистанция',
+    elevation: 'Высота',
+    time: 'Время',
+    difficulty: 'Сложность',
+    upTo: 'до',
+    openMap: 'Открыть маршрут на карте',
+    appPitch:
+      'В приложении: оффлайн-карта трека, погода на высоте, время возврата до темноты, таймер «Я вернулся» и SOS-SMS с координатами.',
+    landmarks: 'Ориентиры на маршруте',
+    hazards: 'Опасности',
+    warn: 'Перед выходом проверьте погоду, скачайте карту оффлайн и сообщите близким маршрут. В экстренной ситуации звоните 112.',
+    titleSuffix: 'маршрут, карта и высота',
+    descr: (name: string, km: number, maxM: number, h: number, summary: string) =>
+      `${name}: ${km} км, высота до ${maxM} м, ~${h} ч. ${summary}`,
+    allRoutes: 'Все маршруты Кыргызстана',
+    openApp: 'Открыть приложение',
+    privacy: 'Конфиденциальность',
+    otherLang: 'Кыргызча',
+    hubTitle: (n: number) => `Маршруты в горах Кыргызстана — ${n} троп с картой`,
+    hubDescr: (n: number) =>
+      `${n} пеших маршрутов по всем областям Кыргызстана: Ала-Арча, Иссык-Куль, Нарын, Джалал-Абад, Ош, Талас, Баткен. Карта, высота, время и безопасность.`,
+    hubH1: 'Маршруты в горах Кыргызстана',
+    hubLead: (n: number) => `${n} троп с оффлайн-картой, профилем высоты и прогнозом погоды на высоте.`
+  },
+  ky: {
+    km: 'км',
+    m: 'м',
+    h: 'саат',
+    distance: 'Аралык',
+    elevation: 'Бийиктик',
+    time: 'Убакыт',
+    difficulty: 'Татаалдыгы',
+    upTo: '',
+    openMap: 'Маршрутту картадан ачуу',
+    appPitch:
+      'Тиркемеде: тректин оффлайн картасы, бийиктиктеги аба ырайы, караңгыга чейин кайтуу убактысы, «Мен кайттым» таймери жана координаттар менен SOS-SMS.',
+    landmarks: 'Маршруттагы белгилер',
+    hazards: 'Коркунучтар',
+    warn: 'Чыгаар алдында аба ырайын текшериңиз, картаны оффлайн жүктөп алыңыз жана жакындарыңызга маршрутуңузду айтыңыз. Шашылыш учурда 112ге чалыңыз.',
+    titleSuffix: 'маршрут, карта жана бийиктик',
+    descr: (name: string, km: number, maxM: number, h: number, summary: string) =>
+      `${name}: ${km} км, бийиктиги ${maxM} м чейин, ~${h} саат. ${summary}`,
+    allRoutes: 'Кыргызстандын бардык маршруттары',
+    openApp: 'Тиркемени ачуу',
+    privacy: 'Купуялык',
+    otherLang: 'Русский',
+    hubTitle: (n: number) => `Кыргызстандын тоолорундагы маршруттар — картасы менен ${n} жол`,
+    hubDescr: (n: number) =>
+      `Кыргызстандын бардык облустарындагы ${n} жөө маршрут: Ала-Арча, Ысык-Көл, Нарын, Жалал-Абад, Ош, Талас, Баткен. Карта, бийиктик, убакыт жана коопсуздук.`,
+    hubH1: 'Кыргызстандын тоолорундагы маршруттар',
+    hubLead: (n: number) => `Оффлайн картасы, бийиктик профили жана бийиктиктеги аба ырайы менен ${n} жол.`
+  }
 } as const;
 
 export function escapeHtml(text: string): string {
@@ -25,7 +89,13 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-export const routePagePath = (id: string) => `route/${encodeURIComponent(id)}/`;
+const langPrefix = (lang: PageLang) => (lang === 'ru' ? '' : `${lang}/`);
+export const routePagePath = (id: string, lang: PageLang = 'ru') =>
+  `${langPrefix(lang)}route/${encodeURIComponent(id)}/`;
+export const hubPagePath = (lang: PageLang = 'ru') => `${langPrefix(lang)}routes/`;
+/** Link into the app; ?lang= makes the app open in the page's language. */
+const appLink = (lang: PageLang, routeId?: string) =>
+  `/${lang === 'ru' ? '' : `?lang=${lang}`}${routeId ? `#/route/${encodeURIComponent(routeId)}` : ''}`;
 
 function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
@@ -45,6 +115,7 @@ h2{font-size:20px;margin:32px 0 8px;color:#fff}
 .stat{background:#10151c;border:1px solid #1e293b;border-radius:14px;padding:12px 14px}
 .stat b{display:block;font-size:20px;color:#fff}
 .cta{display:inline-block;margin:8px 0;padding:14px 22px;border-radius:14px;background:#0ea5e9;color:#020617;font-weight:700;text-decoration:none}
+nav.lang{float:right;font-size:14px;margin-top:4px}
 .warn{background:#f59e0b14;border:1px solid #f59e0b40;border-radius:12px;padding:12px 14px;font-size:14px}
 ul.list{padding-left:18px}
 ul.list li{margin:4px 0}
@@ -52,38 +123,51 @@ footer{margin-top:40px;font-size:14px}
 `;
 
 function shell(opts: {
+  lang: PageLang;
   title: string;
   description: string;
-  path: string;
+  /** Page path for each language; the current one is the canonical URL. */
+  paths: Record<PageLang, string>;
   body: string;
+  image?: string;
   jsonLd?: object;
 }): string {
-  const url = `${SITE_ORIGIN}/${opts.path}`;
+  const T = TEXT[opts.lang];
+  const url = `${SITE_ORIGIN}/${opts.paths[opts.lang]}`;
+  const other: PageLang = opts.lang === 'ru' ? 'ky' : 'ru';
+  const image = opts.image ? `${SITE_ORIGIN}/${opts.image}` : `${SITE_ORIGIN}/pwa-512x512.png`;
+  const alternates = PAGE_LANGS.map(
+    (l) => `<link rel="alternate" hreflang="${l}" href="${SITE_ORIGIN}/${opts.paths[l]}">`
+  ).join('\n');
   return `<!doctype html>
-<html lang="ru">
+<html lang="${opts.lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(opts.title)}</title>
 <meta name="description" content="${escapeHtml(opts.description)}">
 <link rel="canonical" href="${url}">
+${alternates}
+<link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/${opts.paths.ru}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <meta name="theme-color" content="#080B0F">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AlaToo Guard">
+<meta property="og:locale" content="${opts.lang === 'ru' ? 'ru_RU' : 'ky_KG'}">
 <meta property="og:title" content="${escapeHtml(opts.title)}">
 <meta property="og:description" content="${escapeHtml(opts.description)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITE_ORIGIN}/pwa-512x512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${image}">
+${opts.image ? `<meta property="og:image:width" content="${OG_WIDTH}">\n<meta property="og:image:height" content="${OG_HEIGHT}">\n<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
 ${opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c')}</script>\n` : ''}<style>${STYLE}</style>
 </head>
 <body>
 <main>
-<a class="brand" href="/">AlaToo Guard</a>
+<nav class="lang"><a href="/${opts.paths[other]}" hreflang="${other}" lang="${other}">${T.otherLang}</a></nav>
+<a class="brand" href="${appLink(opts.lang)}">AlaToo Guard</a>
 ${opts.body}
 <footer class="muted">
-<p><a href="/routes/">Все маршруты Кыргызстана</a> · <a href="/">Открыть приложение</a> · <a href="/privacy.html">Конфиденциальность</a></p>
+<p><a href="/${hubPagePath(opts.lang)}">${T.allRoutes}</a> · <a href="${appLink(opts.lang)}">${T.openApp}</a> · <a href="/privacy.html">${T.privacy}</a></p>
 <p>Telegram <a href="https://t.me/alatooguard">@alatooguard</a> · Instagram <a href="https://www.instagram.com/alatooguard/">@alatooguard</a></p>
 </footer>
 </main>
@@ -92,87 +176,104 @@ ${opts.body}
 `;
 }
 
-export function renderRoutePage(route: MountainRoute): string {
-  const name = route.name.ru;
-  const appUrl = `/#/route/${encodeURIComponent(route.id)}`;
+export function renderRoutePage(route: MountainRoute, lang: PageLang = 'ru'): string {
+  const T = TEXT[lang];
+  const name = route.name[lang] || route.name.ru;
+  const summary = route.summary[lang] || route.summary.ru;
+  const region = route.region[lang] || route.region.ru;
+  const appUrl = appLink(lang, route.id);
   const diff = DIFFICULTY[route.difficulty];
-  const description = clip(
-    `${name}: ${route.distanceKm} км, высота до ${Math.round(route.maxElevationM)} м, ~${route.estimatedHours} ч. ${route.summary.ru}`,
-    160
-  );
+  const maxM = Math.round(route.maxElevationM);
+  const description = clip(T.descr(name, route.distanceKm, maxM, route.estimatedHours, summary), 160);
+  const pointName = (p: MountainRoute['rescuePoints'][number]) => p.name[lang] || p.name.ru;
   const landmarks = route.rescuePoints
     .filter((p) => p.type !== 'hazard')
     .slice(0, 8)
-    .map((p) => `<li>${escapeHtml(p.name.ru)}</li>`)
+    .map((p) => `<li>${escapeHtml(pointName(p))}</li>`)
     .join('');
   const hazards = route.rescuePoints
     .filter((p) => p.type === 'hazard')
     .slice(0, 6)
-    .map((p) => `<li>${escapeHtml(p.name.ru)}${p.note?.ru ? ` — ${escapeHtml(p.note.ru)}` : ''}</li>`)
+    .map((p) => {
+      const note = p.note?.[lang] || p.note?.ru;
+      return `<li>${escapeHtml(pointName(p))}${note ? ` — ${escapeHtml(note)}` : ''}</li>`;
+    })
     .join('');
 
   const body = `
-<p class="muted">${escapeHtml(route.region.ru)}</p>
+<p class="muted">${escapeHtml(region)}</p>
 <h1>${escapeHtml(name)}</h1>
-<p>${escapeHtml(route.summary.ru)}</p>
+<p>${escapeHtml(summary)}</p>
 <div class="stats">
-<div class="stat"><span class="muted">Дистанция</span><b>${route.distanceKm} км</b></div>
-<div class="stat"><span class="muted">Высота</span><b>${Math.round(route.minElevationM)}–${Math.round(route.maxElevationM)} м</b></div>
-<div class="stat"><span class="muted">Время</span><b>~${route.estimatedHours} ч</b></div>
-<div class="stat"><span class="muted">Сложность</span><b>${diff.ru}</b></div>
+<div class="stat"><span class="muted">${T.distance}</span><b>${route.distanceKm} ${T.km}</b></div>
+<div class="stat"><span class="muted">${T.elevation}</span><b>${Math.round(route.minElevationM)}–${maxM} ${T.m}</b></div>
+<div class="stat"><span class="muted">${T.time}</span><b>~${route.estimatedHours} ${T.h}</b></div>
+<div class="stat"><span class="muted">${T.difficulty}</span><b>${diff[lang]}</b></div>
 </div>
-<a class="cta" href="${appUrl}">Открыть маршрут на карте</a>
-<p class="muted">В приложении: оффлайн-карта трека, погода на высоте, время возврата до темноты, таймер «Я вернулся» и SOS-SMS с координатами.</p>
-${landmarks ? `<h2>Ориентиры на маршруте</h2><ul class="list">${landmarks}</ul>` : ''}
-${hazards ? `<h2>Опасности</h2><ul class="list">${hazards}</ul>` : ''}
-<p class="warn">Перед выходом проверьте погоду, скачайте карту оффлайн и сообщите близким маршрут. В экстренной ситуации звоните 112.</p>
+<a class="cta" href="${appUrl}">${T.openMap}</a>
+<p class="muted">${T.appPitch}</p>
+${landmarks ? `<h2>${T.landmarks}</h2><ul class="list">${landmarks}</ul>` : ''}
+${hazards ? `<h2>${T.hazards}</h2><ul class="list">${hazards}</ul>` : ''}
+<p class="warn">${T.warn}</p>
 <h2 lang="en">${escapeHtml(route.name.en)}</h2>
-<p lang="en">${escapeHtml(route.summary.en)} ${route.distanceKm} km, up to ${Math.round(route.maxElevationM)} m, ~${route.estimatedHours} h, ${diff.en.toLowerCase()}. <a href="${appUrl}">Open the route map</a>.</p>
+<p lang="en">${escapeHtml(route.summary.en)} ${route.distanceKm} km, up to ${maxM} m, ~${route.estimatedHours} h, ${diff.en.toLowerCase()}. <a href="/?lang=en#/route/${encodeURIComponent(route.id)}">Open the route map</a>.</p>
 `;
 
   return shell({
-    title: `${name} — маршрут, карта и высота | AlaToo Guard`,
+    lang,
+    title: `${name} — ${T.titleSuffix} | AlaToo Guard`,
     description,
-    path: routePagePath(route.id),
+    paths: { ru: routePagePath(route.id, 'ru'), ky: routePagePath(route.id, 'ky') },
     body,
+    image: ogImagePath(route.id, lang),
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'TouristAttraction',
       name,
-      alternateName: route.name.en,
-      description: route.summary.ru,
-      url: `${SITE_ORIGIN}/${routePagePath(route.id)}`,
+      alternateName: [route.name.ru, route.name.en].filter((n) => n !== name),
+      description: summary,
+      inLanguage: lang,
+      url: `${SITE_ORIGIN}/${routePagePath(route.id, lang)}`,
+      image: `${SITE_ORIGIN}/${ogImagePath(route.id, lang)}`,
       geo: { '@type': 'GeoCoordinates', latitude: route.trailhead.lat, longitude: route.trailhead.lon },
-      containedInPlace: { '@type': 'AdministrativeArea', name: route.region.ru }
+      containedInPlace: { '@type': 'AdministrativeArea', name: region }
     }
   });
 }
 
-export function renderRoutesHub(routes: MountainRoute[]): string {
+export function renderRoutesHub(routes: MountainRoute[], lang: PageLang = 'ru'): string {
+  const T = TEXT[lang];
+  const locale = lang === 'ru' ? 'ru' : 'ky';
   const sections = REGION_ORDER.map((region) => {
     const inRegion = routes
       .filter((r) => r.regionCode === region)
-      .sort((a, b) => a.name.ru.localeCompare(b.name.ru, 'ru'));
+      .sort((a, b) => (a.name[lang] || a.name.ru).localeCompare(b.name[lang] || b.name.ru, locale));
     if (inRegion.length === 0) return '';
     const items = inRegion
       .map(
         (r) =>
-          `<li><a href="/${routePagePath(r.id)}">${escapeHtml(r.name.ru)}</a> <span class="muted">· ${r.distanceKm} км · до ${Math.round(r.maxElevationM)} м</span></li>`
+          `<li><a href="/${routePagePath(r.id, lang)}">${escapeHtml(r.name[lang] || r.name.ru)}</a> <span class="muted">· ${r.distanceKm} ${T.km} · ${T.upTo ? `${T.upTo} ` : ''}${Math.round(r.maxElevationM)} ${T.m}</span></li>`
       )
       .join('');
-    return `<h2>${escapeHtml(inRegion[0].region.ru)} (${inRegion.length})</h2><ul class="list">${items}</ul>`;
+    const regionName = inRegion[0].region[lang] || inRegion[0].region.ru;
+    return `<h2>${escapeHtml(regionName.split(' • ')[0])} (${inRegion.length})</h2><ul class="list">${items}</ul>`;
   }).join('');
 
   return shell({
-    title: `Маршруты в горах Кыргызстана — ${routes.length} троп с картой | AlaToo Guard`,
-    description: `${routes.length} пеших маршрутов по всем областям Кыргызстана: Ала-Арча, Иссык-Куль, Нарын, Джалал-Абад, Ош, Талас, Баткен. Карта, высота, время и безопасность.`,
-    path: 'routes/',
-    body: `<h1>Маршруты в горах Кыргызстана</h1><p>${routes.length} троп с оффлайн-картой, профилем высоты и прогнозом погоды на высоте.</p><a class="cta" href="/">Открыть приложение</a>${sections}`
+    lang,
+    title: `${T.hubTitle(routes.length)} | AlaToo Guard`,
+    description: T.hubDescr(routes.length),
+    paths: { ru: hubPagePath('ru'), ky: hubPagePath('ky') },
+    body: `<h1>${T.hubH1}</h1><p>${T.hubLead(routes.length)}</p><a class="cta" href="${appLink(lang)}">${T.openApp}</a>${sections}`
   });
 }
 
 export function renderSitemap(routes: MountainRoute[], lastmod: string): string {
-  const urls = ['', 'routes/', 'privacy', ...routes.map((r) => routePagePath(r.id))];
+  const urls = [
+    '',
+    'privacy',
+    ...PAGE_LANGS.flatMap((l) => [hubPagePath(l), ...routes.map((r) => routePagePath(r.id, l))])
+  ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE_ORIGIN}/${u}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n')}

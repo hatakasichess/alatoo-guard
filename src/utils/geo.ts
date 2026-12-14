@@ -624,3 +624,27 @@ export function extractRouteIdFromUrl(hash: string, search: string): string | nu
 export function buildRouteShareUrl(origin: string, routeId: string): string {
   return `${origin.replace(/\/+$/, '')}/#/route/${encodeURIComponent(routeId)}`;
 }
+
+export interface CheckInMessageParams {
+  lat: number;
+  lon: number;
+  altitudeM: number | null;
+  routeName: string;
+  nowMs: number;
+  lang: Language;
+}
+
+/** "I'm OK, here is where I am" message for SMS / Telegram / WhatsApp, with a map link. */
+export function buildCheckInMessage(p: CheckInMessageParams): string {
+  const coords = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+  const alt = p.altitudeM !== null && Number.isFinite(p.altitudeM) ? Math.round(p.altitudeM) : null;
+  const time = new Date(p.nowMs + 6 * 3600 * 1000).toISOString().slice(11, 16);
+  const map = `https://maps.google.com/?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+  if (p.lang === 'ky') {
+    return `Мен жакшымын. Азыр бул жердемин: ${coords}${alt !== null ? ` (${alt} м)` : ''}, «${p.routeName}» маршруту, ${time}. Карта: ${map}`;
+  }
+  if (p.lang === 'en') {
+    return `I'm OK. I'm here now: ${coords}${alt !== null ? ` (${alt} m)` : ''}, route "${p.routeName}", ${time} (Bishkek). Map: ${map}`;
+  }
+  return `Я в порядке. Сейчас здесь: ${coords}${alt !== null ? ` (${alt} м)` : ''}, маршрут «${p.routeName}», ${time}. Карта: ${map}`;
+}
