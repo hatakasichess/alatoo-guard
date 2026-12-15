@@ -101,3 +101,19 @@ CREATE TABLE IF NOT EXISTS weather_reminders (
   created_at INTEGER NOT NULL,
   UNIQUE (chat_id, lat, lon, hike_date)
 );
+
+-- Health check: when the cron last ran (and the weekly summary was last sent). Created on first use.
+CREATE TABLE IF NOT EXISTS worker_heartbeat (
+  name TEXT PRIMARY KEY,
+  at INTEGER NOT NULL,
+  ok INTEGER NOT NULL,
+  error TEXT
+);
+
+-- Usage numbers for the weekly summary: per day and event name only, no personal data.
+CREATE TABLE IF NOT EXISTS daily_counts (
+  day TEXT NOT NULL,
+  key TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, key)
+);

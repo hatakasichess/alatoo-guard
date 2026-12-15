@@ -16,6 +16,7 @@ import {
   sendDueReminders
 } from './weatherReminder.js';
 import { readHealth, recordHeartbeat } from './health.js';
+import { bumpCount, maybeSendWeeklySummary } from './stats.js';
 
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
@@ -1385,6 +1386,7 @@ async function handleCreateSession(request, env, ctx) {
       now
     )
     .run();
+  await bumpCount(env.DB, 'timer_started', now);
 
   if (env.TELEGRAM_BOT_TOKEN && telegramChatId) {
     const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
@@ -1460,6 +1462,7 @@ async function handlePatchSession(request, env, ctx, sessionId) {
   )
     .bind(nextStatus, nextDeadline, nextLat, nextLon, nextAlt, now, sessionId)
     .run();
+  if (nextStatus === 'checked_in' && row.status !== 'checked_in') await bumpCount(env.DB, 'timer_checked_in', now);
 
   if (row.telegram_chat_id && env.TELEGRAM_BOT_TOKEN) {
     const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
@@ -1691,6 +1694,7 @@ async function handleClientError(request, env, ctx) {
   console.error(JSON.stringify({ message: 'client_error', ...report }));
 
   const now = Date.now();
+  await bumpCount(env.DB, 'app_error', now);
   const ipHash = await getClientIpHash(request, 'alatoo-clienterr-v1');
   const perIp = await consumeRateLimit(env.DB, `clienterr-ip:${ipHash}`, 20, 3600 * 1000, now);
   if (!perIp.allowed) {
@@ -1782,6 +1786,7 @@ async function handleCreateReport(request, env, ctx) {
       now
     )
     .run();
+  if (insertRes.meta?.changes > 0) await bumpCount(env.DB, 'report_submitted', now);
 
   if (insertRes.meta?.changes > 0 && env.TELEGRAM_BOT_TOKEN && env.ADMIN_CHAT_ID) {
     const routeLabel = resolveRouteLabel(routeId, routeName);
@@ -2494,6 +2499,7 @@ async function runOverdueCheck(env) {
     )
       .bind(crypto.randomUUID(), row.id, recipient || row.contact_channel || 'none', sentStatus, now)
       .run();
+    await bumpCount(env.DB, `alarm_${sentStatus}`, now);
 
     const contactEmail = String(row.contact_channel ?? '').trim();
     if (env.RESEND_API_KEY && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
@@ -2604,6 +2610,11 @@ export default {
         fetchDay: (lat, lon, elev, date) => fetchForecastDay(lat, lon, elev, date),
         send: (chatId, html) => sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)
       }).catch(() => 0)
+    );
+    ctx.waitUntil(
+      maybeSendWeeklySummary(env, Date.now(), (chatId, html) =>
+        sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)
+      ).catch(() => false)
     );
   }
 };

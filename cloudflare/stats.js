@@ -1,0 +1,120 @@
+// Usage counts and the weekly summary for the project owner. Only numbers are kept (per day and
+// event name), no names, chats or places. Every Monday at 09:00 Bishkek time the cron sends last
+// week's numbers to ADMIN_CHAT_ID, the same chat that gets the moderation cards.
+
+const BISHKEK_OFFSET_MS = 6 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
+const bishkekDate = (ms) => new Date(ms + BISHKEK_OFFSET_MS).toISOString().slice(0, 10);
+
+export const COUNT_KEYS = [
+  'timer_started',
+  'timer_checked_in',
+  'alarm_sent',
+  'alarm_no_recipient',
+  'alarm_telegram_failed',
+  'weather_reminder_set',
+  'weather_forecast_sent',
+  'report_submitted',
+  'app_error'
+];
+
+async function ensureCountsTable(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS daily_counts (
+        day TEXT NOT NULL,
+        key TEXT NOT NULL,
+        n INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, key)
+      )`
+    )
+    .run();
+}
+
+/** Adds one to today's count for `key`; never throws (counting must not break the real work). */
+export async function bumpCount(db, key, nowMs = Date.now()) {
+  try {
+    await ensureCountsTable(db);
+    await db
+      .prepare(
+        `INSERT INTO daily_counts (day, key, n) VALUES (?, ?, 1)
+         ON CONFLICT(day, key) DO UPDATE SET n = n + 1`
+      )
+      .bind(bishkekDate(nowMs), key)
+      .run();
+  } catch {
+    // ignored
+  }
+}
+
+/** The most recent Monday 09:00 Bishkek time at or before `nowMs`. */
+export function lastSummaryTime(nowMs) {
+  const local = new Date(nowMs + BISHKEK_OFFSET_MS);
+  const daysSinceMonday = (local.getUTCDay() + 6) % 7;
+  let t = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - daysSinceMonday, 9) - BISHKEK_OFFSET_MS;
+  if (t > nowMs) t -= 7 * DAY_MS;
+  return t;
+}
+
+const fmt = (date) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
+
+export function buildWeeklySummary(fromDate, toDate, counts, snapshot) {
+  const c = (k) => counts[k] ?? 0;
+  const failed = c('alarm_no_recipient') + c('alarm_telegram_failed');
+  return [
+    `📊 <b>AlaToo Guard — неделя ${fmt(fromDate)}–${fmt(toDate)}</b>`,
+    '',
+    `⏱ Таймеры «Я вернулся»: запущено ${c('timer_started')}, отметились «вернулся» ${c('timer_checked_in')}`,
+    `🚨 Тревоги: отправлено ${c('alarm_sent')}, не доставлено ${failed}` +
+      (failed ? ` (нет получателя ${c('alarm_no_recipient')}, ошибка Telegram ${c('alarm_telegram_failed')})` : ''),
+    `🌦 Напоминания о погоде: поставлено ${c('weather_reminder_set')}, прогнозов отправлено ${c('weather_forecast_sent')}`,
+    `📍 Точки сообщества: новых ${c('report_submitted')}, ждут проверки сейчас ${snapshot.pendingReports}`,
+    `🐞 Сбои в приложении: ${c('app_error')}`,
+    `👥 Писали боту за всё время: ${snapshot.botUsers}, активных таймеров сейчас: ${snapshot.activeTimers}`
+  ].join('\n');
+}
+
+/**
+ * Cron: once a week, after Monday 09:00 Bishkek, sends last week's numbers (Monday to Sunday).
+ * The first run after deploy only marks the time, so the first summary has a full week of counts.
+ */
+export async function maybeSendWeeklySummary(env, nowMs, send) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.ADMIN_CHAT_ID) return false;
+  const db = env.DB;
+  await ensureCountsTable(db);
+  await db
+    .prepare('CREATE TABLE IF NOT EXISTS worker_heartbeat (name TEXT PRIMARY KEY, at INTEGER NOT NULL, ok INTEGER NOT NULL, error TEXT)')
+    .run();
+  const due = lastSummaryTime(nowMs);
+  const last = await db.prepare("SELECT at FROM worker_heartbeat WHERE name = 'weekly_summary'").first();
+  const mark = () =>
+    db
+      .prepare(
+        `INSERT INTO worker_heartbeat (name, at, ok, error) VALUES ('weekly_summary', ?, 1, NULL)
+         ON CONFLICT(name) DO UPDATE SET at = excluded.at`
+      )
+      .bind(nowMs)
+      .run();
+  if (!last) {
+    await mark();
+    return false;
+  }
+  if (last.at >= due) return false;
+  await mark();
+
+  const fromDate = bishkekDate(due - 7 * DAY_MS);
+  const toDate = bishkekDate(due - DAY_MS);
+  const { results } = await db
+    .prepare('SELECT key, SUM(n) AS n FROM daily_counts WHERE day >= ? AND day <= ? GROUP BY key')
+    .bind(fromDate, toDate)
+    .all();
+  const counts = Object.fromEntries((results ?? []).map((r) => [r.key, Number(r.n)]));
+  const one = async (sql, ...args) => Number((await db.prepare(sql).bind(...args).first())?.n ?? 0);
+  const snapshot = {
+    pendingReports: await one("SELECT COUNT(*) AS n FROM community_reports WHERE status = 'pending'"),
+    botUsers: await one('SELECT COUNT(*) AS n FROM telegram_subscribers'),
+    activeTimers: await one("SELECT COUNT(*) AS n FROM safety_sessions WHERE status = 'active'")
+  };
+  await db.prepare('DELETE FROM daily_counts WHERE day < ?').bind(bishkekDate(nowMs - 400 * DAY_MS)).run();
+  return send(env.ADMIN_CHAT_ID, buildWeeklySummary(fromDate, toDate, counts, snapshot));
+}

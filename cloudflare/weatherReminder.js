@@ -2,6 +2,8 @@
 // route's high point and the hike date, and at 18:00 Bishkek time the day before it sends that
 // day's mountain forecast (storms, wind, frost, daylight). Reminders are deleted after the hike date.
 
+import { bumpCount } from './stats.js';
+
 const BISHKEK_OFFSET_MS = 6 * 3600 * 1000; // Asia/Bishkek is UTC+6 all year
 const DAY_MS = 24 * 3600 * 1000;
 const MAX_DAYS_AHEAD = 14;
@@ -267,6 +269,7 @@ export async function saveReminder(db, chatId, p, nowMs) {
     )
     .bind(id, chatId, p.lat, p.lon, p.elevationM, p.date, p.lang, dueAt, nowMs)
     .run();
+  if (!existing) await bumpCount(db, 'weather_reminder_set', nowMs);
   return { id, due: dueAt <= nowMs };
 }
 
@@ -289,7 +292,10 @@ export async function sendDueReminders(env, nowMs, deps) {
     if (row.hike_date < bishkekDate(nowMs)) continue;
     const day = await deps.fetchDay(row.lat, row.lon, row.elevation_m, row.hike_date);
     const ok = await deps.send(row.chat_id, buildForecastMessage(row.lang, row.hike_date, row.elevation_m, day));
-    if (ok) sent++;
+    if (ok) {
+      sent++;
+      await bumpCount(env.DB, 'weather_forecast_sent', nowMs);
+    }
   }
   return sent;
 }

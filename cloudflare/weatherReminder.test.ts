@@ -1,4 +1,3 @@
-import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import {
   FORECAST_I18N,
@@ -10,6 +9,7 @@ import {
   sendDueReminders,
   summarizeForecastDay
 } from './weatherReminder.js';
+import { fakeD1 } from './testD1';
 
 // 2026-12-14 15:00 Bishkek
 const NOW = Date.UTC(2026, 11, 14, 9);
@@ -94,34 +94,6 @@ describe('weather reminder message', () => {
     expect(Object.keys(FORECAST_I18N.en).sort()).toEqual(keys);
   });
 });
-
-/** Just enough of the D1 API over an in-memory SQLite database. */
-function fakeD1() {
-  const sqlite = new DatabaseSync(':memory:');
-  return {
-    sqlite,
-    prepare(sql: string) {
-      let args: unknown[] = [];
-      const stmt = {
-        bind(...a: unknown[]) {
-          args = a;
-          return stmt;
-        },
-        async run() {
-          const r = sqlite.prepare(sql).run(...(args as never[]));
-          return { meta: { changes: Number(r.changes) } };
-        },
-        async first() {
-          return sqlite.prepare(sql).get(...(args as never[])) ?? null;
-        },
-        async all() {
-          return { results: sqlite.prepare(sql).all(...(args as never[])) };
-        }
-      };
-      return stmt;
-    }
-  };
-}
 
 describe('weather reminder storage and sending', () => {
   const p = { lat: 42.5561, lon: 74.5008, elevationM: 3386, date: '2026-12-16', lang: 'ru' };

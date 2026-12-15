@@ -80,6 +80,10 @@ curl -X POST https://alatoo-guard-api.hatakasichess.workers.dev/api/telegram/reg
   turns them back on.
 - `.github/workflows/links.yml` runs `node scripts/check-links.mjs` every Monday: the links in the
   README, docs, privacy policy and app must still open.
+- Every Monday at 09:00 Bishkek time the worker sends last week's numbers to `ADMIN_CHAT_ID`:
+  timers started and checked in, alarms sent and not delivered, weather reminders, new points,
+  app crashes. Only daily counts are stored (`daily_counts`), no names, chats or places. Counting
+  starts when the worker is deployed; the first summary comes the next Monday.
 - The bot command `/reminders` lists a chat's weather reminders with a cancel button for each.
   After changing the bot's commands, refresh its menu once:
   `curl "https://alatoo-guard-api.hatakasichess.workers.dev/api/config?syncBotProfile=1"`.
