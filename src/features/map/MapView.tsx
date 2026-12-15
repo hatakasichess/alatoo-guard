@@ -20,6 +20,7 @@ import {
   X
 } from 'lucide-react';
 import { ReportPointModal, type ReportDraftPayload } from '../../components/ReportPointModal';
+import { BackgroundGpsHint } from '../safety/BackgroundGpsHint';
 import { buildKgGazetteerGeoJSON } from '../../data/kgMapLabels';
 import {
   MOUNTAIN_ROUTES,
@@ -1198,6 +1199,7 @@ export function MapView({
           {t.bgGpsActiveBadge}
         </div>
       )}
+      {isTracking && <BackgroundGpsHint t={tSafety} />}
 
       {showOffTrailAlert && trailMetrics && (
         <div className="rounded-xl bg-[#FF3B30]/15 ring-1 ring-[#FF3B30]/60 p-3.5 flex items-center justify-between gap-3">

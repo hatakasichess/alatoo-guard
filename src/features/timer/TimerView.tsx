@@ -28,6 +28,7 @@ import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
 import { publicAppOrigin } from '../../utils/publicOrigin';
+import { BackgroundGpsHint } from '../safety/BackgroundGpsHint';
 import { CheckInShare } from '../safety/CheckInShare';
 import { MedicalCardPanel } from '../safety/MedicalCardPanel';
 
@@ -410,6 +411,8 @@ export function TimerView({
             </button>
           </div>
         </div>
+
+        <BackgroundGpsHint t={tSafety} />
 
         <CheckInShare
           fix={gpsFix}

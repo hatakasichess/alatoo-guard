@@ -394,6 +394,10 @@ export interface TranslationDict {
     stormPossible: string;
     stormLikely: string;
     stormAdvice: string;
+    bgGpsHintTitle: string;
+    bgGpsHintIos: string;
+    bgGpsHintWeb: string;
+    bgGpsHintApk: string;
   };
 }
 
@@ -832,7 +836,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       dismiss: 'Жабуу',
       stormPossible: 'Чагылган болушу мүмкүн',
       stormLikely: 'Чагылган күтүлөт',
-      stormAdvice: '{time} баштап. Түшкө чейин кырдан жана чокулардан ылдый болуңуз.'
+      stormAdvice: '{time} баштап. Түшкө чейин кырдан жана чокулардан ылдый болуңуз.',
+      bgGpsHintTitle: 'Тиркемени экранда ачык кармаңыз',
+      bgGpsHintIos: "iPhone'до GPS тиркеме экранда ачык турганда гана жазылат. Экран өчсө же башка тиркеме ачылса, трек жана жакыныңыз көргөн акыркы координаттар жаңыланбай калат. Таймердин тревогасы баары бир серверден жөнөтүлөт.",
+      bgGpsHintWeb: 'Браузерде GPS экран өчкөндө токтойт. Ошондо трек жана жакыныңыз көргөн акыркы координаттар жаңыланбай калат. Таймердин тревогасы баары бир серверден жөнөтүлөт.',
+      bgGpsHintApk: 'Экран өчүп турганда жазуу үчүн Android тиркемесин орнотуңуз'
     }
   },
   ru: {
@@ -1269,7 +1277,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       dismiss: 'Скрыть',
       stormPossible: 'Возможна гроза',
       stormLikely: 'Ожидается гроза',
-      stormAdvice: 'с {time}. К обеду будьте ниже гребней и вершин.'
+      stormAdvice: 'с {time}. К обеду будьте ниже гребней и вершин.',
+      bgGpsHintTitle: 'Держите приложение открытым на экране',
+      bgGpsHintIos: 'На iPhone GPS записывается, только пока приложение открыто на экране. Если экран погаснет или вы откроете другое приложение, трек и последние координаты, которые видит близкий, перестанут обновляться. Тревога по таймеру всё равно уйдёт с сервера.',
+      bgGpsHintWeb: 'В браузере GPS останавливается, когда гаснет экран. Тогда трек и последние координаты, которые видит близкий, перестанут обновляться. Тревога по таймеру всё равно уйдёт с сервера.',
+      bgGpsHintApk: 'Для записи при выключенном экране установите приложение для Android'
     }
   },
   en: {
@@ -1706,7 +1718,11 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       dismiss: 'Dismiss',
       stormPossible: 'Thunderstorms possible',
       stormLikely: 'Thunderstorms expected',
-      stormAdvice: 'from {time}. Be below ridges and summits by midday.'
+      stormAdvice: 'from {time}. Be below ridges and summits by midday.',
+      bgGpsHintTitle: 'Keep the app open on screen',
+      bgGpsHintIos: 'On iPhone, GPS is recorded only while the app is open on screen. If the screen turns off or you open another app, your track and the last position your contact sees stop updating. The timer alarm is still sent by the server.',
+      bgGpsHintWeb: 'In a browser, GPS stops when the screen turns off. Your track and the last position your contact sees then stop updating. The timer alarm is still sent by the server.',
+      bgGpsHintApk: 'To record with the screen off, install the Android app'
     }
   }
 };

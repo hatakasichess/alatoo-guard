@@ -144,3 +144,33 @@ test('atlas route tracks load after start: the off-trail alert works on an atlas
   await context.setGeolocation({ ...onTrack, latitude: lat + 0.0057 });
   await expect(banner).toBeVisible();
 });
+
+test.describe('on an iPhone', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
+
+  test('the running timer says GPS is recorded only while the app is on screen', async ({ page, context }) => {
+    await grantGps(context);
+    await openApp(page);
+    await startTimer(page);
+    const hint = page.getByRole('note').filter({ hasText: 'Держите приложение открытым на экране' });
+    await expect(hint).toBeVisible();
+    await expect(hint).toContainText('На iPhone GPS записывается, только пока приложение открыто');
+    await expect(hint.getByRole('link')).toHaveCount(0);
+  });
+});
+
+test.describe('in a browser on Android', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
+
+  test('the running timer offers the Android app for recording with the screen off', async ({ page, context }) => {
+    await grantGps(context);
+    await openApp(page);
+    await startTimer(page);
+    const hint = page.getByRole('note').filter({ hasText: 'Держите приложение открытым на экране' });
+    await expect(hint).toContainText('В браузере GPS останавливается');
+    await expect(hint.getByRole('link', { name: 'Для записи при выключенном экране установите приложение для Android' })).toHaveAttribute(
+      'href',
+      /latest-apk\/alatoo-guard\.apk$/
+    );
+  });
+});
