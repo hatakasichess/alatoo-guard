@@ -1,0 +1,188 @@
+// The people around a running timer, besides the server:
+// - watchers: up to 3 contacts who tapped Start in the bot from the hiker's link. All of them get
+//   the alarm, the "I am back" notice and the extended deadline.
+// - the hiker: can connect the bot too, to get a reminder 30 minutes before the deadline with
+//   "I am back" and "+1 hour" buttons, and a message if the alarm went out.
+// Both are kept in their own tables, so old sessions (one contact in safety_sessions) keep working.
+
+export const MAX_WATCHERS = 3;
+export const HIKER_REMIND_BEFORE_MS = 30 * 60 * 1000;
+const EXTEND_MS = 60 * 60 * 1000;
+
+export async function ensurePeopleTables(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS session_watchers (
+        session_id TEXT NOT NULL,
+        chat_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (session_id, chat_id)
+      )`
+    )
+    .run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS session_hikers (
+        session_id TEXT PRIMARY KEY,
+        link_code TEXT NOT NULL UNIQUE,
+        chat_id TEXT,
+        reminded_deadline INTEGER
+      )`
+    )
+    .run();
+}
+
+/** Chat ids that get the alarm: the first contact (kept in safety_sessions) and the others. */
+export async function listWatchers(db, row) {
+  await ensurePeopleTables(db);
+  const { results } = await db
+    .prepare('SELECT chat_id FROM session_watchers WHERE session_id = ? ORDER BY created_at')
+    .bind(row.id)
+    .all();
+  const ids = [row.telegram_chat_id, ...(results ?? []).map((r) => r.chat_id)].filter(Boolean).map(String);
+  return [...new Set(ids)];
+}
+
+/** 'added' | 'already' | 'full' */
+export async function addWatcher(db, row, chatId, nowMs) {
+  const current = await listWatchers(db, row);
+  if (current.includes(String(chatId))) return 'already';
+  if (current.length >= MAX_WATCHERS) return 'full';
+  await db
+    .prepare('INSERT OR IGNORE INTO session_watchers (session_id, chat_id, created_at) VALUES (?, ?, ?)')
+    .bind(row.id, String(chatId), nowMs)
+    .run();
+  if (!row.telegram_chat_id) {
+    await db.prepare('UPDATE safety_sessions SET telegram_chat_id = ? WHERE id = ?').bind(String(chatId), row.id).run();
+  }
+  return 'added';
+}
+
+/** Sessions a chat watches (for the bot's status screen). */
+export function watchedSessionsWhere() {
+  return '(telegram_chat_id = ? OR id IN (SELECT session_id FROM session_watchers WHERE chat_id = ?))';
+}
+
+function randomCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** The code in the hiker's own bot link (`/start hk_<code>_<lang>`); the same code on every call. */
+export async function hikerLinkCode(db, sessionId) {
+  await ensurePeopleTables(db);
+  const existing = await db.prepare('SELECT link_code FROM session_hikers WHERE session_id = ?').bind(sessionId).first();
+  if (existing) return existing.link_code;
+  const code = randomCode();
+  await db.prepare('INSERT INTO session_hikers (session_id, link_code) VALUES (?, ?)').bind(sessionId, code).run();
+  return code;
+}
+
+export async function getHiker(db, sessionId) {
+  await ensurePeopleTables(db);
+  return db.prepare('SELECT * FROM session_hikers WHERE session_id = ?').bind(sessionId).first();
+}
+
+export async function findHikerByCode(db, code) {
+  await ensurePeopleTables(db);
+  return db.prepare('SELECT * FROM session_hikers WHERE link_code = ?').bind(code).first();
+}
+
+export async function linkHiker(db, code, chatId) {
+  await db.prepare('UPDATE session_hikers SET chat_id = ? WHERE link_code = ?').bind(String(chatId), code).run();
+}
+
+export function parseHikerStart(text) {
+  const m = /^\/start hk_([0-9a-f]{24})(?:_(ky|ru|en))?$/.exec(String(text ?? '').trim());
+  return m ? { code: m[1], lang: m[2] ?? null } : null;
+}
+
+/** New deadline for "+1 hour": an hour from now or from the old deadline, whichever is later. */
+export function extendedDeadline(deadlineAt, nowMs) {
+  return Math.max(Number(deadlineAt), nowMs) + EXTEND_MS;
+}
+
+const hhmm = (ms) =>
+  new Date(ms + 6 * 3600 * 1000).toISOString().slice(11, 16);
+
+export const HIKER_I18N = {
+  ky: {
+    btnBack: '✅ Мен кайттым',
+    btnExtend: '⏱ +1 саат',
+    linked: (route, deadline) =>
+      `✅ <b>Туташты.</b> «${route}» таймери: мөөнөт ${hhmm(deadline)}. Мөөнөткө 30 мүнөт калганда эскертем, ошондо ушул жерден белги берсеңиз же убакытты узартсаңыз болот.`,
+    reminder: (deadline) =>
+      `⏰ <b>Мөөнөткө 30 мүнөт калды.</b> ${hhmm(deadline)} чейин белги бербесеңиз, жакындарыңызга тревога кетет.`,
+    overdueSent: '🚨 <b>Мөөнөт өттү, жакындарыңызга тревога жөнөтүлдү.</b> Баары жакшы болсо, «Мен кайттым» баскычын басыңыз: аларга кабар барат.',
+    overdueNobody: '🚨 <b>Мөөнөт өттү, бирок тревоганы алчу эч ким жок</b>: жакыныңыз ботту туташтырган эмес. Жардам керек болсо, 112ге чалыңыз.',
+    doneBack: '✅ Белгиленди: сиз кайттыңыз. Жакындарыңызга кабар жөнөтүлдү.',
+    doneExtend: (deadline) => `⏱ Мөөнөт ${hhmm(deadline)} чейин узартылды. Жакындарыңызга кабар жөнөтүлдү.`,
+    notActive: 'Бул таймер мындан ары иштебейт.',
+    watchFull: (n) => `Бул таймерге ${n} адам туташып калган, бул эң көп саны. Туристтен башка шилтеме сураңыз.`,
+    notFound: 'Шилтеме эскирип калган же таймер бүткөн.'
+  },
+  ru: {
+    btnBack: '✅ Я вернулся',
+    btnExtend: '⏱ +1 час',
+    linked: (route, deadline) =>
+      `✅ <b>Подключено.</b> Таймер «${route}», срок ${hhmm(deadline)}. За 30 минут до срока я напомню, и отсюда можно будет отметиться или продлить время.`,
+    reminder: (deadline) =>
+      `⏰ <b>До срока 30 минут.</b> Если не отметитесь до ${hhmm(deadline)}, близким уйдёт тревога.`,
+    overdueSent: '🚨 <b>Срок прошёл, близким отправлена тревога.</b> Если всё хорошо, нажмите «Я вернулся»: им придёт отбой.',
+    overdueNobody: '🚨 <b>Срок прошёл, но тревогу получить некому</b>: близкий не подключил бота. Если нужна помощь, звоните 112.',
+    doneBack: '✅ Отмечено: вы вернулись. Близким отправлено сообщение.',
+    doneExtend: (deadline) => `⏱ Срок продлён до ${hhmm(deadline)}. Близким отправлено сообщение.`,
+    notActive: 'Этот таймер уже не активен.',
+    watchFull: (n) => `К этому таймеру уже подключены ${n} человека, больше нельзя. Попросите у туриста другую ссылку.`,
+    notFound: 'Ссылка устарела или таймер уже закончился.'
+  },
+  en: {
+    btnBack: '✅ I am back',
+    btnExtend: '⏱ +1 hour',
+    linked: (route, deadline) =>
+      `✅ <b>Connected.</b> Timer "${route}", deadline ${hhmm(deadline)}. I will remind you 30 minutes before, and you can check in or extend from here.`,
+    reminder: (deadline) =>
+      `⏰ <b>30 minutes to your deadline.</b> If you do not check in by ${hhmm(deadline)}, your contacts get an alarm.`,
+    overdueSent: '🚨 <b>Your deadline passed and your contacts got an alarm.</b> If you are fine, tap "I am back" and they will be told.',
+    overdueNobody: '🚨 <b>Your deadline passed, but nobody can receive the alarm</b>: your contact has not connected the bot. If you need help, call 112.',
+    doneBack: '✅ Done: you are back. Your contacts have been told.',
+    doneExtend: (deadline) => `⏱ Deadline extended to ${hhmm(deadline)}. Your contacts have been told.`,
+    notActive: 'This timer is no longer running.',
+    watchFull: (n) => `${n} people are already connected to this timer, which is the limit. Ask the hiker for another link.`,
+    notFound: 'The link is out of date or the timer has ended.'
+  }
+};
+
+export function hikerKeyboard(lang, code, withExtend = true) {
+  const t = HIKER_I18N[lang] ?? HIKER_I18N.ru;
+  const row = [{ text: t.btnBack, callback_data: `hk_in:${code}` }];
+  if (withExtend) row.push({ text: t.btnExtend, callback_data: `hk_ext:${code}` });
+  return { inline_keyboard: [row] };
+}
+
+/**
+ * Cron: reminds each connected hiker once per deadline, 30 minutes before it. Extending the
+ * deadline makes a new reminder due.
+ */
+export async function sendHikerReminders(env, nowMs, send) {
+  await ensurePeopleTables(env.DB);
+  const { results } = await env.DB.prepare(
+    `SELECT h.session_id, h.link_code, h.chat_id, s.deadline_at, s.lang
+     FROM session_hikers h JOIN safety_sessions s ON s.id = h.session_id
+     WHERE h.chat_id IS NOT NULL AND s.status = 'active'
+       AND s.deadline_at > ? AND s.deadline_at <= ?
+       AND (h.reminded_deadline IS NULL OR h.reminded_deadline != s.deadline_at)
+     LIMIT 50`
+  )
+    .bind(nowMs, nowMs + HIKER_REMIND_BEFORE_MS)
+    .all();
+  let sent = 0;
+  for (const r of results ?? []) {
+    await env.DB.prepare('UPDATE session_hikers SET reminded_deadline = ? WHERE session_id = ?')
+      .bind(r.deadline_at, r.session_id)
+      .run();
+    const lang = HIKER_I18N[r.lang] ? r.lang : 'ru';
+    if (await send(r.chat_id, HIKER_I18N[lang].reminder(Number(r.deadline_at)), hikerKeyboard(lang, r.link_code))) sent++;
+  }
+  return sent;
+}

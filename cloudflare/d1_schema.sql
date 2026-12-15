@@ -117,3 +117,19 @@ CREATE TABLE IF NOT EXISTS daily_counts (
   n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, key)
 );
+
+-- Contacts watching a timer (up to 3); the first one is also kept in safety_sessions.telegram_chat_id.
+CREATE TABLE IF NOT EXISTS session_watchers (
+  session_id TEXT NOT NULL,
+  chat_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (session_id, chat_id)
+);
+
+-- The hiker's own bot link: a reminder 30 minutes before the deadline with check-in buttons.
+CREATE TABLE IF NOT EXISTS session_hikers (
+  session_id TEXT PRIMARY KEY,
+  link_code TEXT NOT NULL UNIQUE,
+  chat_id TEXT,
+  reminded_deadline INTEGER
+);

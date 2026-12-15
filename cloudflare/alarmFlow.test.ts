@@ -207,7 +207,7 @@ describe('"Check the connection" test alert', () => {
     await botReceives(555, 'sister', '/start watch_rescue-token-1_ky');
     calls = [];
     const ok = await call('POST', '/api/sessions/sess-1/test-alert', {}, secret);
-    expect(ok).toEqual({ status: 200, json: { ok: true, delivered: true } });
+    expect(ok).toEqual({ status: 200, json: { ok: true, delivered: true, reached: 1, of: 1 } });
     expect(sentTo('555')[0].text).toContain('ТЕКШЕРҮҮ');
     expect(sentTo('555')[0].text).toContain('Айбек');
 
@@ -222,5 +222,144 @@ describe('"Check the connection" test alert', () => {
 
   it('config says whether alarms can also go by email', async () => {
     expect((await call('GET', '/api/config')).json).toMatchObject({ emailAlerts: false, botUsername: 'AlaTooGuardBot' });
+  });
+});
+
+async function botTaps(chatId: number, data: string) {
+  return call(
+    'POST',
+    '/api/telegram/webhook',
+    { update_id: 2, callback_query: { id: 'cb1', data, from: { id: chatId }, message: { message_id: 9, chat: { id: chatId } } } },
+    { 'X-Telegram-Bot-Api-Secret-Token': WEBHOOK_SECRET }
+  );
+}
+
+describe('several contacts on one timer', () => {
+  it('everyone who tapped Start gets the alarm, at most 3 people', async () => {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    for (const [id, name] of [[501, 'mom'], [502, 'brother'], [503, 'friend']] as const) {
+      await botReceives(id, name, '/start watch_rescue-token-1_ru');
+    }
+    await botReceives(502, 'brother', '/start watch_rescue-token-1_ru'); // tapping twice is fine
+    calls = [];
+    await botReceives(504, 'neighbour', '/start watch_rescue-token-1_ru');
+    expect(sentTo('504')[0].text).toContain('уже подключены 3 человека');
+
+    const rescue = await call('GET', '/api/rescue/rescue-token-1');
+    expect(rescue.json.session).toMatchObject({ telegramLinked: true, watchers: 3, hikerLinked: false });
+
+    // "Check the connection" reaches all three.
+    calls = [];
+    expect((await call('POST', '/api/sessions/sess-1/test-alert', {}, { 'X-Edit-Secret': 'secret-1' })).json).toMatchObject({ reached: 3, of: 3 });
+
+    // The deadline passes: all three get the alarm, the photo and the location; nobody else does.
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    for (const id of ['501', '502', '503']) {
+      expect(sentTo(id)[0].text).toContain('Айбек');
+      expect(sentTo(id, 'sendPhoto')).toHaveLength(1);
+      expect(sentTo(id, 'sendLocation')).toHaveLength(1);
+    }
+    expect(sentTo('504')).toHaveLength(0);
+    expect(env.DB.sqlite.prepare("SELECT COUNT(*) AS n FROM rescue_alerts WHERE status = 'sent'").get()).toEqual({ n: 3 });
+    expect(env.DB.sqlite.prepare("SELECT n FROM daily_counts WHERE key = 'alarm_sent'").get()).toEqual({ n: 1 });
+
+    // Checking in afterwards tells all three.
+    calls = [];
+    await call('PATCH', '/api/sessions/sess-1', { status: 'checked_in' }, { 'X-Edit-Secret': 'secret-1' });
+    for (const id of ['501', '502', '503']) expect(sentTo(id)).toHaveLength(1);
+
+    // Each of them sees the timer in the bot's status screen.
+    expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM session_watchers').get()).toEqual({ n: 3 });
+  });
+});
+
+describe("the hiker's own reminder in Telegram", () => {
+  async function connectHiker() {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    await botReceives(501, 'mom', '/start watch_rescue-token-1_ru');
+    expect((await call('POST', '/api/sessions/sess-1/hiker-link', {}, { 'X-Edit-Secret': 'nope' })).status).toBe(401);
+    const link = await call('POST', '/api/sessions/sess-1/hiker-link', {}, { 'X-Edit-Secret': 'secret-1' });
+    const code = String(link.json.code);
+    expect(code).toMatch(/^[0-9a-f]{24}$/);
+    // The same code on every call, so the app can ask again after a reload.
+    expect((await call('POST', '/api/sessions/sess-1/hiker-link', {}, { 'X-Edit-Secret': 'secret-1' })).json.code).toBe(code);
+    calls = [];
+    await botReceives(777, 'aibek', `/start hk_${code}_ru`);
+    expect(sentTo('777')[0].text).toContain('Подключено');
+    expect(sentTo('777')[0].text).toContain('срок 10:00');
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ hikerLinked: true, watchers: 1 });
+    return code;
+  }
+
+  it('reminds once, 30 minutes before; "+1 hour" moves the deadline and tells the contact', async () => {
+    const code = await connectHiker();
+
+    calls = [];
+    vi.setSystemTime(START + 20 * 60_000); // 40 minutes left
+    await runCron();
+    expect(sentTo('777')).toHaveLength(0);
+
+    vi.setSystemTime(START + 31 * 60_000); // 29 minutes left
+    await runCron();
+    await runCron();
+    const reminders = sentTo('777');
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].text).toContain('До срока 30 минут');
+    expect(JSON.stringify(reminders[0].body.reply_markup)).toContain(`hk_ext:${code}`);
+
+    // Someone else's chat cannot press the hiker's buttons.
+    await botTaps(501, `hk_ext:${code}`);
+    expect(env.DB.sqlite.prepare("SELECT deadline_at FROM safety_sessions WHERE id = 'sess-1'").get()).toEqual({ deadline_at: START + 3600_000 });
+
+    calls = [];
+    await botTaps(777, `hk_ext:${code}`);
+    expect(env.DB.sqlite.prepare("SELECT deadline_at, status FROM safety_sessions WHERE id = 'sess-1'").get()).toEqual({
+      deadline_at: START + 2 * 3600_000,
+      status: 'active'
+    });
+    expect(sentTo('501')[0].text).toContain('продлил');
+    expect(calls.find((c) => c.method === 'editMessageText')?.text).toContain('Срок продлён до 11:00');
+
+    // The app sees the new deadline; a new reminder comes before it, and no alarm at the old one.
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ deadlineAt: START + 2 * 3600_000, status: 'active' });
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    expect(sentTo('501')).toHaveLength(0);
+    vi.setSystemTime(START + 2 * 3600_000 - 20 * 60_000);
+    await runCron();
+    expect(sentTo('777')).toHaveLength(1);
+  });
+
+  it('after the alarm the hiker is told and can still say "I am back"', async () => {
+    const code = await connectHiker();
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    expect(sentTo('501')[0].text).toContain('Айбек');
+    const toHiker = sentTo('777').at(-1)!;
+    expect(toHiker.text).toContain('Срок прошёл, близким отправлена тревога');
+    expect(JSON.stringify(toHiker.body.reply_markup)).not.toContain('hk_ext');
+
+    // "+1 hour" no longer works after the alarm, "I am back" does and stands the contact down.
+    await botTaps(777, `hk_ext:${code}`);
+    expect(env.DB.sqlite.prepare("SELECT status FROM safety_sessions WHERE id = 'sess-1'").get()).toEqual({ status: 'overdue' });
+    calls = [];
+    await botTaps(777, `hk_in:${code}`);
+    expect(env.DB.sqlite.prepare("SELECT status FROM safety_sessions WHERE id = 'sess-1'").get()).toEqual({ status: 'checked_in' });
+    expect(sentTo('501')).toHaveLength(1);
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ status: 'checked_in' });
+  });
+
+  it('tells the hiker when nobody could get the alarm', async () => {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    const { code } = (await call('POST', '/api/sessions/sess-1/hiker-link', {}, { 'X-Edit-Secret': 'secret-1' })).json as { code: string };
+    await botReceives(777, 'aibek', `/start hk_${code}`);
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    expect(sentTo('777')[0].text).toContain('тревогу получить некому');
   });
 });
