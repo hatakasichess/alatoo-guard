@@ -3,6 +3,7 @@ import atlasRoutesRaw from './atlasRoutes.json';
 import { ATLAS_NAME_OVERRIDES } from './atlasNameOverrides';
 import { describeAtlasRoute, isPlaceholderSummary } from './atlasDescriptions';
 import trailGeometriesRaw from './trailGeometries.json';
+import { HIDDEN_ROUTE_REASONS } from './hiddenRoutes';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
 export type RegionCode =
@@ -1181,7 +1182,7 @@ const SEEN_ROUTE_IDS = new Set<string>(FLAGSHIP_ROUTES.map((r) => r.id));
 
 export const MOUNTAIN_ROUTES: MountainRoute[] = [
   ...FLAGSHIP_ROUTES,
-  ...ATLAS_ROUTES.filter((r) => !SEEN_ROUTE_IDS.has(r.id))
+  ...ATLAS_ROUTES.filter((r) => !SEEN_ROUTE_IDS.has(r.id) && !(r.id in HIDDEN_ROUTE_REASONS))
 ];
 
 let routesSnapshot: MountainRoute[] | null = null;

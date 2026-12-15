@@ -120,6 +120,10 @@ export interface TranslationDict {
     sourceCurated: string;
     sourceOsm: string;
     sourceGpx: string;
+    sourceNoteCurated: string;
+    sourceNoteOsmBy: string;
+    sourceNoteOsm: string;
+    openInOsm: string;
     shareRoute: string;
     routeLinkCopied: string;
     categories: Record<'all' | RouteCategory, string>;
@@ -543,7 +547,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherCached: 'Кэштелген маалымат',
       weatherUnavailable: 'Аба ырайы оффлайнда жеткиликсиз',
       baselineNotice:
-        'Базалык чекиттер коомчулук маалыматына негизделген. Чыгарда ашуунун абалын тактаңыз.',
+        'Маршруттар болжолдуу: OpenStreetMap ачык картасынан алынган же кол менен салынган, жерде текширилген эмес. Чыгардан мурун чыйырды гидден тактаңыз.',
       borderPermit: 'Чек ара уруксаты талап кылынат',
       regions: {
         all: 'Баары',
@@ -570,9 +574,16 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       anyDifficulty: 'Бардык деңгээл',
       variationsLabel: 'Маршрут варианттары',
       showMoreBtn: 'Дагы көрсөтүү',
-      sourceCurated: 'Текшерилген',
+      sourceCurated: 'Гид текшериши керек',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      sourceNoteCurated:
+        'Болжолдуу маршрут: чекиттер кол менен коюлган, сызык OpenStreetMap ачык картасынын жолдору боюнча автоматтык түрдө салынган. Жерде эч ким текшерген эмес — чыгардан мурун гидден тактаңыз.',
+      sourceNoteOsmBy:
+        'Трек OpenStreetMap ачык картасынан алынды. Аны {who} {year}-жылы салган. Жерде биз текшерген жокбуз — чыгардан мурун гидден тактаңыз.',
+      sourceNoteOsm:
+        'Трек OpenStreetMap ачык картасынын чыйырларынан чогултулду. Жерде биз текшерген жокбуз — чыгардан мурун гидден тактаңыз.',
+      openInOsm: 'OSMде ачуу',
       shareRoute: 'Бөлүшүү',
       routeLinkCopied: 'Шилтеме көчүрүлдү',
       categories: {
@@ -1022,7 +1033,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherCached: 'Из оффлайн-кэша',
       weatherUnavailable: 'Нет сохранённого прогноза оффлайн',
       baselineNotice:
-        'Координаты точек основаны на базе сообщества. Перед выходом уточните состояние тропы.',
+        'Маршруты примерные: взяты из открытой карты OpenStreetMap или нанесены вручную и на местности не проверены. Перед выходом уточните тропу у гида.',
       borderPermit: 'Нужен погранпропуск',
       regions: {
         all: 'Все',
@@ -1049,9 +1060,16 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       anyDifficulty: 'Любая сложность',
       variationsLabel: 'Вариации маршрута',
       showMoreBtn: 'Показать ещё',
-      sourceCurated: 'Проверенный',
+      sourceCurated: 'Нужна проверка гида',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      sourceNoteCurated:
+        'Примерный маршрут: точки нанесены вручную, линия проложена автоматически по тропам и дорогам открытой карты OpenStreetMap. На местности никто не проверял — уточните у гида перед выходом.',
+      sourceNoteOsmBy:
+        'Трек взят из открытой карты OpenStreetMap. Нанёс участник {who} в {year} году. Мы его на местности не проверяли — уточните у гида перед выходом.',
+      sourceNoteOsm:
+        'Трек собран из троп открытой карты OpenStreetMap. Мы его на местности не проверяли — уточните у гида перед выходом.',
+      openInOsm: 'Открыть в OSM',
       shareRoute: 'Поделиться',
       routeLinkCopied: 'Ссылка скопирована',
       categories: {
@@ -1501,7 +1519,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       weatherCached: 'From offline cache',
       weatherUnavailable: 'Weather unavailable offline',
       baselineNotice:
-        'Baseline rescue points from community data. Verify trail conditions locally.',
+        'Routes are approximate: taken from the open map OpenStreetMap or drawn by hand, and not checked on the ground. Ask a guide about the trail before you go.',
       borderPermit: 'Border permit required',
       regions: {
         all: 'All',
@@ -1528,9 +1546,16 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       anyDifficulty: 'Any difficulty',
       variationsLabel: 'Route variations',
       showMoreBtn: 'Show more',
-      sourceCurated: 'Verified',
+      sourceCurated: 'Needs guide check',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      sourceNoteCurated:
+        'Approximate route: points were placed by hand and the line was drawn automatically along paths and roads of the open map OpenStreetMap. Nobody has checked it on the ground — ask a guide before you go.',
+      sourceNoteOsmBy:
+        'Track taken from the open map OpenStreetMap, drawn by contributor {who} in {year}. We have not checked it on the ground — ask a guide before you go.',
+      sourceNoteOsm:
+        'Track assembled from paths on the open map OpenStreetMap. We have not checked it on the ground — ask a guide before you go.',
+      openInOsm: 'Open in OSM',
       shareRoute: 'Share',
       routeLinkCopied: 'Link copied',
       categories: {

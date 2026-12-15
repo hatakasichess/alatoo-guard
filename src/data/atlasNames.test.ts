@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { MOUNTAIN_ROUTES } from './routes';
 import { ATLAS_NAME_OVERRIDES } from './atlasNameOverrides';
+import { HIDDEN_ROUTE_REASONS } from './hiddenRoutes';
+import atlasRoutesRaw from './atlasRoutes.json';
+
+describe('hidden routes', () => {
+  it('names only routes that exist, and none of them is shown', () => {
+    const atlasIds = new Set((atlasRoutesRaw as Array<{ id: string }>).map((r) => r.id));
+    const hidden = Object.keys(HIDDEN_ROUTE_REASONS);
+    expect(hidden.filter((id) => !atlasIds.has(id))).toEqual([]);
+    expect(MOUNTAIN_ROUTES.filter((r) => hidden.includes(r.id)).map((r) => r.id)).toEqual([]);
+  });
+});
 
 describe('route names', () => {
   it('every override points at an existing route', () => {
-    const ids = new Set(MOUNTAIN_ROUTES.map((r) => r.id));
+    // Hidden routes keep their names, ready for when they come back.
+    const ids = new Set((atlasRoutesRaw as Array<{ id: string }>).map((r) => r.id));
     expect(Object.keys(ATLAS_NAME_OVERRIDES).filter((id) => !ids.has(id))).toEqual([]);
   });
 

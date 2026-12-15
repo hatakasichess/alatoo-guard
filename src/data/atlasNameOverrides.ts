@@ -102,7 +102,8 @@ export const ATLAS_NAME_OVERRIDES: Record<string, [ky: string, ru: string, en: s
   'osm-trail-5--': ['Боксо жолу', 'Тропа Боксо', 'Bokso Trail'],
   'osm-trail-6--': ['Ош / Алай — классикалык маршрут', 'Ош / Алай — Классический маршрут', 'Osh / Alay — Classic Route'],
   'osm-trail-7-trail-to-alamedin-': ['Аламүдүн жана Ысык-Ата ашууларына жол', 'Тропа к перевалам Аламедин и Иссык-Ата', 'Trail to Alamedin and Issyk-Ata Passes'],
-  'osm-trail-8-path-issyk-ata-pas': ['Ысык-Ата ашуусуна жол', 'Тропа к перевалу Иссык-Ата', 'Path to Issyk-Ata Pass'],
+  // The OSM path stops about 3 km short of the pass itself.
+  'osm-trail-8-path-issyk-ata-pas': ['Ысык-Ата ашуусу тарапка чыйыр', 'Тропа в сторону перевала Иссык-Ата', 'Path towards Issyk-Ata Pass'],
   'osm-trail-9-ak-suu-arboretum': ['Ак-Суу дендропаркы', 'Дендропарк Ак-Суу', 'Ak-Suu Arboretum'],
   'osm-trail-10--': ['Липкин аскалары аркылуу маршрут', 'Маршрут через скалы Липкина', 'Route via Lipkin Rocks'],
   'osm-trail-11-path-to-kol-suu-lo': ['Көл-Суу көрүү аянтчасына жол', 'Тропа к смотровой площадке Кёль-Суу', 'Path to Kol-Suu Lookout'],

@@ -101,7 +101,7 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'hard',
     ['day_hike', 'lake', 'summit_pass'],
-    [[42.56187, 74.48292], [42.548, 74.466], [42.5367, 74.4491]],
+    [[42.56187, 74.48292], [42.51169, 74.43668]],
     { ky: 'Ала-Арча — Адыгене көлү (3580 м)', ru: 'Ала-Арча — Озеро Адыгене (3580 м)', en: 'Ala-Archa — Adygene Glacier Lake' },
     { ky: 'Көлгө чыгуу', ru: 'До верхнего озера', en: 'To Glacier Lake' },
     { ky: 'Тынч өрөөн аркылуу бийик тоодогу морена көлүнө чыгуу. Шагал жана суук.', ru: 'Дикое ущелье Адыгене с ледниковыми озёрами и могильником альпинистов внизу.', en: 'Quiet wild valley ascent to high turquoise glacier lakes west of main trail.' }
@@ -211,10 +211,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'easy',
     ['day_hike', 'waterfall'],
-    [[42.631, 74.567], [42.6235, 74.5815], [42.617, 74.588]],
+    [[42.631, 74.567], [42.66956, 74.63727]],
     { ky: 'Чоңкурчак — Көгүчкөн-Суу шаркыратмасы', ru: 'Чункурчак — Голубиный водопад', en: 'Chunkurchak — Pigeon Waterfall Trail' },
     { ky: 'Шаркыратма жолу', ru: 'К Голубиному водопаду', en: 'Waterfall Walk' },
-    { ky: 'Бишкекке жакын жеңил токой чыйыры, бадалдар жана кооз шаркыратма.', ru: 'Лёгкий маршрут выходного дня к 35-метровому Голубиному водопаду.', en: 'Popular weekend forest trail near Bishkek to 35m Pigeon Waterfall.' }
+    { ky: 'Бишкекке жакын токой чыйыры, бадалдар жана кооз шаркыратма.', ru: 'Маршрут выходного дня к 35-метровому Голубиному водопаду: долгий набор высоты через лес.', en: 'Weekend forest trail near Bishkek to the 35 m Pigeon Waterfall, with a long climb.' }
   ),
   r(
     'chunkurchak-skybridge-bozpeldek',
@@ -244,7 +244,7 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'easy',
     ['day_hike', 'waterfall', 'canyon_gorge'],
-    [[42.6125, 74.265], [42.594, 74.264], [42.578, 74.262]],
+    [[42.6125, 74.265], [42.51059, 74.29692]],
     { ky: 'Сокулук — Белогорка (Ак-Суу) шаркыратмасы', ru: 'Сокулук — Водопад Белогорка', en: 'Sokuluk — Belogorka Waterfall Classic' },
     { ky: 'Түз капчыгай', ru: 'К подножию водопада', en: 'Base of Waterfall' },
     { ky: '60 метрлик бийик шаркыратмага алча токойлуу капчыгай аркылуу баруучу жол.', ru: 'Популярная тропа к 60-метровому водопаду; весной возможны сели и камнепады.', en: 'Popular hike to the towering 60m Belogorka waterfall in Sokuluk gorge.' }
@@ -299,10 +299,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'easy',
     ['day_hike', 'waterfall', 'canyon_gorge'],
-    [[42.61989, 75.14023], [42.6015, 75.1435], [42.593, 75.141]],
+    [[42.61989, 75.14023], [42.56581, 75.11804]],
     { ky: 'Кегети — Кегети шаркыратмасы', ru: 'Кегети — Водопад Кегети', en: 'Kegeti — Kegeti Waterfall Walk' },
     { ky: 'Шаркыратмага чейин', ru: 'К водопаду (Лёгкий)', en: 'Waterfall Only' },
-    { ky: 'Кегети өрөөнүнүн кире беришиндеги 20 метрлик шаркыратмага жеңил жол.', ru: 'Короткий и доступный выход к мощному водопаду прямо в ущелье Кегети.', en: 'Short accessible family trail to the 20m waterfall in Kegeti gorge.' }
+    { ky: 'Кегети капчыгайы боюнча 20 метрлик шаркыратмага жеңил жол.', ru: 'Доступный выход по ущелью Кегети к мощному водопаду.', en: 'Accessible family trail up Kegeti gorge to the 20 m waterfall.' }
   ),
   r(
     'kegeti-koltor-lake-direct',
@@ -488,7 +488,7 @@ export const CURATED_TRAIL_SEEDS = [
     'issykkul',
     'hard',
     ['multi_day', 'lake', 'summit_pass'],
-    [[42.596, 79.012], [42.56, 78.95], [42.5255, 78.8888]],
+    [[42.596, 79.012], [42.44901, 78.8652]],
     { ky: 'Жыргалаң — Боз-Учук көлдөрү (Булак-Ашуу)', ru: 'Джыргалан — Озёра Боз-Учук (Булак-Ашуу)', en: 'Jyrgalan → Boz-Uchuk Alpine Lakes Classic' },
     { ky: 'Булак-Ашуу аркылуу', ru: 'Через пер. Булак-Ашуу', en: 'Via Bulak-Ashuu Pass' },
     { ky: 'Жыргалаңдан Боз-Учук көлдөрүнө 2–3 күндүк жол. Байланыш жок.', ru: 'Популярный 2–3 дневный трек по дикому гребню к каскаду озёр Боз-Учук.', en: 'Scenic 2–3 day trek over high passes to the turquoise Boz-Uchuk lakes.' }
@@ -510,7 +510,7 @@ export const CURATED_TRAIL_SEEDS = [
     'issykkul',
     'easy',
     ['day_hike', 'waterfall'],
-    [[42.601, 79.018], [42.584, 79.042], [42.573, 79.051]],
+    [[42.601, 79.018], [42.60026, 79.06404]],
     { ky: 'Жыргалаң — Көк-Бел шаркыратмасы', ru: 'Джыргалан — Водопад Кок-Бель', en: 'Jyrgalan — Kok-Bel Waterfall Trail' },
     { ky: '1 күндүк жеңил', ru: 'К водопаду (1 день)', en: 'Easy Waterfall Hike' },
     { ky: 'Жыргалаң айылынан жакын жайлоодогу шаркыратмага жеңил жүрүш.', ru: 'Доступная прогулка из гостевых домов Джыргалана к каскадному водопаду.', en: 'Accessible half-day walk from Jyrgalan village to the roaring Kok-Bel falls.' }
@@ -744,7 +744,7 @@ export const CURATED_TRAIL_SEEDS = [
     'naryn',
     'hard',
     ['day_hike', 'summit_pass', 'lake'],
-    [[40.8245, 75.2805], [40.808, 75.289], [40.7955, 75.31]],
+    [[40.8245, 75.2805], [40.73995, 75.30338]],
     { ky: 'Таш-Рабат — Панда (Торугарт) ашуусу (3968 м)', ru: 'Таш-Рабат — Перевал Панда (вид на Чатыр-Куль)', en: 'Tash-Rabat → Panda Pass (Chatyr-Kul View, 3968m)' },
     { ky: 'Таш-Рабаттан ашууга', ru: 'От караван-сарая на перевал', en: 'Summit Panorama Hike' },
     { ky: 'XV кылымдагы Таш-Рабат кербен сарайынан Чатыр-Көл көрүнүүчү ашууга чыгуу.', ru: 'Культовый хайк от древнего караван-сарая к панораме на озеро Чатыр-Куль и Китай.', en: 'Day hike from historic Silk Road caravanserai to panoramic views over Chatyr-Kul.' }
@@ -867,10 +867,10 @@ export const CURATED_TRAIL_SEEDS = [
     'osh',
     'easy',
     ['day_hike', 'waterfall', 'canyon_gorge'],
-    [[40.041, 73.012], [40.03, 73.005], [40.022, 73.001]],
+    [[40.041, 73.012], [39.94439, 72.93111]],
     { ky: 'Кожо-Келең — Көк үңкүр & Шаркыратма', ru: 'Кожо-Келен — Голубой грот и водопад', en: 'Kozho-Kelen — Blue Grotto & Waterfall' },
-    { ky: 'Кызыл аска (Жеңил)', ru: 'К гроту (Лёгкий)', en: 'Easy Grotto Walk' },
-    { ky: 'Кызыл-жашыл аскалардын ортосундагы көгүлтүр үңкүргө жеңил сейилдөө.', ru: 'Короткая прогулка по красному каньону к святому гроту и водопаду.', en: 'Short canyon walk among towering red rocks to the Blue Grotto waterfall.' }
+    { ky: 'Кызыл аска', ru: 'К гроту', en: 'Grotto Walk' },
+    { ky: 'Кызыл-жашыл аскалардын ортосундагы көгүлтүр үңкүргө жол.', ru: 'Путь по красному каньону к святому гроту и водопаду.', en: 'Canyon trail among towering red rocks to the Blue Grotto waterfall.' }
   ),
   r(
     'kyrgyz-ata-national-park',
@@ -889,7 +889,7 @@ export const CURATED_TRAIL_SEEDS = [
     'osh',
     'easy',
     ['day_hike', 'waterfall', 'canyon_gorge'],
-    [[40.149, 72.373], [40.132, 72.371], [40.119, 72.368]],
+    [[40.149, 72.373], [40.16225, 72.36322]],
     { ky: 'Абшыр-Ата — Аскадан аткан ыйык шаркыратма', ru: 'Абшир-Ата — Скальный водопад и озеро Кётёрма', en: 'Abshir-Ata Gorge — Cliff Waterfall Trail' },
     { ky: 'Шаркыратмага', ru: 'К водопаду и озеру', en: 'Gorge Walk' },
     { ky: 'Аска тешигинен атып чыккан укмуштуу шаркыратма жана өйдөкү көл жолу.', ru: 'Уникальный водопад из карстовой скалы и тропа вверх по живописному ущелью.', en: 'Unique spring bursting straight out of a limestone cliff face.' }
@@ -946,7 +946,7 @@ export const CURATED_TRAIL_SEEDS = [
     'jalalabad',
     'moderate',
     ['day_hike', 'summit_pass'],
-    [[41.33725, 72.92873], [41.349, 72.912], [41.356, 72.902]],
+    [[41.33725, 72.92873], [41.34001, 72.94137]],
     { ky: 'Арстанбап — Панорама аскасы (2500 м)', ru: 'Арсланбоб — Панорамная скала', en: 'Arslanbob — Sacred Panorama Rock' },
     { ky: 'Панорама аскасы', ru: 'К Панорамной скале', en: 'Panorama Overlook' },
     { ky: 'Жаңгак токоюн жана Бабаш-Ата тоолорун толук көрүүчү кыр.', ru: 'Крутой подъём к лучшей видовой скале над ореховыми лесами Арсланбоба.', en: 'Steep scenic climb overlooking walnut forests and Babash-Ata.' }

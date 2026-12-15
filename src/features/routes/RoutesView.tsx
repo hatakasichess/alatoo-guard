@@ -18,6 +18,7 @@ import {
   Smartphone,
   Snowflake,
   HeartPulse,
+  Info,
   ChevronDown,
   Trash2,
   Instagram,
@@ -37,6 +38,7 @@ import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { buildGearList } from '../../utils/gear';
 import { ALTITUDE_TEXT, altitudeAdvice } from '../../utils/altitude';
 import { DayPlan } from './DayPlan';
+import { OSM_RELATION_AUTHORS } from '../../data/osmRelationAuthors';
 import { bishkekMonth, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
 import {
   filterAndSortCorridors,
@@ -739,6 +741,16 @@ export function RoutesView({
                 : route.sourceTag === 'curated'
                   ? t.sourceCurated
                   : t.sourceOsm;
+            const osmRelationId = route.id.startsWith('osm-rel-') ? route.id.slice('osm-rel-'.length) : null;
+            const osmAuthor = osmRelationId ? OSM_RELATION_AUTHORS[osmRelationId] : undefined;
+            const sourceNote =
+              route.isCustom || route.sourceTag === 'gpx'
+                ? null
+                : route.sourceTag === 'curated'
+                  ? t.sourceNoteCurated
+                  : osmAuthor
+                    ? t.sourceNoteOsmBy.replace('{who}', osmAuthor[0]).replace('{year}', String(osmAuthor[1]))
+                    : t.sourceNoteOsm;
 
             return (
               <article
@@ -755,7 +767,9 @@ export function RoutesView({
                       <span className="text-slate-600" aria-hidden="true">
                         ·
                       </span>
-                      <span className="text-slate-400">{sourceLabel}</span>
+                      <span className={route.sourceTag === 'curated' ? 'text-amber-300' : 'text-slate-400'}>
+                        {sourceLabel}
+                      </span>
                       <span className="text-slate-600" aria-hidden="true">
                         ·
                       </span>
@@ -822,6 +836,28 @@ export function RoutesView({
                 <p className="text-[13px] sm:text-sm text-slate-300 mt-2 leading-relaxed">
                   {route.summary[lang]}
                 </p>
+
+                {sourceNote && (
+                  <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
+                    <Info className="w-3.5 h-3.5 shrink-0 mt-px text-slate-500" aria-hidden="true" />
+                    <span>
+                      {sourceNote}
+                      {osmRelationId && (
+                        <>
+                          {' '}
+                          <a
+                            href={`https://www.openstreetmap.org/relation/${osmRelationId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-sky-400 underline underline-offset-2 hover:text-sky-300"
+                          >
+                            {t.openInOsm}
+                          </a>
+                        </>
+                      )}
+                    </span>
+                  </p>
+                )}
 
                 {(() => {
                   const season = seasonWarning(route, currentMonth);
