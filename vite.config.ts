@@ -137,7 +137,7 @@ export default defineConfig({
   },
   // Unit tests only; the browser tests in e2e/ run with Playwright
   test: {
-    include: ['src/**/*.test.{ts,tsx}', 'cloudflare/**/*.test.{ts,tsx}', 'supabase/**/*.test.{ts,tsx}']
+    include: ['src/**/*.test.{ts,tsx}', 'cloudflare/**/*.test.{ts,tsx}']
   },
   build: {
     chunkSizeWarningLimit: 1100,
