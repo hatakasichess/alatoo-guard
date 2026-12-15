@@ -263,6 +263,7 @@ export interface TranslationDict {
     testAlertLimit: string;
     testAlertFailed: string;
     contactPhoneHint: string;
+    nightDeadlineHint: string;
     historyTitle: string;
     statusLabels: {
       active: string;
@@ -729,6 +730,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       testAlertLimit: 'Текшерүүнү саатына 3 жолу гана жөнөтүүгө болот.',
       testAlertFailed: 'Жөнөтүлгөн жок: интернет жок же Telegram ката кайтарды. Кайра аракет кылыңыз.',
       contactPhoneHint: 'Телефон номери боюнча сервер тревога жөнөтө албайт. Таймерди күйгүзгөндөн кийин жакыныңызга бот шилтемесин жөнөтүңүз, ал Start баскычын басат.',
+      nightDeadlineHint: 'Түнкү мөөнөт: тревога келгенде жакындарыңыз уктап жатышы мүмкүн жана аны дароо байкабайт. Мөөнөттү кечке коюп, керек болсо узартканыңыз жакшы.',
       historyTitle: 'Акыркы чыгуулар',
       statusLabels: {
         active: 'Активдүү',
@@ -1201,6 +1203,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       testAlertLimit: 'Проверку можно отправить 3 раза в час.',
       testAlertFailed: 'Не получилось: нет интернета или ошибка Telegram. Попробуйте ещё раз.',
       contactPhoneHint: 'По номеру телефона сервер тревогу не отправит. После запуска таймера перешлите близкому ссылку на бота, и пусть он нажмёт Start.',
+      nightDeadlineHint: 'Ночной срок: когда придёт тревога, близкие, скорее всего, будут спать и заметят её не сразу. Лучше поставить срок на вечер и при необходимости продлить.',
       historyTitle: 'История выходов',
       statusLabels: {
         active: 'Активен',
@@ -1673,6 +1676,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       testAlertLimit: 'You can send a test 3 times an hour.',
       testAlertFailed: 'Did not work: no internet or a Telegram error. Try again.',
       contactPhoneHint: 'The server cannot send the alarm to a phone number. After starting the timer, send your contact the bot link and ask them to tap Start.',
+      nightDeadlineHint: 'A night deadline: when the alarm comes, your contacts will probably be asleep and may not notice it right away. Better set an evening deadline and extend it if needed.',
       historyTitle: 'Recent Timers',
       statusLabels: {
         active: 'Active',

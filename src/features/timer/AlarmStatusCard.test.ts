@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alarmReach } from './AlarmStatusCard';
-import { looksLikePhone, timerPatchFromRemote } from './TimerView';
+import { isNightDeadline, looksLikePhone, timerPatchFromRemote } from './TimerView';
 import type { SafetyTimerRecord } from '../../db/database';
 
 describe('who gets the alarm', () => {
@@ -43,5 +43,16 @@ describe('syncing the timer from the server', () => {
     expect(timerPatchFromRemote(local, { ...remote, deadlineAt: 500 })).toBeNull();
     // The server says "overdue" on its own once the time passes: the app already knows.
     expect(timerPatchFromRemote(local, { ...remote, status: 'overdue' })).toBeNull();
+  });
+});
+
+describe('night deadline', () => {
+  it('00:00 to 05:59 Bishkek time counts as night', () => {
+    const bishkek = (h: number, m = 0) => Date.UTC(2026, 11, 15, h - 6, m);
+    expect(isNightDeadline(bishkek(0))).toBe(true);
+    expect(isNightDeadline(bishkek(5, 59))).toBe(true);
+    expect(isNightDeadline(bishkek(6))).toBe(false);
+    expect(isNightDeadline(bishkek(23, 59))).toBe(false);
+    expect(isNightDeadline(Number.NaN)).toBe(false);
   });
 });

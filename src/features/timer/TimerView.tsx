@@ -123,6 +123,12 @@ export function timerPatchFromRemote(
   return patch;
 }
 
+/** Deadline between 00:00 and 06:00 Bishkek time: contacts are likely asleep when the alarm comes. */
+export function isNightDeadline(ms: number): boolean {
+  if (!Number.isFinite(ms)) return false;
+  return new Date(ms + 6 * 3600 * 1000).getUTCHours() < 6;
+}
+
 /** A phone number, not @username or email: the server cannot send the alarm there. */
 export function looksLikePhone(value: string): boolean {
   const v = value.trim();
@@ -632,12 +638,18 @@ export function TimerView({
               required
               value={deadlineStr}
               onChange={(e) => setDeadlineStr(e.target.value)}
+              aria-describedby={isNightDeadline(new Date(deadlineStr).getTime()) ? 'timer-night-hint' : undefined}
               className="field-input tabular-nums w-full min-h-11 px-3"
             />
             {Number.isFinite(new Date(deadlineStr).getTime()) && (
               <div className="text-[11px] font-mono tabular-nums text-sky-400 mt-1.5">
                 {t.bishkekTimeHint}: {formatBishkekDateTime(new Date(deadlineStr).getTime())}
               </div>
+            )}
+            {isNightDeadline(new Date(deadlineStr).getTime()) && (
+              <p id="timer-night-hint" className="mt-1.5 text-xs text-amber-200 leading-relaxed">
+                {t.nightDeadlineHint}
+              </p>
             )}
           </div>
         </div>

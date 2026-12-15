@@ -248,3 +248,18 @@ test('without internet the timer says it is not on the server yet', async ({ pag
   await startTimer(page);
   await expect(page.getByRole('status').filter({ hasText: 'Таймер ещё не на сервере' })).toBeVisible();
 });
+
+test.describe('in Bishkek time', () => {
+  test.use({ timezoneId: 'Asia/Bishkek' });
+
+  test('a night deadline gets a warning that contacts may be asleep', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+    const deadline = page.locator('#timer-deadline-input');
+    await deadline.fill('2026-12-20T03:30');
+    await expect(page.getByText('Ночной срок: когда придёт тревога')).toBeVisible();
+    await expect(deadline).toHaveAttribute('aria-describedby', 'timer-night-hint');
+    await deadline.fill('2026-12-20T19:00');
+    await expect(page.getByText('Ночной срок')).toHaveCount(0);
+  });
+});
