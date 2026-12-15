@@ -363,3 +363,74 @@ describe("the hiker's own reminder in Telegram", () => {
     expect(sentTo('777')[0].text).toContain('тревогу получить некому');
   });
 });
+
+describe('after the alarm: "I am on it" and repeats', () => {
+  async function overdueWithTwoContacts() {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    await botReceives(501, 'mom', '/start watch_rescue-token-1_ru');
+    await botReceives(502, 'brother', '/start watch_rescue-token-1_ru');
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    expect(JSON.stringify(sentTo('501')[0].body.reply_markup)).toContain('ack:rescue-token-1');
+  }
+  const tapAck = (chatId: number, name: string) =>
+    call(
+      'POST',
+      '/api/telegram/webhook',
+      { update_id: 3, callback_query: { id: 'cb2', data: 'ack:rescue-token-1', from: { id: chatId, first_name: name }, message: { message_id: 9, chat: { id: chatId } } } },
+      { 'X-Telegram-Bot-Api-Secret-Token': WEBHOOK_SECRET }
+    );
+
+  it('repeats every 30 minutes, at most 3 times, while nobody answers', async () => {
+    await overdueWithTwoContacts();
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 20 * 60_000);
+    await runCron();
+    expect(sentTo('501')).toHaveLength(0);
+
+    for (let i = 1; i <= 4; i++) {
+      vi.setSystemTime(START + 3600_000 + 60_000 + i * 31 * 60_000);
+      await runCron();
+    }
+    const repeats = sentTo('501').filter((c) => c.text.includes('Тревога всё ещё активна'));
+    expect(repeats.map((c) => c.text.match(/повтор (\d) из 3/)?.[1])).toEqual(['1', '2', '3']);
+    expect(sentTo('502').filter((c) => c.text.includes('Тревога всё ещё активна'))).toHaveLength(3);
+    expect(JSON.stringify(repeats[0].body.reply_markup)).toContain('ack:rescue-token-1');
+  });
+
+  it('one contact answers: the others are told and the repeats stop', async () => {
+    await overdueWithTwoContacts();
+
+    // Someone who did not get the alarm cannot answer for the family.
+    await tapAck(999, 'Stranger');
+    expect(env.DB.sqlite.prepare('SELECT acked_by FROM alarm_followups').get()).toEqual({ acked_by: null });
+
+    calls = [];
+    await tapAck(501, 'Гульнара');
+    expect(sentTo('501').at(-1)!.text).toContain('Повторов тревоги больше не будет');
+    expect(sentTo('502')[0].text).toContain('<b>Гульнара</b> в курсе тревоги (Айбек)');
+
+    // A second tap says who is already on it.
+    calls = [];
+    await tapAck(502, 'Азамат');
+    const toast = calls.find((c) => c.method === 'answerCallbackQuery');
+    expect(JSON.stringify(toast?.body)).toContain('Уже в курсе: Гульнара');
+
+    calls = [];
+    vi.setSystemTime(START + 3 * 3600_000);
+    await runCron();
+    expect(calls.filter((c) => c.text.includes('Тревога всё ещё активна'))).toHaveLength(0);
+  });
+
+  it('no repeats once the hiker is back', async () => {
+    await overdueWithTwoContacts();
+    await call('PATCH', '/api/sessions/sess-1', { status: 'checked_in' }, { 'X-Edit-Secret': 'secret-1' });
+    calls = [];
+    vi.setSystemTime(START + 3 * 3600_000);
+    await runCron();
+    expect(calls.filter((c) => c.text.includes('Тревога всё ещё активна'))).toHaveLength(0);
+    await tapAck(501, 'Гульнара');
+    expect(JSON.stringify(calls.find((c) => c.method === 'answerCallbackQuery')?.body)).toContain('Тревога сейчас не активна');
+  });
+});

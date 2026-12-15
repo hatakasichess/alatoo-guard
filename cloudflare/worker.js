@@ -32,6 +32,15 @@ import {
   sendHikerReminders,
   watchedSessionsWhere
 } from './timerPeople.js';
+import {
+  FOLLOWUP_I18N,
+  acknowledgeAlarm,
+  ackButton,
+  ensureFollowupTable,
+  followupLang,
+  sendAlarmRepeats,
+  startFollowup
+} from './alarmFollowup.js';
 
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
@@ -1141,7 +1150,7 @@ export function buildOverdueReplyMarkup(row, appBaseUrl, lang = 'ru') {
       url: `https://maps.google.com/?q=${row.last_lat},${row.last_lon}`
     });
   }
-  return { inline_keyboard: [rowButtons] };
+  return { inline_keyboard: [rowButtons, [ackButton(normalizeLang(lang), row.rescue_token)]] };
 }
 
 export function buildLocationReplyMessage(lat, lon, lang, appBaseUrl) {
@@ -2035,6 +2044,31 @@ async function handleTelegramWebhook(request, env, ctx) {
     const cbUsernameLower = cb.from?.username ? String(cb.from.username).toLowerCase() : null;
     const cbFirstName = String(cb.from?.first_name ?? '');
 
+    if (dataStr.startsWith('ack:')) {
+      const who = escapeHtml(cbFirstName.trim().slice(0, 40)) || null;
+      const ack = await acknowledgeAlarm(env.DB, dataStr.slice(4), cbChatId, who, now);
+      const myLang = followupLang(await getSubscriberLang(env.DB, cbChatId, ack.session?.lang ?? 'ru'));
+      const fl = FOLLOWUP_I18N[myLang];
+      if (ack.result === 'acked') {
+        const hiker = escapeHtml(ack.session.hiker_name);
+        for (const other of ack.others) {
+          const otherFl = FOLLOWUP_I18N[followupLang(await getSubscriberLang(env.DB, other, ack.session.lang))];
+          ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, other, otherFl.ackOthers(who ?? otherFl.someone, hiker)));
+        }
+        ctx.waitUntil(
+          Promise.all([
+            answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, fl.ackThanks.slice(0, 190)),
+            sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, fl.ackThanks)
+          ])
+        );
+      } else {
+        const toast =
+          ack.result === 'already' ? fl.ackAlready(ack.ackedName ?? fl.someone) : fl.ackNotNeeded;
+        ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, toast.replace(/<[^>]+>/g, '').slice(0, 190)));
+      }
+      return jsonResponse(request, { ok: true });
+    }
+
     if (dataStr.startsWith('hk_in:') || dataStr.startsWith('hk_ext:')) {
       const extend = dataStr.startsWith('hk_ext:');
       const hiker = await findHikerByCode(env.DB, dataStr.slice(dataStr.indexOf(':') + 1));
@@ -2583,6 +2617,8 @@ async function runOverdueCheck(env) {
   await ensurePeopleTables(env.DB);
   await env.DB.prepare('DELETE FROM session_watchers WHERE session_id NOT IN (SELECT id FROM safety_sessions)').run();
   await env.DB.prepare('DELETE FROM session_hikers WHERE session_id NOT IN (SELECT id FROM safety_sessions)').run();
+  await ensureFollowupTable(env.DB);
+  await env.DB.prepare('DELETE FROM alarm_followups WHERE session_id NOT IN (SELECT id FROM safety_sessions)').run();
 
   const { results } = await env.DB.prepare(
     `SELECT * FROM safety_sessions WHERE status = 'active' AND deadline_at <= ? LIMIT 25`
@@ -2652,7 +2688,10 @@ async function runOverdueCheck(env) {
         .run();
     }
     const sentStatus = anySent ? 'sent' : recipients.length && env.TELEGRAM_BOT_TOKEN ? 'telegram_failed' : 'no_recipient';
-    if (anySent) alerted++;
+    if (anySent) {
+      alerted++;
+      await startFollowup(env.DB, row.id, now);
+    }
     await bumpCount(env.DB, `alarm_${sentStatus}`, now);
 
     // The hiker, if connected, learns that the alarm went out (or that nobody could get it).
@@ -2785,6 +2824,17 @@ export default {
       sendDueReminders(env, Date.now(), {
         fetchDay: (lat, lon, elev, date) => fetchForecastDay(lat, lon, elev, date),
         send: (chatId, html) => sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)
+      }).catch(() => 0)
+    );
+    ctx.waitUntil(
+      sendAlarmRepeats(env.DB, Date.now(), async (chatId, n, row) => {
+        const lang = normalizeLang(await getSubscriberLang(env.DB, chatId, row.lang));
+        return sendTelegramMessage(
+          env.TELEGRAM_BOT_TOKEN,
+          chatId,
+          FOLLOWUP_I18N[followupLang(lang)].repeat(escapeHtml(row.hiker_name), row.deadline_at, n),
+          buildOverdueReplyMarkup(row, env.APP_BASE_URL || 'https://alatoo-guard.pages.dev', lang)
+        );
       }).catch(() => 0)
     );
     ctx.waitUntil(

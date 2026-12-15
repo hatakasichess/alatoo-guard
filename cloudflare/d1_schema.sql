@@ -133,3 +133,13 @@ CREATE TABLE IF NOT EXISTS session_hikers (
   chat_id TEXT,
   reminded_deadline INTEGER
 );
+
+-- After the alarm: repeats every 30 minutes (up to 3) until a contact taps "I am on it".
+CREATE TABLE IF NOT EXISTS alarm_followups (
+  session_id TEXT PRIMARY KEY,
+  repeats INTEGER NOT NULL DEFAULT 0,
+  last_sent_at INTEGER NOT NULL,
+  acked_by TEXT,
+  acked_name TEXT,
+  acked_at INTEGER
+);
