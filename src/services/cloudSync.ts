@@ -14,6 +14,8 @@ export interface CloudConfigResponse {
   ok: boolean;
   cloudEnabled: boolean;
   telegramConfigured: boolean;
+  /** The server can also send the alarm by email (Resend is configured). */
+  emailAlerts?: boolean;
   botUsername: string | null;
 }
 
@@ -84,6 +86,26 @@ export async function createCloudSession(
     };
   } catch {
     return { ok: false, telegramLinked: false };
+  }
+}
+
+export type TestAlertResult = 'delivered' | 'not_linked' | 'rate_limited' | 'failed';
+
+/** Sends the contact a marked test message from the bot (see handleTestAlert in the worker). */
+export async function sendTestAlert(id: string, editSecret: string): Promise<TestAlertResult> {
+  if (!navigator.onLine || !editSecret) return 'failed';
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/sessions/${encodeURIComponent(id)}/test-alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Edit-Secret': editSecret },
+      body: '{}'
+    });
+    if (res.ok) return 'delivered';
+    if (res.status === 409) return 'not_linked';
+    if (res.status === 429) return 'rate_limited';
+    return 'failed';
+  } catch {
+    return 'failed';
   }
 }
 

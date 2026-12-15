@@ -195,3 +195,32 @@ describe('"I am back" alarm, end to end', () => {
     expect(health.json).toMatchObject({ cron: { lastRunAgeSec: 0, lastRunOk: true }, database: true });
   });
 });
+
+describe('"Check the connection" test alert', () => {
+  it('reaches a connected contact, clearly marked as a test, at most 3 times an hour', async () => {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    const secret = { 'X-Edit-Secret': 'secret-1' };
+
+    expect((await call('POST', '/api/sessions/sess-1/test-alert', {}, secret)).json).toEqual({ ok: false, error: 'not_linked' });
+    expect((await call('POST', '/api/sessions/sess-1/test-alert', {}, { 'X-Edit-Secret': 'nope' })).status).toBe(401);
+
+    await botReceives(555, 'sister', '/start watch_rescue-token-1_ky');
+    calls = [];
+    const ok = await call('POST', '/api/sessions/sess-1/test-alert', {}, secret);
+    expect(ok).toEqual({ status: 200, json: { ok: true, delivered: true } });
+    expect(sentTo('555')[0].text).toContain('ТЕКШЕРҮҮ');
+    expect(sentTo('555')[0].text).toContain('Айбек');
+
+    await call('POST', '/api/sessions/sess-1/test-alert', {}, secret);
+    await call('POST', '/api/sessions/sess-1/test-alert', {}, secret);
+    expect((await call('POST', '/api/sessions/sess-1/test-alert', {}, secret)).status).toBe(429);
+
+    // A test never counts as an alarm.
+    expect(env.DB.sqlite.prepare("SELECT status FROM safety_sessions WHERE id = 'sess-1'").get()).toEqual({ status: 'active' });
+    expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM rescue_alerts').get()).toEqual({ n: 0 });
+  });
+
+  it('config says whether alarms can also go by email', async () => {
+    expect((await call('GET', '/api/config')).json).toMatchObject({ emailAlerts: false, botUsername: 'AlaTooGuardBot' });
+  });
+});

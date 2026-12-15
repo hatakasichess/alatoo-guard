@@ -174,3 +174,52 @@ test.describe('in a browser on Android', () => {
     );
   });
 });
+
+test('timer says nobody gets the alarm until the contact connects the bot, then offers a test message', async ({ page, context }) => {
+  let linked = false;
+  let tests = 0;
+  const api = 'https://alatoo-guard-api.hatakasichess.workers.dev';
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  await grantGps(context);
+  await openApp(page, '/', async () => {
+    await page.route(`${api}/api/config`, (r) =>
+      r.fulfill(json({ ok: true, cloudEnabled: true, telegramConfigured: true, botUsername: 'AlaTooGuardBot', emailAlerts: false }))
+    );
+    await page.route(`${api}/api/sessions`, (r) => r.fulfill(json({ ok: true, telegramLinked: false })));
+    await page.route(`${api}/api/rescue/*`, (r) => r.fulfill(json({ ok: true, session: { telegramLinked: linked } })));
+    await page.route(`${api}/api/sessions/*/test-alert`, (r) => {
+      tests++;
+      return r.fulfill(tests === 1 ? json({ ok: true, delivered: true }) : json({ ok: false, error: 'rate_limited' }, 429));
+    });
+  });
+
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+  await page.locator('#timer-channel-input').fill('+996 555 123 456');
+  await expect(page.getByText('По номеру телефона сервер тревогу не отправит')).toBeVisible();
+  await startTimer(page);
+
+  const warning = page.getByRole('alert').filter({ hasText: 'Тревогу сейчас получить некому' });
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText('@AlaTooGuardBot');
+  await expect(warning.getByRole('link', { name: 'Отправить ссылку в Telegram' })).toHaveAttribute(
+    'href',
+    /t\.me\/share\/url\?url=https%3A%2F%2Ft\.me%2FAlaTooGuardBot%3Fstart%3Dwatch_/
+  );
+
+  // The contact taps Start: the app notices within one poll (every 15 s).
+  linked = true;
+  await expect(page.getByText('Telegram близкого подключён')).toBeVisible({ timeout: 20_000 });
+  await expect(warning).toBeHidden();
+
+  await page.getByRole('button', { name: 'Проверить связь' }).click();
+  await expect(page.getByText('Близкому отправлено проверочное сообщение')).toBeVisible();
+  await page.getByRole('button', { name: 'Проверить связь' }).click();
+  await expect(page.getByText('Проверку можно отправить 3 раза в час.')).toBeVisible();
+});
+
+test('without internet the timer says it is not on the server yet', async ({ page, context }) => {
+  await grantGps(context);
+  await openApp(page);
+  await startTimer(page);
+  await expect(page.getByRole('status').filter({ hasText: 'Таймер ещё не на сервере' })).toBeVisible();
+});

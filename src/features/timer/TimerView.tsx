@@ -28,6 +28,7 @@ import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
 import { publicAppOrigin } from '../../utils/publicOrigin';
+import { AlarmStatusCard } from './AlarmStatusCard';
 import { BackgroundGpsHint } from '../safety/BackgroundGpsHint';
 import { CheckInShare } from '../safety/CheckInShare';
 import { MedicalCardPanel } from '../safety/MedicalCardPanel';
@@ -100,6 +101,12 @@ const HISTORY_STATUS_DOT: Record<SafetyTimerRecord['status'], string> = {
   cancelled: 'bg-slate-500'
 };
 
+/** A phone number, not @username or email: the server cannot send the alarm there. */
+export function looksLikePhone(value: string): boolean {
+  const v = value.trim();
+  return !v.includes('@') && v.replace(/\D/g, '').length >= 7 && /^[+\d\s()-]+$/.test(v);
+}
+
 export function TimerView({
   lang,
   t,
@@ -126,6 +133,7 @@ export function TimerView({
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
   const [botUsername, setBotUsername] = useState<string | null>(null);
+  const [emailAlerts, setEmailAlerts] = useState(false);
 
   const loadTimers = async () => {
     const all = await db.safetyTimers.orderBy('createdAt').reverse().toArray();
@@ -141,6 +149,7 @@ export function TimerView({
       if (cfg?.botUsername) {
         setBotUsername(cfg.botUsername);
       }
+      setEmailAlerts(Boolean(cfg?.emailAlerts));
     });
     // loadTimers only reads the database and sets state: once on mount is enough
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -412,6 +421,14 @@ export function TimerView({
           </div>
         </div>
 
+        <AlarmStatusCard
+          timer={activeTimer}
+          botUsername={botUsername}
+          botDeepLink={botDeepLink}
+          emailAlerts={emailAlerts}
+          t={t}
+        />
+
         <BackgroundGpsHint t={tSafety} />
 
         <CheckInShare
@@ -422,44 +439,6 @@ export function TimerView({
         />
 
         <MedicalCardPanel t={tMedical} lang={lang} />
-
-        {/* Telegram Auto-Alert Link Card */}
-        {botDeepLink && (
-          <div
-            className={`surface-card p-4 space-y-2.5 ${
-              activeTimer.telegramLinked
-                ? 'ring-1 ring-emerald-500/30 bg-emerald-500/[0.04]'
-                : 'ring-1 ring-sky-400/25'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <Bot
-                className={`w-4 h-4 shrink-0 ${
-                  activeTimer.telegramLinked ? 'text-emerald-400' : 'text-sky-400'
-                }`}
-              />
-              <span className={activeTimer.telegramLinked ? 'text-emerald-300' : 'text-sky-200'}>
-                {activeTimer.telegramLinked ? t.telegramLinkedBadge : t.connectTelegramBotBtn}
-              </span>
-            </div>
-            {!activeTimer.telegramLinked && (
-              <>
-                <p className="text-xs text-slate-300 leading-relaxed">{t.telegramBotPendingHint}</p>
-                <a
-                  href={botDeepLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-tactile w-full min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 flex items-center justify-center gap-2"
-                >
-                  <Bot className="w-4 h-4" />
-                  <span>
-                    {t.connectTelegramBotBtn} (@{botUsername})
-                  </span>
-                </a>
-              </>
-            )}
-          </div>
-        )}
 
         {/* Share card */}
         <div className="surface-card p-4 space-y-3">
@@ -668,7 +647,13 @@ export function TimerView({
               onChange={(e) => setContactChannel(e.target.value)}
               placeholder={t.contactChannelPlaceholder}
               className="field-input w-full min-h-11 px-3"
+              aria-describedby={looksLikePhone(contactChannel) ? 'timer-channel-phone-hint' : undefined}
             />
+            {looksLikePhone(contactChannel) && (
+              <p id="timer-channel-phone-hint" className="mt-1.5 text-xs text-amber-200 leading-relaxed">
+                {t.contactPhoneHint}
+              </p>
+            )}
           </div>
         </div>
 

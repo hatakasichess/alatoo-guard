@@ -1308,6 +1308,7 @@ async function handleGetConfig(request, env, url) {
     ok: true,
     cloudEnabled: true,
     telegramConfigured,
+    emailAlerts: Boolean(env.RESEND_API_KEY),
     botUsername,
     ...(url.searchParams.get('syncBotProfile') === '1'
       ? { profileSynced, ...(webhookDiag || {}) }
@@ -1417,6 +1418,58 @@ async function handleCreateSession(request, env, ctx) {
     ok: true,
     telegramLinked: Boolean(telegramChatId)
   });
+}
+
+export const TEST_ALERT_I18N = {
+  ky: (hiker, route, deadline) =>
+    [
+      '🧪 <b>ТЕКШЕРҮҮ — баары жакшы</b>',
+      `${hiker} «${route}» маршрутуна чыгар алдында байланышты текшерип жатат. Бул тревога эмес.`,
+      `Эгер ${hiker} ${deadline} чейин белги бербесе, бул жерге маршрут жана акыркы координаттар менен чыныгы тревога келет.`
+    ].join('\n'),
+  ru: (hiker, route, deadline) =>
+    [
+      '🧪 <b>ПРОВЕРКА — всё в порядке</b>',
+      `${hiker} проверяет связь перед походом по маршруту «${route}». Это не тревога.`,
+      `Если ${hiker} не отметится до ${deadline}, сюда придёт настоящая тревога с маршрутом и последними координатами.`
+    ].join('\n'),
+  en: (hiker, route, deadline) =>
+    [
+      '🧪 <b>TEST — all is well</b>',
+      `${hiker} is checking the connection before the hike on "${route}". This is not an alarm.`,
+      `If ${hiker} does not check in by ${deadline}, a real alarm with the route and last position will come here.`
+    ].join('\n')
+};
+
+/**
+ * "Check the connection" from the running timer: sends the contact a clearly marked test message,
+ * so the hiker knows before setting off that the alarm will reach someone. 3 per hour per timer.
+ */
+async function handleTestAlert(request, env, sessionId) {
+  const providedSecret = request.headers.get('X-Edit-Secret') ?? '';
+  const row = await env.DB.prepare('SELECT * FROM safety_sessions WHERE id = ?').bind(sessionId).first();
+  if (!row || !providedSecret) {
+    return jsonResponse(request, { ok: false, error: 'Session not found' }, 404);
+  }
+  if (!(await timingSafeEqualStr(await sha256Hex(providedSecret), row.edit_secret_hash))) {
+    return jsonResponse(request, { ok: false, error: 'Unauthorized' }, 401);
+  }
+  if (!row.telegram_chat_id || !env.TELEGRAM_BOT_TOKEN) {
+    return jsonResponse(request, { ok: false, error: 'not_linked' }, 409);
+  }
+  const now = Date.now();
+  const rl = await consumeRateLimit(env.DB, `testalert:${sessionId}`, 3, 3600 * 1000, now);
+  if (!rl.allowed) {
+    return jsonResponse(request, { ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
+  }
+  const lang = await getSubscriberLang(env.DB, row.telegram_chat_id, row.lang);
+  const text = TEST_ALERT_I18N[lang](
+    escapeHtml(row.hiker_name),
+    escapeHtml(resolveRouteLabel(row.route_id, row.route_name)),
+    escapeHtml(formatDeadlineBishkek(row.deadline_at))
+  );
+  const delivered = await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, row.telegram_chat_id, text);
+  return jsonResponse(request, { ok: delivered, delivered }, delivered ? 200 : 502);
 }
 
 async function handlePatchSession(request, env, ctx, sessionId) {
@@ -2546,6 +2599,11 @@ export default {
 
       if (request.method === 'POST' && path === '/api/sessions') {
         return await handleCreateSession(request, env, ctx);
+      }
+
+      const testAlertMatch = path.match(/^\/api\/sessions\/([^/]+)\/test-alert$/);
+      if (request.method === 'POST' && testAlertMatch) {
+        return await handleTestAlert(request, env, decodeURIComponent(testAlertMatch[1]));
       }
 
       if (request.method === 'PATCH' && path.startsWith('/api/sessions/')) {

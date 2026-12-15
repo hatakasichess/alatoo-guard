@@ -23,6 +23,16 @@ export interface TranslationDict {
     body3: string;
     privacyLinkLabel: string;
     accept: string;
+    tourStep: string;
+    tourNext: string;
+    tourSkip: string;
+    tourDone: string;
+    tourMapTitle: string;
+    tourMapBody: string;
+    tourTimerTitle: string;
+    tourTimerBody: string;
+    tourSosTitle: string;
+    tourSosBody: string;
   };
   routes: {
     title: string;
@@ -232,6 +242,21 @@ export interface TranslationDict {
     connectTelegramBotBtn: string;
     telegramLinkedBadge: string;
     telegramBotPendingHint: string;
+    alertNotOnServerTitle: string;
+    alertNotOnServerBody: string;
+    alertNobodyTitle: string;
+    alertNobodyBody: string;
+    alertSendLinkBtn: string;
+    alertOpenBotBtn: string;
+    alertEmailTitle: string;
+    alertEmailBody: string;
+    testAlertBtn: string;
+    testAlertSending: string;
+    testAlertOk: string;
+    testAlertNotLinked: string;
+    testAlertLimit: string;
+    testAlertFailed: string;
+    contactPhoneHint: string;
     historyTitle: string;
     statusLabels: {
       active: string;
@@ -425,7 +450,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       body3:
         'Шарттар начарласа же караңгы кире баштаса, кеч боло электе артка кайтыңыз.',
       privacyLinkLabel: 'Купуялуулук саясаты',
-      accept: 'Түшүндүм, улантуу'
+      accept: 'Түшүндүм, улантуу',
+      tourStep: '{n}/3',
+      tourNext: 'Кийинки',
+      tourSkip: 'Өткөрүп жиберүү',
+      tourDone: 'Баштоо',
+      tourMapTitle: 'Картаны алдын ала жүктөп алыңыз',
+      tourMapBody: 'Тоодо көп учурда байланыш жок. Интернет бар кезде маршрутту ачып, «Оффлайн жүктөө» баскычын басыңыз: карта, трек жана сүрөттөмө тармаксыз иштейт.',
+      tourTimerTitle: '«Мен кайттым» таймери',
+      tourTimerBody: 'Жолго чыгар алдында таймерди күйгүзүп, жакыныңызга бот шилтемесин жөнөтүңүз. Убагында белги бербесеңиз, бот ага маршрут жана акыркы координаттар менен тревога жөнөтөт.',
+      tourSosTitle: 'SOS — 2 секунда басып туруңуз',
+      tourSosBody: 'Кызыл SOS баскычы шашылыш жардам экранын ачат: 112 номери, координаттар менен SMS, фонарь жана ышкырык. Кокус басылбашы үчүн аны 2 секунда басып туруңуз.'
     },
     routes: {
       title: 'Тоо маршруттары',
@@ -667,6 +702,21 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       telegramLinkedBadge: 'Telegram туташтырылды (авто-тревога иштейт)',
       telegramBotPendingHint:
         'Бул шилтемени жакыныңызга жөнөтүңүз — ал ботто Start басса, телефонуңуз өчүп калса да сервер өзү тревога жөнөтөт.',
+      alertNotOnServerTitle: 'Таймер азырынча серверде жок',
+      alertNotOnServerBody: 'Интернет жок болсо тревога иштебейт. Телефон байланышка чыкканда тиркеме таймерди өзү жөнөтөт. Таймерди байланыш бар жерде, ылдыйда күйгүзгөн жакшы.',
+      alertNobodyTitle: 'Тревоганы азыр эч ким албайт',
+      alertNobodyBody: 'Сервер тревоганы жакыныңызга Telegram аркылуу жөнөтөт. Жакыныңыз @{bot} ботунда Start баскычын баспаса, мөөнөт өтүп кетсе да эч кимге билдирүү келбейт. Ага шилтемени жөнөтүңүз: ал басканда бул жерде «туташты» деп чыгат.',
+      alertSendLinkBtn: 'Шилтемени Telegram аркылуу жөнөтүү',
+      alertOpenBotBtn: 'Шилтемени көчүрүү',
+      alertEmailTitle: 'Тревога email аркылуу жөнөтүлөт',
+      alertEmailBody: 'Мөөнөт өтүп кетсе, тревога {email} дарегине келет. Ишенимдүүрөөк болушу үчүн жакыныңыз Telegram ботун да туташтырсын.',
+      testAlertBtn: 'Байланышты текшерүү',
+      testAlertSending: 'Жөнөтүлүүдө…',
+      testAlertOk: 'Жакыныңызга текшерүү билдирүүсү жөнөтүлдү. Ал алганын сураңыз.',
+      testAlertNotLinked: 'Жакыныңыз ботту азырынча туташтыра элек.',
+      testAlertLimit: 'Текшерүүнү саатына 3 жолу гана жөнөтүүгө болот.',
+      testAlertFailed: 'Жөнөтүлгөн жок: интернет жок же Telegram ката кайтарды. Кайра аракет кылыңыз.',
+      contactPhoneHint: 'Телефон номери боюнча сервер тревога жөнөтө албайт. Таймерди күйгүзгөндөн кийин жакыныңызга бот шилтемесин жөнөтүңүз, ал Start баскычын басат.',
       historyTitle: 'Акыркы чыгуулар',
       statusLabels: {
         active: 'Активдүү',
@@ -866,7 +916,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       body3:
         'Если портится погода или темнеет — поворачивайте назад, не рискуйте жизнью.',
       privacyLinkLabel: 'Политика конфиденциальности',
-      accept: 'Понимаю, продолжить'
+      accept: 'Понимаю, продолжить',
+      tourStep: '{n} из 3',
+      tourNext: 'Дальше',
+      tourSkip: 'Пропустить',
+      tourDone: 'Начать',
+      tourMapTitle: 'Скачайте карту заранее',
+      tourMapBody: 'В горах часто нет связи. Пока есть интернет, откройте маршрут и нажмите «Скачать оффлайн»: карта, трек и описание будут работать без сети.',
+      tourTimerTitle: 'Таймер «Я вернулся»',
+      tourTimerBody: 'Перед выходом запустите таймер и отправьте близкому ссылку на бота. Если вы не отметитесь вовремя, бот пришлёт ему тревогу с маршрутом и последними координатами.',
+      tourSosTitle: 'SOS — удерживайте 2 секунды',
+      tourSosBody: 'Красная кнопка SOS открывает экран экстренной помощи: номер 112, SMS с координатами, фонарик и свисток. Удерживайте её 2 секунды, чтобы не нажать случайно.'
     },
     routes: {
       title: 'Горные маршруты',
@@ -1108,6 +1168,21 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       telegramLinkedBadge: 'Telegram близкого подключён (авто-тревога активна)',
       telegramBotPendingHint:
         'Отправьте эту ссылку близкому — как только он нажмёт Start в боте, сервер сам пришлёт тревогу, даже если ваш телефон сядет.',
+      alertNotOnServerTitle: 'Таймер ещё не на сервере',
+      alertNotOnServerBody: 'Без интернета тревога не сработает. Приложение отправит таймер само, как только телефон поймает сеть. Лучше запускать таймер внизу, где есть связь.',
+      alertNobodyTitle: 'Тревогу сейчас получить некому',
+      alertNobodyBody: 'Сервер отправляет тревогу близкому в Telegram. Пока близкий не нажал Start в боте @{bot}, при просрочке никто не получит сообщение. Отправьте ему ссылку: когда он нажмёт Start, здесь появится «подключён».',
+      alertSendLinkBtn: 'Отправить ссылку в Telegram',
+      alertOpenBotBtn: 'Скопировать ссылку',
+      alertEmailTitle: 'Тревога уйдёт на email',
+      alertEmailBody: 'Если вы не отметитесь вовремя, тревога придёт на {email}. Надёжнее, если близкий подключит и Telegram-бота.',
+      testAlertBtn: 'Проверить связь',
+      testAlertSending: 'Отправляем…',
+      testAlertOk: 'Близкому отправлено проверочное сообщение. Спросите, пришло ли оно.',
+      testAlertNotLinked: 'Близкий ещё не подключил бота.',
+      testAlertLimit: 'Проверку можно отправить 3 раза в час.',
+      testAlertFailed: 'Не получилось: нет интернета или ошибка Telegram. Попробуйте ещё раз.',
+      contactPhoneHint: 'По номеру телефона сервер тревогу не отправит. После запуска таймера перешлите близкому ссылку на бота, и пусть он нажмёт Start.',
       historyTitle: 'История выходов',
       statusLabels: {
         active: 'Активен',
@@ -1307,7 +1382,17 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       body3:
         'If weather worsens or daylight runs low, turn back early.',
       privacyLinkLabel: 'Privacy Policy',
-      accept: 'I Understand, Continue'
+      accept: 'I Understand, Continue',
+      tourStep: '{n} of 3',
+      tourNext: 'Next',
+      tourSkip: 'Skip',
+      tourDone: 'Get started',
+      tourMapTitle: 'Download the map in advance',
+      tourMapBody: 'There is often no signal in the mountains. While you have internet, open a route and tap "Download Offline": the map, track and description will work without a network.',
+      tourTimerTitle: 'The "I am back" timer',
+      tourTimerBody: 'Before you set off, start the timer and send your contact the bot link. If you do not check in on time, the bot sends them an alarm with your route and last position.',
+      tourSosTitle: 'SOS: hold for 2 seconds',
+      tourSosBody: 'The red SOS button opens the emergency screen: 112, an SMS with your coordinates, a flashlight and a whistle. Hold it for 2 seconds so it is not pressed by accident.'
     },
     routes: {
       title: 'Mountain Routes',
@@ -1549,6 +1634,21 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       telegramLinkedBadge: 'Telegram contact linked (auto-alert active)',
       telegramBotPendingHint:
         'Send this bot link to your contact — once they tap Start, our server auto-alerts them even if your phone battery dies.',
+      alertNotOnServerTitle: 'The timer is not on the server yet',
+      alertNotOnServerBody: 'Without internet the alarm will not work. The app sends the timer as soon as the phone gets a signal. Start the timer down below, where there is coverage.',
+      alertNobodyTitle: 'Nobody can receive the alarm yet',
+      alertNobodyBody: 'The server sends the alarm to your contact on Telegram. Until your contact taps Start in @{bot}, nobody gets a message if you are late. Send them the link: once they tap Start, this card will say "connected".',
+      alertSendLinkBtn: 'Send the link on Telegram',
+      alertOpenBotBtn: 'Copy the link',
+      alertEmailTitle: 'The alarm will go by email',
+      alertEmailBody: 'If you do not check in on time, the alarm goes to {email}. It is safer if your contact also connects the Telegram bot.',
+      testAlertBtn: 'Check the connection',
+      testAlertSending: 'Sending…',
+      testAlertOk: 'A test message was sent to your contact. Ask them if it arrived.',
+      testAlertNotLinked: 'Your contact has not connected the bot yet.',
+      testAlertLimit: 'You can send a test 3 times an hour.',
+      testAlertFailed: 'Did not work: no internet or a Telegram error. Try again.',
+      contactPhoneHint: 'The server cannot send the alarm to a phone number. After starting the timer, send your contact the bot link and ask them to tap Start.',
       historyTitle: 'Recent Timers',
       statusLabels: {
         active: 'Active',
