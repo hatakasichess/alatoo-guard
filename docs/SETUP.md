@@ -103,6 +103,15 @@ To automatically produce a **signed Google Play Release APK + `.aab`** instead o
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
 
+These secrets are set (since December 2026), so every build from `main` is signed with the same
+release key and installs over the previous APK, keeping the user's data. The owner keeps an
+offline copy of the keystore and its password: without it no update can be signed, in Google
+Play either. Builds for pull requests have no access to secrets and stay unsigned debug builds.
+
+The release text of `latest-apk` ends with `Build: <run number>`. The Android app reads it from
+the GitHub API once a day and offers the download when its own build number (`VITE_APP_BUILD`,
+set by the workflow) is lower. The version is shown at the bottom of the guides tab.
+
 ### Local Build in Android Studio
 ```bash
 npm run cap:sync

@@ -51,6 +51,9 @@ jobs:
       - name: Build web bundle
         # --mode app: skips the website-only route pages and link-preview images
         run: npm run build:app
+        env:
+          # Shown in the app and compared with the release text to offer updates
+          VITE_APP_BUILD: ${{ github.run_number }}
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
@@ -103,9 +106,12 @@ jobs:
           tag_name: latest-apk
           target_commitish: ${{ github.sha }}
           name: AlaToo Guard Android APK (Latest)
+          # The app reads "Build: N" to offer the update; keep that line.
           body: |
             Automatically built Android build from `main` with native locked-screen background GPS and hardware camera LED SOS Morse torch.
             - Web PWA: https://alatoo-guard.pages.dev
+
+            Build: ${{ github.run_number }}
           files: |
             alatoo-guard.apk
             alatoo-guard.aab

@@ -263,3 +263,12 @@ test.describe('in Bishkek time', () => {
     await expect(page.getByText('Ночной срок')).toHaveCount(0);
   });
 });
+
+test('the guides tab shows the app version and the privacy policy link', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Памятка' }).click();
+  await expect(page.getByText(/AlaToo Guard · Версия \S+/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/privacy.html');
+  // The website updates itself: no "new version" banner outside the Android app.
+  await expect(page.getByText('Вышла новая версия приложения')).toHaveCount(0);
+});

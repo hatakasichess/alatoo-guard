@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BatteryLow, BookOpen, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
+import { UpdateBanner } from './components/UpdateBanner';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import {
@@ -751,6 +752,8 @@ export function App() {
           </div>
         </div>
       </header>
+
+      <UpdateBanner t={t.guides} />
 
       {nearDeadlineTimer && (
         <div className="bg-amber-500/10 border-b border-amber-500/25 px-3.5 py-2.5">

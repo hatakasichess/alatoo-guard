@@ -299,6 +299,12 @@ export interface TranslationDict {
     title: string;
     subtitle: string;
     offlineBadge: string;
+    versionLabel: string;
+    privacyLabel: string;
+    updateTitle: string;
+    updateBody: string;
+    updateDownload: string;
+    updateLater: string;
   };
   sos: {
     exitSos: string;
@@ -769,7 +775,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     guides: {
       title: 'Оффлайн аман калуу эскертмеси',
       subtitle: 'Интернетсиз иштейт. Чоң арип, так кадамдар.',
-      offlineBadge: 'Оффлайн жеткиликтүү'
+      offlineBadge: 'Оффлайн жеткиликтүү',
+      versionLabel: 'Версия',
+      privacyLabel: 'Купуялык саясаты',
+      updateTitle: 'Тиркеменин жаңы версиясы чыкты',
+      updateBody: 'Жүктөп алып, эскисинин үстүнө орнотуңуз: карталар, медициналык карточка жана тректер сакталат.',
+      updateDownload: 'Жүктөп алуу',
+      updateLater: 'Кийинчерээк'
     },
     sos: {
       exitSos: 'SOS режиминен чыгуу',
@@ -1242,7 +1254,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     guides: {
       title: 'Оффлайн-памятка выживания',
       subtitle: 'Работает без интернета. Крупный текст, чёткие действия.',
-      offlineBadge: 'Доступно оффлайн'
+      offlineBadge: 'Доступно оффлайн',
+      versionLabel: 'Версия',
+      privacyLabel: 'Политика конфиденциальности',
+      updateTitle: 'Вышла новая версия приложения',
+      updateBody: 'Скачайте и установите её поверх старой: карты, медкарточка и треки сохранятся.',
+      updateDownload: 'Скачать',
+      updateLater: 'Позже'
     },
     sos: {
       exitSos: 'Выйти из SOS',
@@ -1715,7 +1733,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     guides: {
       title: 'Offline Survival Guides',
       subtitle: 'Always available without signal. Clear, high-contrast steps.',
-      offlineBadge: 'Offline Available'
+      offlineBadge: 'Offline Available',
+      versionLabel: 'Version',
+      privacyLabel: 'Privacy policy',
+      updateTitle: 'A new version of the app is out',
+      updateBody: 'Download it and install over the old one: your maps, medical card and tracks are kept.',
+      updateDownload: 'Download',
+      updateLater: 'Later'
     },
     sos: {
       exitSos: 'Exit SOS Mode',

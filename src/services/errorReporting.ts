@@ -1,3 +1,4 @@
+import { appVersionLabel } from './appUpdate';
 import { Capacitor } from '@capacitor/core';
 import { API_BASE_URL } from './cloudSync';
 
@@ -11,7 +12,6 @@ const MAX_REPORTS_PER_PAGE = 5;
 const sent = new Set<string>();
 let count = 0;
 
-declare const __APP_VERSION__: string;
 
 export interface ClientErrorReport {
   message: string;
@@ -57,7 +57,7 @@ export function buildReport(kind: ClientErrorReport['kind'], error: unknown): Cl
     kind,
     message: scrubText(message).slice(0, 300),
     stack: scrubText(stack.split('\n').slice(0, 8).join('\n')).slice(0, 1500),
-    version: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev',
+    version: appVersionLabel(),
     platform: Capacitor.getPlatform() as ClientErrorReport['platform'],
     lang: (localStorage.getItem('alatoo_guard_lang') ?? 'ru').slice(0, 2),
     screen: screenName(window.location.hash),

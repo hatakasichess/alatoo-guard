@@ -1,3 +1,4 @@
+import { appVersionLabel } from '../../services/appUpdate';
 import { useState } from 'react';
 import {
   Bandage,
@@ -191,6 +192,13 @@ export function GuidesView({
           </a>
         </div>
       </div>
+
+      <p className="text-center text-[11px] text-slate-400 tabular-nums">
+        AlaToo Guard · {t.versionLabel} {appVersionLabel()} ·{' '}
+        <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-300">
+          {t.privacyLabel}
+        </a>
+      </p>
     </div>
   );
 }

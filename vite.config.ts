@@ -133,7 +133,9 @@ const APP_VERSION =
 
 export default defineConfig({
   define: {
-    __APP_VERSION__: JSON.stringify(APP_VERSION)
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+    // Android build number (CI run number), set only when the APK workflow builds the app
+    __APP_BUILD__: JSON.stringify(Number(process.env.VITE_APP_BUILD) || 0)
   },
   // Unit tests only; the browser tests in e2e/ run with Playwright
   test: {
