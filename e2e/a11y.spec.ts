@@ -63,4 +63,31 @@ test('first-run safety notice has no accessibility violations', async ({ page })
   const notice = page.getByRole('dialog').first();
   await expect(notice).toBeVisible();
   expect(await violations(page)).toEqual([]);
+
+  // Then three short cards: offline map, the timer, SOS. Focus moves to each card's heading.
+  await notice.getByRole('button').first().click();
+  for (const [title, step] of [
+    ['Скачайте карту заранее', '1 из 3'],
+    ['Таймер «Я вернулся»', '2 из 3'],
+    ['SOS — удерживайте 2 секунды', '3 из 3']
+  ]) {
+    const card = page.getByRole('dialog', { name: title });
+    await expect(card).toContainText(step);
+    await expect(card.getByRole('heading', { name: title })).toBeFocused();
+    expect(await violations(page, '[role=dialog]')).toEqual([]);
+    await card.getByRole('button', { name: step === '3 из 3' ? 'Начать' : 'Дальше' }).click();
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('alatoo_guard_disclaimer_accepted_v1'))).toBe('1');
+});
+
+test('the intro can be skipped after the safety notice', async ({ page }) => {
+  await page.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort('internetdisconnected'));
+  await page.goto('/');
+  await page.getByRole('dialog').first().getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Пропустить' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
