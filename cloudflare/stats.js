@@ -22,7 +22,8 @@ export const COUNT_KEYS = [
   'open_ios',
   'open_lang_ky',
   'open_lang_ru',
-  'open_lang_en'
+  'open_lang_en',
+  'route_check_submitted'
 ];
 
 async function readSummary(db, fromDate, toDate) {
@@ -100,6 +101,7 @@ export function buildWeeklySummary(fromDate, toDate, counts, snapshot, title = '
       (failed ? ` (нет получателя ${c('alarm_no_recipient')}, ошибка Telegram ${c('alarm_telegram_failed')})` : ''),
     `🌦 Напоминания о погоде: поставлено ${c('weather_reminder_set')}, прогнозов отправлено ${c('weather_forecast_sent')}`,
     `📍 Точки сообщества: новых ${c('report_submitted')}, ждут проверки сейчас ${snapshot.pendingReports}`,
+    `🧭 Проверки маршрутов гидами: новых ${c('route_check_submitted')}`,
     `📱 Открывали приложение (устройств за день, сумма): Android ${c('open_android')}, сайт ${c('open_web')}` +
       (c('open_ios') ? `, iPhone ${c('open_ios')}` : '') +
       ` · языки: кырг. ${c('open_lang_ky')}, рус. ${c('open_lang_ru')}, англ. ${c('open_lang_en')}`,

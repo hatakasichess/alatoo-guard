@@ -20,6 +20,8 @@ import {
   HeartPulse,
   Info,
   ChevronDown,
+  Compass,
+  BadgeCheck,
   Trash2,
   Instagram,
   X
@@ -39,6 +41,10 @@ import { buildGearList } from '../../utils/gear';
 import { ALTITUDE_TEXT, altitudeAdvice } from '../../utils/altitude';
 import { DayPlan } from './DayPlan';
 import { OSM_RELATION_AUTHORS } from '../../data/osmRelationAuthors';
+import { TRANSLATIONS } from '../../i18n/translations';
+import { useRouteChecks } from '../../services/routeChecks';
+import { formatWalkedOn, latestCheckByRoute } from '../../utils/routeCheck';
+import { ROUTE_CHECK_TEXT } from './routeCheckText';
 import { bishkekMonth, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
 import {
   filterAndSortCorridors,
@@ -48,6 +54,9 @@ import {
 import { publicAppOrigin } from '../../utils/publicOrigin';
 
 // Story rendering (canvas + map tiles) loads only when someone opens the story preview.
+const RouteCheckModal = lazy(() =>
+  import('./RouteCheckModal').then((m) => ({ default: m.RouteCheckModal }))
+);
 const StoryPreviewModal = lazy(() =>
   import('../../components/StoryPreviewModal').then((m) => ({ default: m.StoryPreviewModal }))
 );
@@ -374,6 +383,10 @@ export function RoutesView({
   };
 
   const [storyRoute, setStoryRoute] = useState<MountainRoute | null>(null);
+  const [checkRoute, setCheckRoute] = useState<MountainRoute | null>(null);
+  const routeChecks = useRouteChecks();
+  const checkByRoute = useMemo(() => latestCheckByRoute(routeChecks), [routeChecks]);
+  const rcText = ROUTE_CHECK_TEXT[lang];
   const currentMonth = useMemo(() => bishkekMonth(), []);
   const todayDate = useMemo(() => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10), []);
 
@@ -735,16 +748,23 @@ export function RoutesView({
               : null;
             const prof = route.elevationProfile;
             const hasVariants = group.variants.length > 1;
-            const sourceLabel =
-              route.isCustom || route.sourceTag === 'gpx'
+            const guideCheck = route.isCustom ? undefined : checkByRoute[route.id];
+            const guideConfirmed = guideCheck?.verdict === 'matches';
+            const sourceLabel = guideConfirmed
+              ? rcText.badge
+              : route.isCustom || route.sourceTag === 'gpx'
                 ? t.sourceGpx
                 : route.sourceTag === 'curated'
                   ? t.sourceCurated
                   : t.sourceOsm;
+            const guideWho = guideCheck
+              ? `${guideCheck.guideName}${guideCheck.guideOrg ? ` (${guideCheck.guideOrg})` : ''}`
+              : '';
             const osmRelationId = route.id.startsWith('osm-rel-') ? route.id.slice('osm-rel-'.length) : null;
             const osmAuthor = osmRelationId ? OSM_RELATION_AUTHORS[osmRelationId] : undefined;
+            // Once a guide confirmed the route, "nobody has checked it" would be wrong.
             const sourceNote =
-              route.isCustom || route.sourceTag === 'gpx'
+              guideConfirmed || route.isCustom || route.sourceTag === 'gpx'
                 ? null
                 : route.sourceTag === 'curated'
                   ? t.sourceNoteCurated
@@ -767,7 +787,15 @@ export function RoutesView({
                       <span className="text-slate-600" aria-hidden="true">
                         ·
                       </span>
-                      <span className={route.sourceTag === 'curated' ? 'text-amber-300' : 'text-slate-400'}>
+                      <span
+                        className={
+                          guideConfirmed
+                            ? 'text-emerald-300'
+                            : route.sourceTag === 'curated'
+                              ? 'text-amber-300'
+                              : 'text-slate-400'
+                        }
+                      >
                         {sourceLabel}
                       </span>
                       <span className="text-slate-600" aria-hidden="true">
@@ -836,6 +864,30 @@ export function RoutesView({
                 <p className="text-[13px] sm:text-sm text-slate-300 mt-2 leading-relaxed">
                   {route.summary[lang]}
                 </p>
+
+                {guideCheck && (
+                  <div
+                    className={`mt-2 rounded-lg px-2.5 py-2 text-xs ring-1 ring-inset leading-relaxed ${
+                      guideConfirmed
+                        ? 'bg-emerald-500/[0.07] ring-emerald-400/25 text-emerald-100'
+                        : 'bg-amber-500/[0.07] ring-amber-400/25 text-amber-100'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <BadgeCheck
+                        className={`w-4 h-4 shrink-0 mt-px ${guideConfirmed ? 'text-emerald-400' : 'text-amber-400'}`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {(guideConfirmed ? rcText.checkedBy : rcText.differsBy)(
+                          guideWho,
+                          formatWalkedOn(guideCheck.walkedOn)
+                        )}
+                      </span>
+                    </div>
+                    {guideCheck.note && <div className="mt-1 pl-6 text-slate-300">«{guideCheck.note}»</div>}
+                  </div>
+                )}
 
                 {sourceNote && (
                   <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
@@ -1156,6 +1208,18 @@ export function RoutesView({
                     <span className="hidden sm:inline">{t.storyBtn}</span>
                   </button>
 
+                  {!route.isCustom && route.sourceTag !== 'gpx' && (
+                    <button
+                      type="button"
+                      onClick={() => setCheckRoute(route)}
+                      aria-haspopup="dialog"
+                      className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.03] ring-1 ring-inset ring-emerald-400/20 text-emerald-200 text-xs font-medium px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>{rcText.openBtn}</span>
+                    </button>
+                  )}
+
                   {route.isCustom && (
                     <button
                       type="button"
@@ -1181,6 +1245,18 @@ export function RoutesView({
             </button>
           )}
         </div>
+      )}
+
+      {checkRoute && (
+        <Suspense fallback={null}>
+          <RouteCheckModal
+            route={checkRoute}
+            lang={lang}
+            recordBtnLabel={TRANSLATIONS[lang].map.startTracking}
+            mapTabLabel={TRANSLATIONS[lang].tabs.map}
+            onClose={() => setCheckRoute(null)}
+          />
+        </Suspense>
       )}
 
       {storyRoute && (

@@ -460,3 +460,67 @@ describe('app opens and the owner\'s /stats', () => {
     expect(stats).toContain('кырг. 1, рус. 1, англ. 0');
   });
 });
+
+describe('guide checks of routes', () => {
+  const check = (overrides: Record<string, unknown> = {}) => ({
+    routeId: 'kegeti-waterfall-easy',
+    routeName: 'Кегети — Водопад Кегети',
+    guideName: 'Бакыт Асанов',
+    guideOrg: 'Альпклуб «Тянь-Шань»',
+    guideContact: '+996 555 000 111',
+    walkedOn: '2026-12-10',
+    verdict: 'matches',
+    note: 'Тропа чистая, у водопада наледь',
+    consent: true,
+    track: [
+      [75.141, 42.619, 1490],
+      [75.13, 42.59, 1650],
+      [75.118, 42.566, 1800]
+    ],
+    trackKm: 6.7,
+    nearShare: 0.93,
+    ...overrides
+  });
+  const tapModerate = (fromId: number, data: string) =>
+    call(
+      'POST',
+      '/api/telegram/webhook',
+      { update_id: 2, callback_query: { id: 'cb-rc', from: { id: fromId, first_name: 'Owner' }, data, message: { message_id: 9, chat: { id: fromId } } } },
+      { 'X-Telegram-Bot-Api-Secret-Token': WEBHOOK_SECRET }
+    );
+
+  it('goes to the owner with the GPX, and after approval is public without the contact', async () => {
+    (env as Record<string, unknown>).ADMIN_CHAT_ID = '900';
+    expect((await call('POST', '/api/route-checks', check({ consent: false }))).status).toBe(400);
+    expect((await call('POST', '/api/route-checks', check({ walkedOn: '2031-01-01' }))).status).toBe(400);
+
+    const sent = await call('POST', '/api/route-checks', check());
+    expect(sent.json).toMatchObject({ ok: true, status: 'pending' });
+    const card = sentTo('900').at(-1)!;
+    expect(card.text).toContain('ПРОВЕРКА МАРШРУТА ГИДОМ');
+    expect(card.text).toContain('+996 555 000 111');
+    expect(card.text).toContain('93% точек в 150 м');
+    expect(sentTo('900', 'sendDocument')).toHaveLength(1);
+    expect((await call('GET', '/api/route-checks')).json.checks).toEqual([]);
+
+    // Only the owner can decide.
+    await tapModerate(777, `rc_approve:${sent.json.id}`);
+    expect((await call('GET', '/api/route-checks')).json.checks).toEqual([]);
+
+    await tapModerate(900, `rc_approve:${sent.json.id}`);
+    const pub = (await call('GET', '/api/route-checks')).json.checks as Array<Record<string, unknown>>;
+    expect(pub).toEqual([
+      {
+        id: sent.json.id,
+        routeId: 'kegeti-waterfall-easy',
+        guideName: 'Бакыт Асанов',
+        guideOrg: 'Альпклуб «Тянь-Шань»',
+        walkedOn: '2026-12-10',
+        verdict: 'matches',
+        note: 'Тропа чистая, у водопада наледь'
+      }
+    ]);
+    expect(env.DB.sqlite.prepare('SELECT guide_contact FROM route_checks').get()).toEqual({ guide_contact: null });
+    expect(calls.find((c) => c.method === 'editMessageText')?.text).toContain('ПРОВЕРКА ОПУБЛИКОВАНА');
+  });
+});

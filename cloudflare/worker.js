@@ -18,6 +18,12 @@ import {
 import { readHealth, recordHeartbeat } from './health.js';
 import { buildStatsNow, bumpCount, maybeSendWeeklySummary } from './stats.js';
 import {
+  cleanupRouteChecks,
+  handleCreateRouteCheck,
+  handleGetRouteChecks,
+  handleRouteCheckDecision
+} from './routeChecks.js';
+import {
   HIKER_I18N,
   addWatcher,
   ensurePeopleTables,
@@ -1769,6 +1775,21 @@ export function buildClientErrorAlert(report) {
     .join('\n');
 }
 
+/** Worker helpers handed to routeChecks.js (it cannot import them back without a cycle). */
+function routeCheckDeps() {
+  return {
+    jsonResponse,
+    getClientIpHash,
+    consumeRateLimit,
+    bumpCount,
+    escapeHtml,
+    sendTelegramMessage,
+    answerTelegramCallback,
+    editTelegramMessageText,
+    timingSafeEqualStr
+  };
+}
+
 const PING_PLATFORMS = ['web', 'android', 'ios'];
 const PING_LANGS = ['ky', 'ru', 'en'];
 
@@ -2152,6 +2173,11 @@ async function handleTelegramWebhook(request, env, ctx) {
           editTelegramMessageText(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, cancelledText)
         ])
       );
+      return jsonResponse(request, { ok: true });
+    }
+
+    if (dataStr.startsWith('rc_approve:') || dataStr.startsWith('rc_reject:')) {
+      await handleRouteCheckDecision(env, ctx, cb, routeCheckDeps());
       return jsonResponse(request, { ok: true });
     }
 
@@ -2651,6 +2677,7 @@ async function runOverdueCheck(env) {
     .bind(now - 7 * 24 * 3600 * 1000, now)
     .run();
   await env.DB.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').bind(now).run();
+  await cleanupRouteChecks(env.DB, now);
   await env.DB.prepare(
     'DELETE FROM report_confirmations WHERE report_id NOT IN (SELECT id FROM community_reports)'
   ).run();
@@ -2819,6 +2846,14 @@ export default {
 
       if (request.method === 'POST' && path === '/api/reports') {
         return await handleCreateReport(request, env, ctx);
+      }
+
+      if (request.method === 'GET' && path === '/api/route-checks') {
+        return await handleGetRouteChecks(request, env, routeCheckDeps());
+      }
+
+      if (request.method === 'POST' && path === '/api/route-checks') {
+        return await handleCreateRouteCheck(request, env, ctx, routeCheckDeps());
       }
 
       if (request.method === 'POST' && path === '/api/ping') {

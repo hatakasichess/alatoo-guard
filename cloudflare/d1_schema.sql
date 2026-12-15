@@ -143,3 +143,22 @@ CREATE TABLE IF NOT EXISTS alarm_followups (
   acked_name TEXT,
   acked_at INTEGER
 );
+
+-- Guide checks of routes (cloudflare/routeChecks.js). The contact is erased once the check is decided.
+CREATE TABLE IF NOT EXISTS route_checks (
+  id TEXT PRIMARY KEY,
+  route_id TEXT NOT NULL,
+  route_name TEXT NOT NULL DEFAULT '',
+  guide_name TEXT NOT NULL,
+  guide_org TEXT NOT NULL DEFAULT '',
+  guide_contact TEXT,
+  walked_on TEXT NOT NULL,
+  verdict TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  track_json TEXT,
+  track_km REAL,
+  near_share REAL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
