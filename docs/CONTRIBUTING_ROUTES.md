@@ -6,6 +6,10 @@
 
 You can report verified **Signal Spots (`O! / Beeline / Mega`)**, **Shelters**, **Water Sources**, and **Trail Hazards** directly from the **Map** tab (`+ Signal / Hazard`) — even **offline** in the mountains. Submissions queue locally and go to `@AlaTooGuardBot` moderation before becoming visible to all hikers.
 
+## Guides: Check a Route Inside the App
+
+Every route card has an **"I'm a guide — check this route"** button. Say whether the line matches the real trail, add a note, and attach the GPS track you recorded on the **Map** tab (**Record Trail**). The check goes to `@AlaTooGuardBot` moderation; once approved, the route shows **"Checked by a guide"** with your name and the date. Your phone or Telegram is only for the moderator and is erased after the decision.
+
 ## Submitting Full Routes (Pull Request / Issue)
 
 1. Open an Issue or Pull Request in `hatakasichess/alatoo-guard`.

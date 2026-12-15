@@ -1,0 +1,26 @@
+/* Shared print styles for the partner materials (A4, rendered to PDF by scripts/partner-docs.mjs). */
+@font-face { font-family: 'Noto Sans'; font-weight: 400; src: url('../../scripts/og-fonts/NotoSans-Regular.ttf'); }
+@font-face { font-family: 'Noto Sans'; font-weight: 700; src: url('../../scripts/og-fonts/NotoSans-Bold.ttf'); }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'Noto Sans', sans-serif; color: #0b1016; font-size: 10pt; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 11mm 14mm 9mm; overflow: hidden; display: flex; flex-direction: column; }
+.head { display: flex; align-items: center; gap: 4mm; }
+.head img.logo { width: 17mm; height: 17mm; }
+.brand { font-size: 21pt; font-weight: 700; letter-spacing: -0.3pt; }
+.tagline { font-size: 11pt; color: #334155; margin-top: 0.6mm; }
+h2 { font-size: 11pt; margin: 4mm 0 1.4mm; color: #0369a1; text-transform: uppercase; letter-spacing: 0.4pt; }
+p { margin: 0 0 2mm; }
+ul { margin: 0; padding-left: 4.5mm; }
+li { margin: 0 0 0.9mm; }
+b { font-weight: 700; }
+.lead { font-size: 11pt; margin-top: 4mm; padding: 3mm 4mm; background: #f0f9ff; border-left: 1.2mm solid #0ea5e9; border-radius: 1.5mm; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
+.box { border: 0.3mm solid #cbd5e1; border-radius: 2mm; padding: 3mm 3.5mm; }
+.ask li b { color: #0b1016; }
+.muted { color: #475569; }
+.foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm; border-top: 0.3mm solid #cbd5e1; padding-top: 3.5mm; font-size: 9.5pt; }
+.foot img.qr { width: 22mm; height: 22mm; }
+.sos { color: #dc2626; font-weight: 700; }
+.fill { background: #fef9c3; padding: 0 1mm; }

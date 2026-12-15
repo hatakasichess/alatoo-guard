@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+<meta charset="utf-8" />
+<title>AlaToo Guard — табличка с QR</title>
+<link rel="stylesheet" href="print.css" />
+<style>
+  .page { padding: 14mm 15mm 12mm; align-items: center; text-align: center; }
+  .head { justify-content: center; }
+  .head img.logo { width: 22mm; height: 22mm; }
+  .brand { font-size: 30pt; }
+  .q { font-size: 25pt; font-weight: 700; line-height: 1.15; margin-top: 9mm; }
+  .q .ru, .q .en { display: block; font-size: 17pt; color: #334155; margin-top: 1.5mm; }
+  .qr-wrap { margin: 9mm 0 4mm; padding: 6mm; border: 0.8mm solid #0b1016; border-radius: 5mm; }
+  .qr-wrap img { width: 82mm; height: 82mm; display: block; }
+  .url { font-size: 15pt; font-weight: 700; }
+  .where { font-size: 12pt; color: #0369a1; font-weight: 700; margin-top: 1mm; }
+  .langs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; margin-top: 8mm; text-align: left; font-size: 9.6pt; }
+  .langs b { display: block; font-size: 10pt; margin-bottom: 1mm; }
+  .sos-line { margin-top: auto; width: 100%; padding: 3.5mm; border-radius: 2.5mm; background: #fee2e2; color: #991b1b; font-size: 13pt; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <img class="logo" src="../../public/icon.svg" alt="" />
+    <div class="brand">AlaToo Guard</div>
+  </div>
+
+  <div class="q">
+    Тоого чыгасызбы? Жакындарыңызга айтып коюңуз.
+    <span class="ru">Идёте в горы? Предупредите близких.</span>
+    <span class="en">Going into the mountains? Tell someone.</span>
+  </div>
+
+  <div class="qr-wrap"><img id="qr" src="qr-site.svg" alt="QR" /></div>
+  <div class="url">alatoo-guard.pages.dev</div>
+  <div class="where" id="where"></div>
+
+  <div class="langs">
+    <div>
+      <b>Кыргызча</b>
+      Акысыз тиркеме: интернетсиз карта, чокудагы аба ырайы жана «Мен кайттым» таймери. Убагында
+      кайтпасаңыз, жакындарыңыз координаттарыңыз менен тревога алат.
+    </div>
+    <div>
+      <b>Русский</b>
+      Бесплатное приложение: карта без интернета, погода на вершине и таймер «Я вернулся». Если
+      вы не вернётесь вовремя, близкие получат тревогу с вашими координатами.
+    </div>
+    <div>
+      <b>English</b>
+      A free app: an offline map, weather at the top and an "I am back" timer. If you are not back
+      on time, your family gets an alarm with your position.
+    </div>
+  </div>
+
+  <div class="sos-line">Кырсык болсо / Экстренная помощь / Emergency: 112</div>
+</div>
+<script>
+  // ?route=ala-archa: the QR opens the Ala-Archa routes on the map instead of the start page.
+  if (new URLSearchParams(location.search).get('route') === 'ala-archa') {
+    document.getElementById('qr').src = 'qr-ala-archa.svg';
+    document.getElementById('where').textContent = 'Ала-Арча — маршруттар / маршруты / routes';
+  }
+</script>
+</body>
+</html>
