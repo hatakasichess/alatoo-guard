@@ -22,13 +22,14 @@ import {
   createCloudSession,
   getCloudConfig,
   getCloudRescueSession,
+  type CloudRescueSession,
   patchCloudSession
 } from '../../services/cloudSync';
 import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
 import { publicAppOrigin } from '../../utils/publicOrigin';
-import { AlarmStatusCard } from './AlarmStatusCard';
+import { AlarmStatusCard, HikerReminderCard } from './AlarmStatusCard';
 import { BackgroundGpsHint } from '../safety/BackgroundGpsHint';
 import { CheckInShare } from '../safety/CheckInShare';
 import { MedicalCardPanel } from '../safety/MedicalCardPanel';
@@ -101,6 +102,27 @@ const HISTORY_STATUS_DOT: Record<SafetyTimerRecord['status'], string> = {
   cancelled: 'bg-slate-500'
 };
 
+/** What changed on the server since the app last looked; null when nothing did. */
+export function timerPatchFromRemote(
+  local: SafetyTimerRecord,
+  remote: Pick<CloudRescueSession, 'telegramLinked' | 'watchers' | 'hikerLinked' | 'status' | 'deadlineAt'>
+): Partial<SafetyTimerRecord> | null {
+  const patch: Partial<SafetyTimerRecord> = {};
+  const watchers = remote.watchers ?? (remote.telegramLinked ? 1 : 0);
+  if (remote.telegramLinked !== Boolean(local.telegramLinked)) patch.telegramLinked = remote.telegramLinked;
+  if (watchers !== (local.watchers ?? (local.telegramLinked ? 1 : 0))) patch.watchers = watchers;
+  if (remote.hikerLinked !== undefined && remote.hikerLinked !== Boolean(local.hikerLinked)) patch.hikerLinked = remote.hikerLinked;
+  if ((remote.status === 'checked_in' || remote.status === 'cancelled') && remote.status !== local.status) {
+    patch.status = remote.status;
+  } else if (remote.status === 'active' && remote.deadlineAt > local.deadlineAt) {
+    patch.deadlineAt = remote.deadlineAt;
+    patch.status = 'active';
+  }
+  if (Object.keys(patch).length === 0) return null;
+  patch.syncedToCloud = true;
+  return patch;
+}
+
 /** A phone number, not @username or email: the server cannot send the alarm there. */
 export function looksLikePhone(value: string): boolean {
   const v = value.trim();
@@ -160,17 +182,15 @@ export function TimerView({
     return () => window.clearInterval(id);
   }, []);
 
-  // Poll cloud session every 15s while timer is active so telegramLinked updates live when contact taps Start
+  // Poll the cloud session every 15 s while the timer runs: contacts tapping Start, the hiker
+  // connecting the bot, and "I am back" / "+1 hour" pressed in Telegram all show up here.
   useEffect(() => {
     if (!activeTimer) return;
     const poll = () => {
       void getCloudRescueSession(activeTimer.token).then((remote) => {
         if (!remote) return;
-        if (remote.telegramLinked && !activeTimer.telegramLinked) {
-          void db.safetyTimers
-            .update(activeTimer.id, { telegramLinked: true, syncedToCloud: true })
-            .then(() => loadTimers());
-        }
+        const patch = timerPatchFromRemote(activeTimer, remote);
+        if (patch) void db.safetyTimers.update(activeTimer.id, patch).then(() => loadTimers());
       });
     };
     const id = window.setInterval(poll, 15000);
@@ -428,6 +448,8 @@ export function TimerView({
           emailAlerts={emailAlerts}
           t={t}
         />
+
+        <HikerReminderCard timer={activeTimer} botUsername={botUsername} lang={lang} t={t} />
 
         <BackgroundGpsHint t={tSafety} />
 

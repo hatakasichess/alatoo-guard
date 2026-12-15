@@ -250,6 +250,12 @@ export interface TranslationDict {
     alertOpenBotBtn: string;
     alertEmailTitle: string;
     alertEmailBody: string;
+    watchersCount: string;
+    addAnotherHint: string;
+    addAnotherBtn: string;
+    hikerRemindBtn: string;
+    hikerRemindHint: string;
+    hikerLinkedNote: string;
     testAlertBtn: string;
     testAlertSending: string;
     testAlertOk: string;
@@ -710,9 +716,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       alertOpenBotBtn: 'Шилтемени көчүрүү',
       alertEmailTitle: 'Тревога email аркылуу жөнөтүлөт',
       alertEmailBody: 'Мөөнөт өтүп кетсе, тревога {email} дарегине келет. Ишенимдүүрөөк болушу үчүн жакыныңыз Telegram ботун да туташтырсын.',
+      watchersCount: 'Туташкан жакындар: {n}/3',
+      addAnotherHint: 'Тревоганы туташкандардын баары алат. Шилтемени дагы бирөөгө жөнөтсөңүз болот.',
+      addAnotherBtn: 'Шилтемени дагы бирөөгө жөнөтүү',
+      hikerRemindBtn: 'Мага Telegram аркылуу эскертүү',
+      hikerRemindHint: 'Мөөнөткө 30 мүнөт калганда бот сизге «Мен кайттым» жана «+1 саат» баскычтары менен жазат. Экран өчүк болсо ыңгайлуу.',
+      hikerLinkedNote: 'Бот сизге мөөнөткө 30 мүнөт калганда эскертет',
       testAlertBtn: 'Байланышты текшерүү',
       testAlertSending: 'Жөнөтүлүүдө…',
-      testAlertOk: 'Жакыныңызга текшерүү билдирүүсү жөнөтүлдү. Ал алганын сураңыз.',
+      testAlertOk: 'Текшерүү билдирүүсү жөнөтүлдү. Жакындарыңыздан алганын сураңыз.',
       testAlertNotLinked: 'Жакыныңыз ботту азырынча туташтыра элек.',
       testAlertLimit: 'Текшерүүнү саатына 3 жолу гана жөнөтүүгө болот.',
       testAlertFailed: 'Жөнөтүлгөн жок: интернет жок же Telegram ката кайтарды. Кайра аракет кылыңыз.',
@@ -1176,9 +1188,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       alertOpenBotBtn: 'Скопировать ссылку',
       alertEmailTitle: 'Тревога уйдёт на email',
       alertEmailBody: 'Если вы не отметитесь вовремя, тревога придёт на {email}. Надёжнее, если близкий подключит и Telegram-бота.',
+      watchersCount: 'Подключено близких: {n} из 3',
+      addAnotherHint: 'Тревогу получат все подключённые. Можно отправить ссылку ещё кому-то.',
+      addAnotherBtn: 'Отправить ссылку ещё одному',
+      hikerRemindBtn: 'Напоминать мне в Telegram',
+      hikerRemindHint: 'За 30 минут до срока бот напишет вам с кнопками «Я вернулся» и «+1 час». Удобно, если экран выключен.',
+      hikerLinkedNote: 'Бот напомнит вам за 30 минут до срока',
       testAlertBtn: 'Проверить связь',
       testAlertSending: 'Отправляем…',
-      testAlertOk: 'Близкому отправлено проверочное сообщение. Спросите, пришло ли оно.',
+      testAlertOk: 'Проверочное сообщение отправлено. Спросите у близких, пришло ли оно.',
       testAlertNotLinked: 'Близкий ещё не подключил бота.',
       testAlertLimit: 'Проверку можно отправить 3 раза в час.',
       testAlertFailed: 'Не получилось: нет интернета или ошибка Telegram. Попробуйте ещё раз.',
@@ -1642,9 +1660,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       alertOpenBotBtn: 'Copy the link',
       alertEmailTitle: 'The alarm will go by email',
       alertEmailBody: 'If you do not check in on time, the alarm goes to {email}. It is safer if your contact also connects the Telegram bot.',
+      watchersCount: 'Contacts connected: {n} of 3',
+      addAnotherHint: 'All connected contacts get the alarm. You can send the link to one more person.',
+      addAnotherBtn: 'Send the link to someone else',
+      hikerRemindBtn: 'Remind me on Telegram',
+      hikerRemindHint: 'Thirty minutes before the deadline the bot messages you with "I am back" and "+1 hour" buttons. Handy when the screen is off.',
+      hikerLinkedNote: 'The bot will remind you 30 minutes before the deadline',
       testAlertBtn: 'Check the connection',
       testAlertSending: 'Sending…',
-      testAlertOk: 'A test message was sent to your contact. Ask them if it arrived.',
+      testAlertOk: 'Test message sent. Ask your contacts if it arrived.',
       testAlertNotLinked: 'Your contact has not connected the bot yet.',
       testAlertLimit: 'You can send a test 3 times an hour.',
       testAlertFailed: 'Did not work: no internet or a Telegram error. Try again.',

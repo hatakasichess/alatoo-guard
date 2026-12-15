@@ -36,6 +36,8 @@ export interface CloudRescueSession {
   lastAlt: number | null;
   lastUpdatedAt: number | null;
   telegramLinked: boolean;
+  watchers?: number;
+  hikerLinked?: boolean;
 }
 
 export async function getCloudConfig(): Promise<CloudConfigResponse | null> {
@@ -86,6 +88,23 @@ export async function createCloudSession(
     };
   } catch {
     return { ok: false, telegramLinked: false };
+  }
+}
+
+/** Code for the hiker's own bot link (`/start hk_<code>_<lang>`); null when offline or refused. */
+export async function getHikerLinkCode(id: string, editSecret: string): Promise<string | null> {
+  if (!navigator.onLine || !editSecret) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/sessions/${encodeURIComponent(id)}/hiker-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Edit-Secret': editSecret },
+      body: '{}'
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { code?: string };
+    return typeof data.code === 'string' && /^[0-9a-f]{24}$/.test(data.code) ? data.code : null;
+  } catch {
+    return null;
   }
 }
 

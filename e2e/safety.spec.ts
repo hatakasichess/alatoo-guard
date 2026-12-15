@@ -176,8 +176,10 @@ test.describe('in a browser on Android', () => {
 });
 
 test('timer says nobody gets the alarm until the contact connects the bot, then offers a test message', async ({ page, context }) => {
+  test.setTimeout(90_000); // waits for three 15-second polls
   let linked = false;
   let tests = 0;
+  let remote: Record<string, unknown> = {};
   const api = 'https://alatoo-guard-api.hatakasichess.workers.dev';
   const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
   await grantGps(context);
@@ -186,7 +188,10 @@ test('timer says nobody gets the alarm until the contact connects the bot, then 
       r.fulfill(json({ ok: true, cloudEnabled: true, telegramConfigured: true, botUsername: 'AlaTooGuardBot', emailAlerts: false }))
     );
     await page.route(`${api}/api/sessions`, (r) => r.fulfill(json({ ok: true, telegramLinked: false })));
-    await page.route(`${api}/api/rescue/*`, (r) => r.fulfill(json({ ok: true, session: { telegramLinked: linked } })));
+    await page.route(`${api}/api/rescue/*`, (r) =>
+      r.fulfill(json({ ok: true, session: { telegramLinked: linked, watchers: linked ? 1 : 0, hikerLinked: false, status: 'active', deadlineAt: 0, ...remote } }))
+    );
+    await page.route(`${api}/api/sessions/*/hiker-link`, (r) => r.fulfill(json({ ok: true, code: '0123456789abcdef01234567' })));
     await page.route(`${api}/api/sessions/*/test-alert`, (r) => {
       tests++;
       return r.fulfill(tests === 1 ? json({ ok: true, delivered: true }) : json({ ok: false, error: 'rate_limited' }, 429));
@@ -212,9 +217,29 @@ test('timer says nobody gets the alarm until the contact connects the bot, then 
   await expect(warning).toBeHidden();
 
   await page.getByRole('button', { name: 'Проверить связь' }).click();
-  await expect(page.getByText('Близкому отправлено проверочное сообщение')).toBeVisible();
+  await expect(page.getByText('Проверочное сообщение отправлено')).toBeVisible();
   await page.getByRole('button', { name: 'Проверить связь' }).click();
   await expect(page.getByText('Проверку можно отправить 3 раза в час.')).toBeVisible();
+
+  // One contact so far: the link can go to one more person.
+  await expect(page.getByText('Подключено близких: 1 из 3')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Отправить ссылку ещё одному' })).toBeVisible();
+
+  // The hiker's own reminder link carries the code from the server and the app language.
+  await expect(page.getByRole('link', { name: 'Напоминать мне в Telegram' })).toHaveAttribute(
+    'href',
+    'https://t.me/AlaTooGuardBot?start=hk_0123456789abcdef01234567_ru'
+  );
+
+  // Three contacts and the hiker connected: no more invites, a short note instead of the button.
+  remote = { watchers: 3, hikerLinked: true };
+  await expect(page.getByText('Подключено близких: 3 из 3')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('link', { name: 'Отправить ссылку ещё одному' })).toHaveCount(0);
+  await expect(page.getByText('Бот напомнит вам за 30 минут до срока')).toBeVisible();
+
+  // "I am back" pressed in Telegram closes the timer in the app too.
+  remote = { watchers: 3, hikerLinked: true, status: 'checked_in' };
+  await expect(page.getByText('Таймер безопасности активен')).toBeHidden({ timeout: 20_000 });
 });
 
 test('without internet the timer says it is not on the server yet', async ({ page, context }) => {

@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { AlertTriangle, Bot, Check, Copy, Mail, RadioTower, Send, WifiOff } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertTriangle, BellRing, Bot, Check, Copy, Mail, RadioTower, Send, UserPlus, WifiOff } from 'lucide-react';
 import type { SafetyTimerRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
-import { sendTestAlert, type TestAlertResult } from '../../services/cloudSync';
+import { getHikerLinkCode, sendTestAlert, type TestAlertResult } from '../../services/cloudSync';
+import type { Language } from '../../utils/geo';
 
 export type AlarmReach = 'offline' | 'telegram' | 'email' | 'nobody';
 
@@ -62,6 +63,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
     );
   }
 
+  const watchers = Math.max(1, timer.watchers ?? 1);
   if (reach === 'telegram') {
     const message =
       testState === 'delivered'
@@ -79,6 +81,21 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           <Bot className="w-4 h-4 shrink-0 text-emerald-400" />
           <span>{t.telegramLinkedBadge}</span>
         </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          <span className="font-semibold text-emerald-200">{t.watchersCount.replace('{n}', String(watchers))}</span>
+          {watchers < 3 && <> · {t.addAnotherHint}</>}
+        </p>
+        {watchers < 3 && botDeepLink && (
+          <a
+            href={`https://t.me/share/url?url=${encodeURIComponent(botDeepLink)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] text-xs font-medium text-sky-200 flex items-center justify-center gap-2"
+          >
+            <UserPlus className="w-4 h-4 text-sky-400" />
+            <span>{t.addAnotherBtn}</span>
+          </a>
+        )}
         <button
           type="button"
           onClick={() => void runTest()}
@@ -133,6 +150,60 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The hiker's own reminder: connect the bot once and it writes 30 minutes before the deadline,
+ * with "I am back" and "+1 hour" buttons. Shown once the server has the timer.
+ */
+export function HikerReminderCard({
+  timer,
+  botUsername,
+  lang,
+  t
+}: {
+  timer: SafetyTimerRecord;
+  botUsername: string | null;
+  lang: Language;
+  t: TranslationDict['timer'];
+}) {
+  const [code, setCode] = useState<string | null>(null);
+  const wanted = Boolean(timer.syncedToCloud && botUsername && timer.editSecret && !timer.hikerLinked);
+  useEffect(() => {
+    if (!wanted || !timer.editSecret) return;
+    let cancelled = false;
+    void getHikerLinkCode(timer.id, timer.editSecret).then((c) => {
+      if (!cancelled) setCode(c);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wanted, timer.id, timer.editSecret]);
+
+  if (!timer.syncedToCloud || !botUsername) return null;
+  if (timer.hikerLinked) {
+    return (
+      <div role="status" className="flex items-center gap-2 rounded-xl bg-emerald-500/[0.06] ring-1 ring-inset ring-emerald-500/25 px-3.5 py-2.5 text-xs font-medium text-emerald-200">
+        <BellRing className="w-4 h-4 shrink-0 text-emerald-400" />
+        <span>{t.hikerLinkedNote}</span>
+      </div>
+    );
+  }
+  if (!code) return null;
+  return (
+    <div className="surface-card p-4 space-y-2.5">
+      <p className="text-xs text-slate-300 leading-relaxed">{t.hikerRemindHint}</p>
+      <a
+        href={`https://t.me/${botUsername}?start=hk_${code}_${lang}`}
+        target="_blank"
+        rel="noreferrer"
+        className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-semibold text-slate-100 flex items-center justify-center gap-2"
+      >
+        <BellRing className="w-4 h-4 text-amber-300" />
+        <span>{t.hikerRemindBtn}</span>
+      </a>
     </div>
   );
 }

@@ -33,6 +33,10 @@ export interface SafetyTimerRecord {
   lastUpdatedAt?: number;
   syncedToCloud?: boolean;
   telegramLinked?: boolean;
+  /** How many contacts tapped Start in the bot (up to 3). */
+  watchers?: number;
+  /** The hiker connected the bot for the 30-minute reminder. */
+  hikerLinked?: boolean;
 }
 
 export interface OfflinePackRecord {
