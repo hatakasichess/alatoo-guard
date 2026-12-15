@@ -16,7 +16,7 @@ import {
   sendDueReminders
 } from './weatherReminder.js';
 import { readHealth, recordHeartbeat } from './health.js';
-import { bumpCount, maybeSendWeeklySummary } from './stats.js';
+import { buildStatsNow, bumpCount, maybeSendWeeklySummary } from './stats.js';
 import {
   HIKER_I18N,
   addWatcher,
@@ -1769,6 +1769,36 @@ export function buildClientErrorAlert(report) {
     .join('\n');
 }
 
+const PING_PLATFORMS = ['web', 'android', 'ios'];
+const PING_LANGS = ['ky', 'ru', 'en'];
+
+/**
+ * POST /api/ping: the app says once a day that it was opened, with its platform and language.
+ * Nothing else is sent or kept: no device id, no coordinates, and the IP only as a rate-limit hash.
+ * The cap per IP is generous because many phones in Kyrgyzstan share one mobile-network IP.
+ */
+async function handlePing(request, env) {
+  let body = null;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const platform = PING_PLATFORMS.includes(body?.platform) ? body.platform : null;
+  if (!platform) {
+    return jsonResponse(request, { ok: false, error: 'Invalid ping' }, 400);
+  }
+  const lang = PING_LANGS.includes(body?.lang) ? body.lang : null;
+  const now = Date.now();
+  const ipHash = await getClientIpHash(request, 'alatoo-ping-v1');
+  const perIp = await consumeRateLimit(env.DB, `ping-ip:${ipHash}`, 200, 24 * 3600 * 1000, now);
+  if (perIp.allowed) {
+    await bumpCount(env.DB, `open_${platform}`, now);
+    if (lang) await bumpCount(env.DB, `open_lang_${lang}`, now);
+  }
+  return jsonResponse(request, { ok: true });
+}
+
 /**
  * POST /api/client-errors: logs the report and sends each new kind of error (same message and
  * top frame) to the admin chat at most once a day, with per-IP and global caps.
@@ -2533,6 +2563,16 @@ async function handleTelegramWebhook(request, env, ctx) {
     return jsonResponse(request, { ok: true });
   }
 
+  // The owner's numbers on demand; everyone else gets the usual "unknown command" hint.
+  if (
+    command === '/stats' &&
+    env.ADMIN_CHAT_ID &&
+    (await timingSafeEqualStr(String(chatId), String(env.ADMIN_CHAT_ID)))
+  ) {
+    ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, await buildStatsNow(env.DB, Date.now())));
+    return jsonResponse(request, { ok: true });
+  }
+
   if (command === '/help') {
     ctx.waitUntil(
       sendTelegramMessage(
@@ -2779,6 +2819,10 @@ export default {
 
       if (request.method === 'POST' && path === '/api/reports') {
         return await handleCreateReport(request, env, ctx);
+      }
+
+      if (request.method === 'POST' && path === '/api/ping') {
+        return await handlePing(request, env);
       }
 
       if (request.method === 'POST' && path === '/api/client-errors') {

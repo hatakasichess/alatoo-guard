@@ -1,5 +1,6 @@
 // Usage counts and the weekly summary for the project owner. Only numbers are kept (per day and
-// event name), no names, chats or places. Every Monday at 09:00 Bishkek time the cron sends last
+// event name), no names, chats or places. "open_*" counts come from the app itself: each device
+// reports at most once a day that it was opened, with its platform and language and no id. Every Monday at 09:00 Bishkek time the cron sends last
 // week's numbers to ADMIN_CHAT_ID, the same chat that gets the moderation cards.
 
 const BISHKEK_OFFSET_MS = 6 * 3600 * 1000;
@@ -15,8 +16,38 @@ export const COUNT_KEYS = [
   'weather_reminder_set',
   'weather_forecast_sent',
   'report_submitted',
-  'app_error'
+  'app_error',
+  'open_web',
+  'open_android',
+  'open_ios',
+  'open_lang_ky',
+  'open_lang_ru',
+  'open_lang_en'
 ];
+
+async function readSummary(db, fromDate, toDate) {
+  const { results } = await db
+    .prepare('SELECT key, SUM(n) AS n FROM daily_counts WHERE day >= ? AND day <= ? GROUP BY key')
+    .bind(fromDate, toDate)
+    .all();
+  const counts = Object.fromEntries((results ?? []).map((r) => [r.key, Number(r.n)]));
+  const one = async (sql, ...args) => Number((await db.prepare(sql).bind(...args).first())?.n ?? 0);
+  const snapshot = {
+    pendingReports: await one("SELECT COUNT(*) AS n FROM community_reports WHERE status = 'pending'"),
+    botUsers: await one('SELECT COUNT(*) AS n FROM telegram_subscribers'),
+    activeTimers: await one("SELECT COUNT(*) AS n FROM safety_sessions WHERE status = 'active'")
+  };
+  return { counts, snapshot };
+}
+
+/** For the admin's /stats command: the last 7 days including today. */
+export async function buildStatsNow(db, nowMs) {
+  await ensureCountsTable(db);
+  const fromDate = bishkekDate(nowMs - 6 * DAY_MS);
+  const toDate = bishkekDate(nowMs);
+  const { counts, snapshot } = await readSummary(db, fromDate, toDate);
+  return buildWeeklySummary(fromDate, toDate, counts, snapshot, '7 дней');
+}
 
 async function ensureCountsTable(db) {
   await db
@@ -58,17 +89,20 @@ export function lastSummaryTime(nowMs) {
 
 const fmt = (date) => `${date.slice(8, 10)}.${date.slice(5, 7)}`;
 
-export function buildWeeklySummary(fromDate, toDate, counts, snapshot) {
+export function buildWeeklySummary(fromDate, toDate, counts, snapshot, title = 'неделя') {
   const c = (k) => counts[k] ?? 0;
   const failed = c('alarm_no_recipient') + c('alarm_telegram_failed');
   return [
-    `📊 <b>AlaToo Guard — неделя ${fmt(fromDate)}–${fmt(toDate)}</b>`,
+    `📊 <b>AlaToo Guard — ${title} ${fmt(fromDate)}–${fmt(toDate)}</b>`,
     '',
     `⏱ Таймеры «Я вернулся»: запущено ${c('timer_started')}, отметились «вернулся» ${c('timer_checked_in')}`,
     `🚨 Тревоги: отправлено ${c('alarm_sent')}, не доставлено ${failed}` +
       (failed ? ` (нет получателя ${c('alarm_no_recipient')}, ошибка Telegram ${c('alarm_telegram_failed')})` : ''),
     `🌦 Напоминания о погоде: поставлено ${c('weather_reminder_set')}, прогнозов отправлено ${c('weather_forecast_sent')}`,
     `📍 Точки сообщества: новых ${c('report_submitted')}, ждут проверки сейчас ${snapshot.pendingReports}`,
+    `📱 Открывали приложение (устройств за день, сумма): Android ${c('open_android')}, сайт ${c('open_web')}` +
+      (c('open_ios') ? `, iPhone ${c('open_ios')}` : '') +
+      ` · языки: кырг. ${c('open_lang_ky')}, рус. ${c('open_lang_ru')}, англ. ${c('open_lang_en')}`,
     `🐞 Сбои в приложении: ${c('app_error')}`,
     `👥 Писали боту за всё время: ${snapshot.botUsers}, активных таймеров сейчас: ${snapshot.activeTimers}`
   ].join('\n');
@@ -104,17 +138,7 @@ export async function maybeSendWeeklySummary(env, nowMs, send) {
 
   const fromDate = bishkekDate(due - 7 * DAY_MS);
   const toDate = bishkekDate(due - DAY_MS);
-  const { results } = await db
-    .prepare('SELECT key, SUM(n) AS n FROM daily_counts WHERE day >= ? AND day <= ? GROUP BY key')
-    .bind(fromDate, toDate)
-    .all();
-  const counts = Object.fromEntries((results ?? []).map((r) => [r.key, Number(r.n)]));
-  const one = async (sql, ...args) => Number((await db.prepare(sql).bind(...args).first())?.n ?? 0);
-  const snapshot = {
-    pendingReports: await one("SELECT COUNT(*) AS n FROM community_reports WHERE status = 'pending'"),
-    botUsers: await one('SELECT COUNT(*) AS n FROM telegram_subscribers'),
-    activeTimers: await one("SELECT COUNT(*) AS n FROM safety_sessions WHERE status = 'active'")
-  };
+  const { counts, snapshot } = await readSummary(db, fromDate, toDate);
   await db.prepare('DELETE FROM daily_counts WHERE day < ?').bind(bishkekDate(nowMs - 400 * DAY_MS)).run();
   return send(env.ADMIN_CHAT_ID, buildWeeklySummary(fromDate, toDate, counts, snapshot));
 }

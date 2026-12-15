@@ -434,3 +434,29 @@ describe('after the alarm: "I am on it" and repeats', () => {
     expect(JSON.stringify(calls.find((c) => c.method === 'answerCallbackQuery')?.body)).toContain('Тревога сейчас не активна');
   });
 });
+
+describe('app opens and the owner\'s /stats', () => {
+  it('counts each ping by platform and language, and shows them only to the admin chat', async () => {
+    expect((await call('POST', '/api/ping', { platform: 'android', lang: 'ky' })).json).toEqual({ ok: true });
+    await call('POST', '/api/ping', { platform: 'android', lang: 'ru' });
+    await call('POST', '/api/ping', { platform: 'web', lang: 'xx' });
+    expect((await call('POST', '/api/ping', { platform: 'toaster' })).status).toBe(400);
+    expect(env.DB.sqlite.prepare("SELECT key, n FROM daily_counts WHERE key LIKE 'open_%' ORDER BY key").all()).toEqual([
+      { key: 'open_android', n: 2 },
+      { key: 'open_lang_ky', n: 1 },
+      { key: 'open_lang_ru', n: 1 },
+      { key: 'open_web', n: 1 }
+    ]);
+
+    // Someone else typing /stats gets the usual hint, not the numbers.
+    await botReceives(777, 'Azamat_KG', '/stats');
+    expect(sentTo('777').at(-1)!.text).not.toContain('AlaToo Guard — 7 дней');
+
+    (env as Record<string, unknown>).ADMIN_CHAT_ID = '900';
+    await botReceives(900, 'owner', '/stats');
+    const stats = sentTo('900').at(-1)!.text;
+    expect(stats).toContain('AlaToo Guard — 7 дней 09.12–15.12');
+    expect(stats).toContain('Android 2, сайт 1');
+    expect(stats).toContain('кырг. 1, рус. 1, англ. 0');
+  });
+});
