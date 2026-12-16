@@ -1,5 +1,5 @@
 // Google Play phone screenshots (1080x1920) from the real app, see docs/play/listing.md.
-// Run `npm run build` and `npx vite preview --port 4173` first, then for each language:
+// Run `npm run build` and `npx vite preview --port 4173` first (another port: set PREVIEW_URL), then for each language:
 //   node scripts/play-screenshots.mjs docs/play/screenshots/ru ru
 // Map tiles come from OpenFreeMap (a few dozen tiles per run); everything else is mocked.
 // The weather is an illustrative July forecast: the real one depends on the day of the run.
@@ -9,6 +9,7 @@ const [out, lang] = process.argv.slice(2);
 if (!out || !['ru', 'ky', 'en'].includes(lang)) throw new Error('usage: node scripts/play-screenshots.mjs <dir> <ru|ky|en>');
 mkdirSync(out, { recursive: true });
 const API = 'https://alatoo-guard-api.hatakasichess.workers.dev';
+const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173/';
 const T = (k) => ({ ru: { map: 'Карта', timer: 'Таймер', start: 'Вышел в горы — запустить таймер' }, ky: { map: 'Карта', timer: 'Таймер' }, en: { map: 'Map', timer: 'Timer' } })[lang][k];
 const NOW = new Date('2027-07-12T08:30:00+06:00');
 const b = await chromium.launch({ channel: 'chrome' });
@@ -42,7 +43,7 @@ await page.route('https://api.open-meteo.com/**', (r) => r.fulfill(json({
 const navBtn = (name) => page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name, exact: true });
 const shot = async (n) => { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${n}.png` }); };
 
-await page.goto('http://localhost:4173/');
+await page.goto(BASE);
 await page.waitForTimeout(1500);
 const card = page.locator('.route-card').first();
 await card.click();
@@ -88,7 +89,7 @@ await ctx2.addInitScript((l) => {
 }, lang);
 const page2 = await ctx2.newPage();
 await page2.route((u) => !['localhost', '127.0.0.1'].includes(u.hostname), (r) => r.abort());
-await page2.goto('http://localhost:4173/');
+await page2.goto(BASE);
 await page2.waitForTimeout(2500);
 const sos = page2.getByRole('button', { name: /SOS/ }).first();
 await sos.hover();
