@@ -748,11 +748,19 @@ export function RoutesView({
               : null;
             const prof = route.elevationProfile;
             const hasVariants = group.variants.length > 1;
-            const guideCheck = route.isCustom ? undefined : checkByRoute[route.id];
+            const latestCheck = route.isCustom ? undefined : checkByRoute[route.id];
+            const guideTrack = route.guideTrack;
+            // A "differs" report is settled once a guide's track from that day or later replaced the line.
+            const guideCheck =
+              latestCheck?.verdict === 'differs' && guideTrack && latestCheck.walkedOn <= guideTrack.walkedOn
+                ? undefined
+                : latestCheck;
             const guideConfirmed = guideCheck?.verdict === 'matches';
             const sourceLabel = guideConfirmed
               ? rcText.badge
-              : route.isCustom || route.sourceTag === 'gpx'
+              : guideTrack
+                ? t.sourceGuide
+                : route.isCustom || route.sourceTag === 'gpx'
                 ? t.sourceGpx
                 : route.sourceTag === 'curated'
                   ? t.sourceCurated
@@ -763,8 +771,11 @@ export function RoutesView({
             const osmRelationId = route.id.startsWith('osm-rel-') ? route.id.slice('osm-rel-'.length) : null;
             const osmAuthor = osmRelationId ? OSM_RELATION_AUTHORS[osmRelationId] : undefined;
             // Once a guide confirmed the route, "nobody has checked it" would be wrong.
-            const sourceNote =
-              guideConfirmed || route.isCustom || route.sourceTag === 'gpx'
+            const sourceNote = guideTrack
+              ? t.sourceNoteGuide
+                  .replace('{who}', `${guideTrack.guideName}${guideTrack.guideOrg ? ` (${guideTrack.guideOrg})` : ''}`)
+                  .replace('{date}', formatWalkedOn(guideTrack.walkedOn))
+              : guideConfirmed || route.isCustom || route.sourceTag === 'gpx'
                 ? null
                 : route.sourceTag === 'curated'
                   ? t.sourceNoteCurated
@@ -789,7 +800,7 @@ export function RoutesView({
                       </span>
                       <span
                         className={
-                          guideConfirmed
+                          guideConfirmed || guideTrack
                             ? 'text-emerald-300'
                             : route.sourceTag === 'curated'
                               ? 'text-amber-300'
@@ -894,7 +905,7 @@ export function RoutesView({
                     <Info className="w-3.5 h-3.5 shrink-0 mt-px text-slate-500" aria-hidden="true" />
                     <span>
                       {sourceNote}
-                      {osmRelationId && (
+                      {osmRelationId && !guideTrack && (
                         <>
                           {' '}
                           <a

@@ -121,6 +121,8 @@ export interface TranslationDict {
     sourceOsm: string;
     sourceGpx: string;
     sourceNoteCurated: string;
+    sourceGuide: string;
+    sourceNoteGuide: string;
     sourceNoteOsmBy: string;
     sourceNoteOsm: string;
     openInOsm: string;
@@ -577,6 +579,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sourceCurated: 'Гид текшериши керек',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      sourceGuide: 'Гиддин трек',
+      sourceNoteGuide:
+        'Сызык — гид {who} {date} ушул маршрутта жазып алган GPS трек. Шарттар өзгөрүшү мүмкүн — чыгардан мурун гидден тактаңыз.',
       sourceNoteCurated:
         'Болжолдуу маршрут: чекиттер кол менен коюлган, сызык OpenStreetMap ачык картасынын жолдору боюнча автоматтык түрдө салынган. Жерде эч ким текшерген эмес — чыгардан мурун гидден тактаңыз.',
       sourceNoteOsmBy:
@@ -1063,6 +1068,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sourceCurated: 'Нужна проверка гида',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      sourceGuide: 'Трек гида',
+      sourceNoteGuide:
+        'Линия — GPS-трек гида {who}, записанный на этом маршруте {date}. Условия меняются — уточните у гида перед выходом.',
       sourceNoteCurated:
         'Примерный маршрут: точки нанесены вручную, линия проложена автоматически по тропам и дорогам открытой карты OpenStreetMap. На местности никто не проверял — уточните у гида перед выходом.',
       sourceNoteOsmBy:
@@ -1549,6 +1557,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       sourceCurated: 'Needs guide check',
       sourceOsm: 'OSM',
       sourceGpx: 'GPX',
+      sourceGuide: "Guide's track",
+      sourceNoteGuide:
+        'The line is a GPS track the guide {who} recorded on this route on {date}. Conditions change — check with a guide before you go.',
       sourceNoteCurated:
         'Approximate route: points were placed by hand and the line was drawn automatically along paths and roads of the open map OpenStreetMap. Nobody has checked it on the ground — ask a guide before you go.',
       sourceNoteOsmBy:

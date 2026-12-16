@@ -83,11 +83,24 @@ export function parseRouteCheck(body, nowMs) {
 
 const escapeXml = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
 
-export function buildGpx(name, track) {
+/**
+ * The guide's track as GPX. `meta` goes into <metadata><extensions> so that
+ * scripts/apply-guide-track.mjs can put the track into the route without retyping anything.
+ */
+export function buildGpx(name, track, meta = null) {
   const pts = track
     .map(([lon, lat, alt]) => `<trkpt lat="${lat}" lon="${lon}">${alt === null ? '' : `<ele>${alt}</ele>`}</trkpt>`)
     .join('');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="AlaToo Guard" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${escapeXml(name)}</name><trkseg>${pts}</trkseg></trk></gpx>\n`;
+  const attrs = meta
+    ? Object.entries(meta)
+        .filter(([, v]) => v !== null && v !== undefined && v !== '')
+        .map(([k, v]) => ` ${k}="${escapeXml(String(v).replace(/\s+/g, ' '))}"`)
+        .join('')
+    : '';
+  const metadata = meta
+    ? `<metadata><name>${escapeXml(name)}</name><extensions><ag:check${attrs}/></extensions></metadata>`
+    : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="AlaToo Guard" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ag="https://alatoo-guard.pages.dev/gpx/1">${metadata}<trk><name>${escapeXml(name)}</name><trkseg>${pts}</trkseg></trk></gpx>\n`;
 }
 
 async function sendTelegramDocument(botToken, chatId, fileName, text, caption) {
@@ -185,7 +198,14 @@ export async function handleCreateRouteCheck(request, env, ctx, deps) {
             env.TELEGRAM_BOT_TOKEN,
             env.ADMIN_CHAT_ID,
             `${check.routeId}-${check.walkedOn}.gpx`,
-            buildGpx(`${check.routeName || check.routeId} — ${check.guideName}, ${check.walkedOn}`, check.track),
+            buildGpx(`${check.routeName || check.routeId} — ${check.guideName}, ${check.walkedOn}`, check.track, {
+              id,
+              route: check.routeId,
+              guide: check.guideName,
+              org: check.guideOrg,
+              walkedOn: check.walkedOn,
+              verdict: check.verdict
+            }),
             `GPS-трек гида: ${check.guideName}, ${check.walkedOn}`
           );
         }

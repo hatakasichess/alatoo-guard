@@ -10,6 +10,15 @@ You can report verified **Signal Spots (`O! / Beeline / Mega`)**, **Shelters**, 
 
 Every route card has an **"I'm a guide — check this route"** button. Say whether the line matches the real trail, add a note, and attach the GPS track you recorded on the **Map** tab (**Record Trail**). The check goes to `@AlaTooGuardBot` moderation; once approved, the route shows **"Checked by a guide"** with your name and the date. Your phone or Telegram is only for the moderator and is erased after the decision.
 
+**For the moderator: putting the guide's track into the route.** The bot sends the track as `<route-id>-<date>.gpx`, with the route, guide and date inside the file. After approving the check and talking to the guide:
+
+```
+node scripts/apply-guide-track.mjs ala-archa-aksai-2026-12-10.gpx --dry-run   # look at the numbers
+node scripts/apply-guide-track.mjs ala-archa-aksai-2026-12-10.gpx             # write it
+```
+
+The script cleans GPS spikes, compacts the line to 65 points, takes 16 elevations from the Open-Meteo DEM and writes `src/data/guideTracks.json`. The route then uses the guide's line, distance and time, and is labelled **"Guide's track"** with the guide's name and date; an older "differs from the trail" report on it is hidden. It warns when the track is far from the old line. A GPX from another app works too with `--route <id> --guide "Name" [--org "Org"] --date YYYY-MM-DD`. To undo: `--remove <route-id>`. Then `npm test` and commit.
+
 ## Submitting Full Routes (Pull Request / Issue)
 
 1. Open an Issue or Pull Request in `hatakasichess/alatoo-guard`.

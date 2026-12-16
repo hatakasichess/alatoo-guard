@@ -86,6 +86,7 @@ function isSameCorridorByEndpoints(a: MountainRoute, b: MountainRoute): boolean 
 
 function variantSortScore(r: MountainRoute): number {
   if (r.isCustom) return 1;
+  if (r.guideTrack) return -1;
   if (r.sourceTag === 'curated') return 0;
   if (r.sourceTag === 'osm') return 2;
   return 1;

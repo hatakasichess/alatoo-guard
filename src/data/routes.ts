@@ -4,6 +4,8 @@ import { ATLAS_NAME_OVERRIDES } from './atlasNameOverrides';
 import { describeAtlasRoute, isPlaceholderSummary } from './atlasDescriptions';
 import trailGeometriesRaw from './trailGeometries.json';
 import { HIDDEN_ROUTE_REASONS } from './hiddenRoutes';
+import guideTracksRaw from './guideTracks.json';
+import type { GuideTrackEntry } from '../utils/guideTrackImport';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
 export type RegionCode =
@@ -65,6 +67,8 @@ export interface MountainRoute {
   trackEnds?: [[number, number], [number, number]];
   elevationProfile?: number[];
   rescuePoints: RescuePoint[];
+  /** Set when the line is a guide's GPS track (src/data/guideTracks.json), not the approximate one. */
+  guideTrack?: { guideName: string; guideOrg?: string; walkedOn: string };
 }
 
 interface TrailGeometryEntry {
@@ -1180,10 +1184,33 @@ const ATLAS_ROUTES = (atlasRoutesRaw as unknown as MountainRoute[]).map((r) => {
 });
 const SEEN_ROUTE_IDS = new Set<string>(FLAGSHIP_ROUTES.map((r) => r.id));
 
+const GUIDE_TRACKS = guideTracksRaw as unknown as Record<string, GuideTrackEntry>;
+
+/** Swaps the approximate line for a guide's GPS track, made by scripts/apply-guide-track.mjs. */
+function withGuideTrack(r: MountainRoute): MountainRoute {
+  const g = GUIDE_TRACKS[r.id];
+  if (!g) return r;
+  return {
+    ...r,
+    distanceKm: g.distanceKm,
+    estimatedHours: g.estimatedHours,
+    minElevationM: g.minElevationM,
+    maxElevationM: g.maxElevationM,
+    trailhead: g.trailhead,
+    summit: g.summit,
+    bbox: g.bbox,
+    elevationProfile: g.elevationProfile,
+    polyline: g.polyline,
+    trackPointCount: undefined,
+    trackEnds: undefined,
+    guideTrack: { guideName: g.guideName, guideOrg: g.guideOrg, walkedOn: g.walkedOn }
+  };
+}
+
 export const MOUNTAIN_ROUTES: MountainRoute[] = [
   ...FLAGSHIP_ROUTES,
   ...ATLAS_ROUTES.filter((r) => !SEEN_ROUTE_IDS.has(r.id) && !(r.id in HIDDEN_ROUTE_REASONS))
-];
+].map(withGuideTrack);
 
 let routesSnapshot: MountainRoute[] | null = null;
 let tracksPromise: Promise<void> | null = null;
