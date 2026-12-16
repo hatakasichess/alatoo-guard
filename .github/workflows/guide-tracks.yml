@@ -1,0 +1,45 @@
+name: Guide tracks
+
+# Every few hours: for each guide check approved in the bot with a GPS track, and each new route a
+# guide proposed and the owner accepted, opens a pull request that puts the track into the app
+# (scripts/guide-track-prs.mjs). Closing such a pull request turns the track down for good.
+# Needs the repository secret GUIDE_TRACKS_TOKEN (the deploy-worker workflow copies it to the
+# worker) and "Allow GitHub Actions to create and approve pull requests" in Settings → Actions.
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: guide-tracks
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  pull-requests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Open pull requests for new guide tracks
+        env:
+          GUIDE_TRACKS_TOKEN: ${{ secrets.GUIDE_TRACKS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/guide-track-prs.mjs

@@ -3,6 +3,7 @@ name: Deploy Cloudflare Worker
 # Tests and deploys the API worker (cloudflare/) on every push to main that changes it.
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (template "Edit Cloudflare Workers")
 # and CLOUDFLARE_ACCOUNT_ID. Without them the job only runs the tests and skips the deploy.
+# With GUIDE_TRACKS_TOKEN set it also gives that secret to the worker (see guide-tracks.yml).
 on:
   push:
     branches: [main]
@@ -24,6 +25,7 @@ jobs:
     timeout-minutes: 15
     env:
       HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      HAS_GUIDE_TRACKS_TOKEN: ${{ secrets.GUIDE_TRACKS_TOKEN != '' }}
 
     steps:
       - name: Checkout repository
@@ -50,6 +52,15 @@ jobs:
           workingDirectory: cloudflare
           wranglerVersion: '4'
           command: deploy
+
+      - name: Give the worker the guide-tracks token
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && env.HAS_GUIDE_TRACKS_TOKEN == 'true'
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GUIDE_TRACKS_TOKEN: ${{ secrets.GUIDE_TRACKS_TOKEN }}
+        run: printf '%s' "$GUIDE_TRACKS_TOKEN" | npx --yes wrangler@4 secret put GUIDE_TRACKS_TOKEN
 
       - name: Deploy skipped
         if: env.HAS_CLOUDFLARE_TOKEN != 'true'

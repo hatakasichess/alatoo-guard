@@ -17,7 +17,20 @@ node scripts/apply-guide-track.mjs ala-archa-aksai-2026-12-10.gpx --dry-run   # 
 node scripts/apply-guide-track.mjs ala-archa-aksai-2026-12-10.gpx             # write it
 ```
 
-The script cleans GPS spikes, compacts the line to 65 points, takes 16 elevations from the Open-Meteo DEM and writes `src/data/guideTracks.json`. The route then uses the guide's line, distance and time, and is labelled **"Guide's track"** with the guide's name and date; an older "differs from the trail" report on it is hidden. It warns when the track is far from the old line. A GPX from another app works too with `--route <id> --guide "Name" [--org "Org"] --date YYYY-MM-DD`. To undo: `--remove <route-id>`. Then `npm test` and commit.
+The script cleans GPS spikes, compacts the line to 65 points, takes 16 elevations from the Open-Meteo DEM and writes `src/data/guideTracks.json`. The route then uses the guide's line, distance and time, and is labelled **"Guide's track"** with the guide's name and date; an older "differs from the trail" report on it is hidden. It warns when the track is far from the old line. A GPX from another app works too with `--route <id> --guide "Name" [--org "Org"] --date YYYY-MM-DD`. To undo: `--remove <route-id>`. Then `npm test` and commit. A route hidden after the audit (`src/data/hiddenRoutes.ts`) comes back once it has a guide's track.
+
+## Guides: Suggest a New Route
+
+Under the route list, **"I'm a guide — suggest a new route"** opens a form: route name, difficulty, description, your name, organisation and contact, the date, and the GPS track you recorded (required: it becomes the route line). The bot sends it to the moderator with **Accept / Reject** buttons and the track as `new-route-<date>-<id>.gpx`. `node scripts/apply-guide-track.mjs <file>.gpx` adds it to `src/data/guideRoutes.json` as `guide-<id>`: region from the nearest route, kinds (lake, waterfall, pass…) from the name, an English name transliterated until someone translates it. It warns when most of the track runs along an existing route — then it is better as a guide track for that route.
+
+## Automatic Pull Requests
+
+The **Guide tracks** workflow (`.github/workflows/guide-tracks.yml`) runs every three hours. For every check approved in the bot that carries a track, and every accepted new route, it runs the script and opens a pull request with the numbers, a map link and a checklist. Merge it to publish; close it to turn the track down for good. One-time setup:
+
+1. Add a repository secret `GUIDE_TRACKS_TOKEN`: any random string of 32+ characters. The deploy-worker workflow copies it to the worker on its next run (run it by hand once).
+2. Settings → Actions → General → Workflow permissions: tick **Allow GitHub Actions to create and approve pull requests**.
+
+Without the secret the workflow does nothing and the bot shows the manual command instead.
 
 ## Submitting Full Routes (Pull Request / Issue)
 
