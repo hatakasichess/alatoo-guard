@@ -24,6 +24,12 @@ import {
   handleRouteCheckDecision
 } from './routeChecks.js';
 import {
+  cleanupRouteProposals,
+  handleCreateRouteProposal,
+  handleGetGuideTracks,
+  handleRouteProposalDecision
+} from './routeProposals.js';
+import {
   HIKER_I18N,
   addWatcher,
   ensurePeopleTables,
@@ -2181,6 +2187,11 @@ async function handleTelegramWebhook(request, env, ctx) {
       return jsonResponse(request, { ok: true });
     }
 
+    if (dataStr.startsWith('rp_approve:') || dataStr.startsWith('rp_reject:')) {
+      await handleRouteProposalDecision(env, ctx, cb, routeCheckDeps());
+      return jsonResponse(request, { ok: true });
+    }
+
     if (dataStr.startsWith('mod_approve:') || dataStr.startsWith('mod_reject:')) {
       const isAdmin =
         Boolean(env.ADMIN_CHAT_ID) &&
@@ -2678,6 +2689,7 @@ async function runOverdueCheck(env) {
     .run();
   await env.DB.prepare('DELETE FROM rate_limits WHERE reset_at <= ?').bind(now).run();
   await cleanupRouteChecks(env.DB, now);
+  await cleanupRouteProposals(env.DB, now);
   await env.DB.prepare(
     'DELETE FROM report_confirmations WHERE report_id NOT IN (SELECT id FROM community_reports)'
   ).run();
@@ -2854,6 +2866,14 @@ export default {
 
       if (request.method === 'POST' && path === '/api/route-checks') {
         return await handleCreateRouteCheck(request, env, ctx, routeCheckDeps());
+      }
+
+      if (request.method === 'POST' && path === '/api/route-proposals') {
+        return await handleCreateRouteProposal(request, env, ctx, routeCheckDeps());
+      }
+
+      if (request.method === 'GET' && path === '/api/guide-tracks') {
+        return await handleGetGuideTracks(request, env, routeCheckDeps());
       }
 
       if (request.method === 'POST' && path === '/api/ping') {

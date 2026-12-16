@@ -55,8 +55,9 @@ export const ROUTE_CHECK_TEXT: Record<
       `Жазылган тректи тиркөө: ${points} чекит, ${km} км` +
       (share === null ? '' : `, ${share}% маршрут сызыгына жакын`),
     trackNone: (recordBtn, mapTab) =>
-      `Жазылган трек жок. Аны «${mapTab}» өтмөгүндө «${recordBtn}» баскычы менен жазса болот. Трек модераторго текшерүүнү ырастоого жардам берет.`,
-    consent: 'Атым жана уюмум колдонмодо маршруттун жанында көрсөтүлүшүнө макулмун',
+      `Жазылган трек жок. Аны «${mapTab}» өтмөгүндө «${recordBtn}» баскычы менен жазса болот. Трек модераторго текшерүүнү ырастоого жардам берет, ал эми сызык туура эмес болсо, аны оңдойт.`,
+    consent:
+      'Атым жана уюмум колдонмодо маршруттун жанында көрсөтүлүшүнө, ал эми тиркелген трек маршруттун сызыгы болуп калышына макулмун',
     submit: 'Текшерүүгө жөнөтүү',
     sending: 'Жөнөтүлүүдө…',
     sent: 'Рахмат! Текшерүү модераторго жөнөтүлдү. Жарыялоодон мурун ал сиз менен байланышышы мүмкүн.',
@@ -89,8 +90,9 @@ export const ROUTE_CHECK_TEXT: Record<
       `Приложить записанный трек: ${points} точек, ${km} км` +
       (share === null ? '' : `, ${share}% рядом с линией маршрута`),
     trackNone: (recordBtn, mapTab) =>
-      `Записанного трека нет. Его можно записать на вкладке «${mapTab}» кнопкой «${recordBtn}». Трек помогает модератору подтвердить проверку.`,
-    consent: 'Я согласен, что моё имя и организация будут показаны в приложении рядом с маршрутом',
+      `Записанного трека нет. Его можно записать на вкладке «${mapTab}» кнопкой «${recordBtn}». Трек помогает модератору подтвердить проверку, а если линия неверна — исправить её.`,
+    consent:
+      'Я согласен, что моё имя и организация будут показаны в приложении рядом с маршрутом, а приложенный трек может стать линией маршрута',
     submit: 'Отправить на проверку',
     sending: 'Отправляем…',
     sent: 'Спасибо! Проверка отправлена модератору. Перед публикацией он может с вами связаться.',
@@ -123,8 +125,9 @@ export const ROUTE_CHECK_TEXT: Record<
       `Attach the recorded track: ${points} points, ${km} km` +
       (share === null ? '' : `, ${share}% close to the route line`),
     trackNone: (recordBtn, mapTab) =>
-      `No recorded track. You can record one on the ${mapTab} tab with "${recordBtn}". A track helps the moderator confirm the check.`,
-    consent: 'I agree that my name and organisation are shown in the app next to the route',
+      `No recorded track. You can record one on the ${mapTab} tab with "${recordBtn}". A track helps the moderator confirm the check and, if the line is wrong, fix it.`,
+    consent:
+      'I agree that my name and organisation are shown in the app next to the route, and that an attached track may become the route line',
     submit: 'Send for review',
     sending: 'Sending…',
     sent: 'Thank you! The check went to the moderator, who may contact you before publishing it.',

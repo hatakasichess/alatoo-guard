@@ -276,3 +276,115 @@ export function buildGuideTrackEntry(
   if (who.guideOrg) entry.guideOrg = who.guideOrg;
   return entry;
 }
+
+type Lang3 = { ky: string; ru: string; en: string };
+
+/** Route kinds from the name and size, the same rules the atlas build uses for OSM trails. */
+export function classifyRoute(name: string, distanceKm: number, maxElevationM: number): string[] {
+  const cats = new Set<string>();
+  const txt = name.toLowerCase();
+  cats.add(distanceKm >= 14 ? 'multi_day' : 'day_hike');
+  if (/(озер|көл|кол|lake|kul|кель)/.test(txt)) cats.add('lake');
+  if (/(водопад|шаркырат|waterfall)/.test(txt)) cats.add('waterfall');
+  if (/(перевал|ашуу|пик|чоку|pass|peak)/.test(txt) || maxElevationM >= 3600) cats.add('summit_pass');
+  if (/(каньон|ущел|капчыгай|canyon|gorge)/.test(txt)) cats.add('canyon_gorge');
+  if (/(источник|арашан|ысык|spring)/.test(txt)) cats.add('hot_spring');
+  return [...cats];
+}
+
+const TRANSLIT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l',
+  м: 'm', н: 'n', ң: 'ng', о: 'o', ө: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ү: 'u', ф: 'f', х: 'kh',
+  ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya'
+};
+
+/** Cyrillic (Russian and Kyrgyz) to Latin letters: a stand-in English name until someone translates it. */
+export function transliterate(s: string): string {
+  return [...s]
+    .map((ch) => {
+      const lower = ch.toLowerCase();
+      const out = TRANSLIT[lower];
+      if (out === undefined) return ch;
+      return ch === lower || out === '' ? out : out[0].toUpperCase() + out.slice(1);
+    })
+    .join('');
+}
+
+/** The guide's name in all three languages: the original, a Russian spelling of Kyrgyz letters, a transliteration. */
+export function namesFrom(name: string, lang: string): Lang3 {
+  if (lang === 'en') return { ky: name, ru: name, en: name };
+  const ru = lang === 'ky' ? name.replace(/[өӨүҮңҢ]/g, (c) => ({ ө: 'о', Ө: 'О', ү: 'у', Ү: 'У', ң: 'н', Ң: 'Н' })[c] ?? c) : name;
+  return { ky: name, ru, en: transliterate(name) };
+}
+
+const DEFAULT_SUMMARY: Lang3 = {
+  ky: 'Гид сунуштаган маршрут. Чыгардан мурун гидден тактаңыз.',
+  ru: 'Маршрут, предложенный гидом. Уточните у гида перед выходом.',
+  en: 'A route suggested by a guide. Check with a guide before you go.'
+};
+
+/**
+ * A whole new route from a guide's proposal. The name and description come in the guide's
+ * language and are copied to all three until someone translates them in the pull request.
+ */
+export function buildNewRoute(
+  points: GpxPoint[],
+  profile: number[],
+  p: {
+    id: string;
+    name: string;
+    /** The language the guide wrote the name and description in. */
+    lang?: string;
+    description?: string;
+    difficulty: 'easy' | 'moderate' | 'hard';
+    guideName: string;
+    guideOrg?: string;
+    walkedOn: string;
+    regionCode: string;
+    region: Lang3;
+  }
+): Record<string, unknown> {
+  const geo = buildGuideTrackEntry(points, profile, p);
+  const same = (s: string): Lang3 => ({ ky: s, ru: s, en: s });
+  const shortId = p.id.replace(/^guide-/, '').toUpperCase();
+  return {
+    id: p.id,
+    smsCode: `G-${shortId}`.slice(0, 12),
+    regionCode: p.regionCode,
+    activityTypes: classifyRoute(p.name, geo.distanceKm, geo.maxElevationM),
+    sourceTag: 'curated',
+    region: p.region,
+    name: namesFrom(p.name, p.lang ?? 'ru'),
+    summary: p.description ? same(p.description) : DEFAULT_SUMMARY,
+    difficulty: p.difficulty,
+    distanceKm: geo.distanceKm,
+    estimatedHours: geo.estimatedHours,
+    minElevationM: geo.minElevationM,
+    maxElevationM: geo.maxElevationM,
+    trailhead: geo.trailhead,
+    summit: geo.summit,
+    bbox: geo.bbox,
+    elevationProfile: geo.elevationProfile,
+    polyline: geo.polyline,
+    rescuePoints: [
+      {
+        id: `${p.id}-start-sig`,
+        type: 'signal',
+        lat: geo.trailhead.lat,
+        lon: geo.trailhead.lon,
+        elevationM: profile[0],
+        name: {
+          ky: 'Башталыш чекити (GPS/Таймер)',
+          ru: 'Старт маршрута (Ориентир / Связь у входа)',
+          en: 'Trailhead (Start & Check-in Point)'
+        },
+        note: {
+          ky: 'Чыгар алдында коопсуздук таймерин күйгүзүңүз.',
+          ru: 'Удобная точка старта; включите таймер безопасности перед подъёмом.',
+          en: 'Recommended trailhead to arm the safety timer before ascending.'
+        }
+      }
+    ],
+    guideTrack: { guideName: p.guideName, ...(p.guideOrg ? { guideOrg: p.guideOrg } : {}), walkedOn: p.walkedOn }
+  };
+}

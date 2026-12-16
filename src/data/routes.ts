@@ -5,6 +5,7 @@ import { describeAtlasRoute, isPlaceholderSummary } from './atlasDescriptions';
 import trailGeometriesRaw from './trailGeometries.json';
 import { HIDDEN_ROUTE_REASONS } from './hiddenRoutes';
 import guideTracksRaw from './guideTracks.json';
+import guideRoutesRaw from './guideRoutes.json';
 import type { GuideTrackEntry } from '../utils/guideTrackImport';
 
 export type RescuePointType = 'signal' | 'shelter' | 'water' | 'hazard';
@@ -1185,6 +1186,8 @@ const ATLAS_ROUTES = (atlasRoutesRaw as unknown as MountainRoute[]).map((r) => {
 const SEEN_ROUTE_IDS = new Set<string>(FLAGSHIP_ROUTES.map((r) => r.id));
 
 const GUIDE_TRACKS = guideTracksRaw as unknown as Record<string, GuideTrackEntry>;
+/** New routes that guides proposed, added by scripts/apply-guide-track.mjs. */
+const GUIDE_ROUTES = guideRoutesRaw as unknown as MountainRoute[];
 
 /** Swaps the approximate line for a guide's GPS track, made by scripts/apply-guide-track.mjs. */
 function withGuideTrack(r: MountainRoute): MountainRoute {
@@ -1207,9 +1210,13 @@ function withGuideTrack(r: MountainRoute): MountainRoute {
   };
 }
 
+// A hidden route comes back once a guide's track replaces the line that got it hidden.
 export const MOUNTAIN_ROUTES: MountainRoute[] = [
   ...FLAGSHIP_ROUTES,
-  ...ATLAS_ROUTES.filter((r) => !SEEN_ROUTE_IDS.has(r.id) && !(r.id in HIDDEN_ROUTE_REASONS))
+  ...ATLAS_ROUTES.filter(
+    (r) => !SEEN_ROUTE_IDS.has(r.id) && (!(r.id in HIDDEN_ROUTE_REASONS) || r.id in GUIDE_TRACKS)
+  ),
+  ...GUIDE_ROUTES
 ].map(withGuideTrack);
 
 let routesSnapshot: MountainRoute[] | null = null;

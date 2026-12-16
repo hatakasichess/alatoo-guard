@@ -24,7 +24,8 @@ import {
   BadgeCheck,
   Trash2,
   Instagram,
-  X
+  X,
+  MapPinPlus
 } from 'lucide-react';
 import { type MountainRoute, type RegionCode, type RouteCategory, withRouteTrack } from '../../data/routes';
 import { db, type OfflinePackRecord } from '../../db/database';
@@ -45,6 +46,7 @@ import { TRANSLATIONS } from '../../i18n/translations';
 import { useRouteChecks } from '../../services/routeChecks';
 import { formatWalkedOn, latestCheckByRoute } from '../../utils/routeCheck';
 import { ROUTE_CHECK_TEXT } from './routeCheckText';
+import { ROUTE_PROPOSAL_TEXT } from './routeProposalText';
 import { bishkekMonth, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
 import {
   filterAndSortCorridors,
@@ -56,6 +58,9 @@ import { publicAppOrigin } from '../../utils/publicOrigin';
 // Story rendering (canvas + map tiles) loads only when someone opens the story preview.
 const RouteCheckModal = lazy(() =>
   import('./RouteCheckModal').then((m) => ({ default: m.RouteCheckModal }))
+);
+const RouteProposalModal = lazy(() =>
+  import('./RouteProposalModal').then((m) => ({ default: m.RouteProposalModal }))
 );
 const StoryPreviewModal = lazy(() =>
   import('../../components/StoryPreviewModal').then((m) => ({ default: m.StoryPreviewModal }))
@@ -384,6 +389,8 @@ export function RoutesView({
 
   const [storyRoute, setStoryRoute] = useState<MountainRoute | null>(null);
   const [checkRoute, setCheckRoute] = useState<MountainRoute | null>(null);
+  const [proposeOpen, setProposeOpen] = useState(false);
+  const rpText = ROUTE_PROPOSAL_TEXT[lang];
   const routeChecks = useRouteChecks();
   const checkByRoute = useMemo(() => latestCheckByRoute(routeChecks), [routeChecks]);
   const rcText = ROUTE_CHECK_TEXT[lang];
@@ -1256,6 +1263,37 @@ export function RoutesView({
             </button>
           )}
         </div>
+      )}
+
+      <div className="surface-card p-4 space-y-2.5">
+        <div className="flex items-start gap-2.5">
+          <MapPinPlus className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <div className="text-sm font-semibold text-white">{rpText.cardTitle}</div>
+            <p className="text-xs text-slate-400 leading-relaxed mt-0.5">{rpText.cardText}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setProposeOpen(true)}
+          aria-haspopup="dialog"
+          className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.03] ring-1 ring-inset ring-emerald-400/20 text-emerald-200 text-xs font-medium px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span>{rpText.openBtn}</span>
+        </button>
+      </div>
+
+      {proposeOpen && (
+        <Suspense fallback={null}>
+          <RouteProposalModal
+            lang={lang}
+            difficultyLabels={t.difficulty}
+            recordBtnLabel={TRANSLATIONS[lang].map.startTracking}
+            mapTabLabel={TRANSLATIONS[lang].tabs.map}
+            onClose={() => setProposeOpen(false)}
+          />
+        </Suspense>
       )}
 
       {checkRoute && (

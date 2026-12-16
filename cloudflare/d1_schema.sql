@@ -162,3 +162,21 @@ CREATE TABLE IF NOT EXISTS route_checks (
   created_at INTEGER NOT NULL,
   decided_at INTEGER
 );
+
+-- New routes proposed by guides (cloudflare/routeProposals.js). The contact is erased once decided.
+CREATE TABLE IF NOT EXISTS route_proposals (
+  id TEXT PRIMARY KEY,
+  route_name TEXT NOT NULL,
+  lang TEXT NOT NULL DEFAULT 'ru',
+  difficulty TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  guide_name TEXT NOT NULL,
+  guide_org TEXT NOT NULL DEFAULT '',
+  guide_contact TEXT,
+  walked_on TEXT NOT NULL,
+  track_json TEXT NOT NULL,
+  track_km REAL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);

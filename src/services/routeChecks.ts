@@ -66,12 +66,26 @@ export interface RouteCheckSubmission {
   nearShare?: number | null;
 }
 
-export async function submitRouteCheck(
-  body: RouteCheckSubmission
-): Promise<'ok' | 'offline' | 'rate_limited' | 'error'> {
+export interface RouteProposalSubmission {
+  routeName: string;
+  lang: 'ky' | 'ru' | 'en';
+  difficulty: 'easy' | 'moderate' | 'hard';
+  description: string;
+  guideName: string;
+  guideOrg: string;
+  guideContact: string;
+  walkedOn: string;
+  consent: true;
+  track: Array<[number, number, number | null]>;
+  trackKm: number;
+}
+
+type SubmitResult = 'ok' | 'offline' | 'rate_limited' | 'error';
+
+async function post(path: string, body: unknown): Promise<SubmitResult> {
   if (!navigator.onLine) return 'offline';
   try {
-    const res = await fetch(`${API_BASE_URL}/api/route-checks`, {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -82,4 +96,13 @@ export async function submitRouteCheck(
   } catch {
     return 'error';
   }
+}
+
+export function submitRouteCheck(body: RouteCheckSubmission): Promise<SubmitResult> {
+  return post('/api/route-checks', body);
+}
+
+/** A route that is not in the app, with the guide's track as its line. */
+export function submitRouteProposal(body: RouteProposalSubmission): Promise<SubmitResult> {
+  return post('/api/route-proposals', body);
 }

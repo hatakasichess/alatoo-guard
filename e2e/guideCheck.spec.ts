@@ -57,3 +57,68 @@ test('a guide sends a route check, and an approved check marks the route as chec
     consent: true
   });
 });
+
+test('a guide suggests a new route with the recorded track', async ({ page }) => {
+  let sent: Record<string, unknown> | null = null;
+  await openApp(page, '/', async () => {
+    await page.route(`${api}/api/route-proposals`, async (r) => {
+      sent = r.request().postDataJSON();
+      return r.fulfill({ json: { ok: true, id: 'p1', status: 'pending' } });
+    });
+  });
+
+  // Without a recorded track the route cannot be drawn, so it cannot be sent.
+  await page.getByRole('button', { name: 'Я гид — предложить новый маршрут' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Новый маршрут от гида' });
+  await expect(dialog.getByText('Записанного трека нет', { exact: false })).toBeVisible();
+  await dialog.getByLabel('Название маршрута').fill('Ущелье Тест-Суу — водопад');
+  await dialog.getByRole('button', { name: 'Средний' }).click();
+  await dialog.getByLabel('Ваше имя').fill('Айгуль');
+  await dialog.getByLabel(/Телефон или Telegram/).fill('@aigul_guide');
+  await dialog.getByLabel(/записанный трек будут показаны/).check();
+  await expect(dialog.getByRole('button', { name: 'Отправить маршрут' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Закрыть' }).click();
+
+  // A track recorded on the Map tab (25 points).
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('alatoo-guard-db');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('breadcrumbs', 'readwrite');
+          const store = tx.objectStore('breadcrumbs');
+          for (let i = 0; i < 25; i++) {
+            store.add({ sessionId: 's1', timestamp: 1_700_000_000_000 + i * 30_000, lat: 42.5 + i * 0.0005, lon: 74.5 + i * 0.001, alt: 2000 + i * 10, accuracy: 8 });
+          }
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      })
+  );
+
+  await page.getByRole('button', { name: 'Я гид — предложить новый маршрут' }).click();
+  dialog = page.getByRole('dialog', { name: 'Новый маршрут от гида' });
+  await expect(dialog.getByText('Будет отправлен записанный трек: 25 точек', { exact: false })).toBeVisible();
+  await dialog.getByLabel('Название маршрута').fill('Ущелье Тест-Суу — водопад');
+  await dialog.getByRole('button', { name: 'Средний' }).click();
+  await dialog.getByLabel('Ваше имя').fill('Айгуль');
+  await dialog.getByLabel(/Телефон или Telegram/).fill('@aigul_guide');
+  await dialog.getByLabel('Описание').fill('Тропа вдоль реки');
+  await dialog.getByLabel(/записанный трек будут показаны/).check();
+  await dialog.getByRole('button', { name: 'Отправить маршрут' }).click();
+  await expect(dialog.getByText('Маршрут отправлен модератору', { exact: false })).toBeVisible();
+  expect(sent).toMatchObject({
+    routeName: 'Ущелье Тест-Суу — водопад',
+    lang: 'ru',
+    difficulty: 'moderate',
+    description: 'Тропа вдоль реки',
+    guideName: 'Айгуль',
+    guideContact: '@aigul_guide',
+    consent: true
+  });
+  expect((sent as unknown as { track: unknown[] }).track).toHaveLength(25);
+});

@@ -5,11 +5,11 @@ import { HIDDEN_ROUTE_REASONS } from './hiddenRoutes';
 import atlasRoutesRaw from './atlasRoutes.json';
 
 describe('hidden routes', () => {
-  it('names only routes that exist, and none of them is shown', () => {
+  it('names only routes that exist, and none of them is shown without a guide track', () => {
     const atlasIds = new Set((atlasRoutesRaw as Array<{ id: string }>).map((r) => r.id));
     const hidden = Object.keys(HIDDEN_ROUTE_REASONS);
     expect(hidden.filter((id) => !atlasIds.has(id))).toEqual([]);
-    expect(MOUNTAIN_ROUTES.filter((r) => hidden.includes(r.id)).map((r) => r.id)).toEqual([]);
+    expect(MOUNTAIN_ROUTES.filter((r) => hidden.includes(r.id) && !r.guideTrack).map((r) => r.id)).toEqual([]);
   });
 });
 

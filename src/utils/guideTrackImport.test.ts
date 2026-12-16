@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_ROUTE_POINTS,
   buildGuideTrackEntry,
+  buildNewRoute,
+  classifyRoute,
+  namesFrom,
+  transliterate,
   cleanTrack,
   estimateHours,
   gpxProfile,
@@ -95,5 +99,42 @@ describe('route geometry', () => {
     expect(estimateHours(3.2, [2000, 2580, 2500])).toBe(2);
     const [minLon, minLat, maxLon, maxLat] = e.bbox;
     expect(e.polyline.every(([lon, lat]) => lon >= minLon && lon <= maxLon && lat >= minLat && lat <= maxLat)).toBe(true);
+  });
+});
+
+describe('new routes from guides', () => {
+  it('fills the three names from the guide language', () => {
+    expect(transliterate('Ущелье Кашка-Суу — Шаркыратма')).toBe('Ushchele Kashka-Suu — Sharkyratma');
+    expect(namesFrom('Көк-Жар ашуусу', 'ky')).toEqual({ ky: 'Көк-Жар ашуусу', ru: 'Кок-Жар ашуусу', en: 'Kok-Zhar ashuusu' });
+    expect(namesFrom('Ущелье Ала-Тоо', 'ru')).toEqual({ ky: 'Ущелье Ала-Тоо', ru: 'Ущелье Ала-Тоо', en: 'Ushchele Ala-Too' });
+    expect(namesFrom('Ala-Too gorge', 'en').en).toBe('Ala-Too gorge');
+  });
+
+  it('classifies by name, length and height like the atlas', () => {
+    expect(classifyRoute('Озеро Кол-Тор', 5, 2700)).toEqual(['day_hike', 'lake']);
+    expect(classifyRoute('Траверс', 20, 3900)).toEqual(['multi_day', 'summit_pass']);
+  });
+
+  it('builds a full route with a start point and the guide', () => {
+    const r = buildNewRoute(walk(), Array.from({ length: 16 }, (_, i) => 2100 + i * 40), {
+      id: 'guide-ab12cd34',
+      name: 'Ущелье Тест — водопад',
+      lang: 'ru',
+      difficulty: 'moderate',
+      guideName: 'Айгуль',
+      walkedOn: '2026-12-10',
+      regionCode: 'chuy',
+      region: { ky: 'Чүй облусу', ru: 'Чуйская обл.', en: 'Chuy Region' }
+    });
+    expect(r).toMatchObject({
+      id: 'guide-ab12cd34',
+      smsCode: 'G-AB12CD34',
+      regionCode: 'chuy',
+      difficulty: 'moderate',
+      activityTypes: ['day_hike', 'waterfall', 'canyon_gorge'],
+      summary: { ru: 'Маршрут, предложенный гидом. Уточните у гида перед выходом.' },
+      guideTrack: { guideName: 'Айгуль', walkedOn: '2026-12-10' }
+    });
+    expect((r.rescuePoints as Array<{ id: string }>)[0].id).toBe('guide-ab12cd34-start-sig');
   });
 });

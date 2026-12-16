@@ -7,8 +7,8 @@ import { compareTrackToRoute, trackForUpload } from '../../utils/routeCheck';
 import { bishkekDay } from '../../services/dailyPing';
 import type { Language } from '../../utils/geo';
 import { ROUTE_CHECK_TEXT } from './routeCheckText';
+import { loadGuideProfile, saveGuideProfile } from './guideProfile';
 
-const GUIDE_KEY = 'alatoo_guard_guide_profile';
 const MIN_TRACK_POINTS = 20;
 
 interface Props {
@@ -25,19 +25,10 @@ interface TrackInfo {
   nearShare: number | null;
 }
 
-function savedProfile(): { name: string; org: string; contact: string } {
-  try {
-    const p = JSON.parse(localStorage.getItem(GUIDE_KEY) ?? '{}');
-    return { name: String(p.name ?? ''), org: String(p.org ?? ''), contact: String(p.contact ?? '') };
-  } catch {
-    return { name: '', org: '', contact: '' };
-  }
-}
-
 export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onClose }: Props) {
   const tx = ROUTE_CHECK_TEXT[lang];
   const today = bishkekDay(Date.now());
-  const [profile] = useState(savedProfile);
+  const [profile] = useState(loadGuideProfile);
   const [guideName, setGuideName] = useState(profile.name);
   const [guideOrg, setGuideOrg] = useState(profile.org);
   const [guideContact, setGuideContact] = useState(profile.contact);
@@ -72,10 +63,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
     if (!canSend) return;
     setError(null);
     setState('sending');
-    localStorage.setItem(
-      GUIDE_KEY,
-      JSON.stringify({ name: guideName.trim(), org: guideOrg.trim(), contact: guideContact.trim() })
-    );
+    saveGuideProfile({ name: guideName, org: guideOrg, contact: guideContact });
     const withTrack = track && attachTrack;
     const result = await submitRouteCheck({
       routeId: route.id,

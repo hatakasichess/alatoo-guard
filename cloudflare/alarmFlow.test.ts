@@ -524,3 +524,94 @@ describe('guide checks of routes', () => {
     expect(calls.find((c) => c.method === 'editMessageText')?.text).toContain('ПРОВЕРКА ОПУБЛИКОВАНА');
   });
 });
+
+describe('new routes from guides and the guide-tracks feed', () => {
+  const TOKEN_HDR = { Authorization: `Bearer ${'t'.repeat(24)}` };
+  const track = (n: number) => Array.from({ length: n }, (_, i) => [74.5 + i * 0.001, 42.5 + i * 0.0005, 2000 + i * 10]);
+  const proposal = (overrides: Record<string, unknown> = {}) => ({
+    routeName: 'Ущелье Кашка-Суу — водопад',
+    lang: 'ru',
+    difficulty: 'moderate',
+    description: 'Тропа вдоль реки, брод в начале',
+    guideName: 'Айгуль Т.',
+    guideOrg: 'Альпклуб',
+    guideContact: '@aigul_guide',
+    walkedOn: '2026-12-10',
+    consent: true,
+    track: track(25),
+    trackKm: 4.2,
+    ...overrides
+  });
+  const tap = (fromId: number, data: string) =>
+    call(
+      'POST',
+      '/api/telegram/webhook',
+      { update_id: 3, callback_query: { id: 'cb-rp', from: { id: fromId, first_name: 'Owner' }, data, message: { message_id: 11, chat: { id: fromId } } } },
+      { 'X-Telegram-Bot-Api-Secret-Token': WEBHOOK_SECRET }
+    );
+
+  it('needs a track, goes to the owner, and once accepted reaches the workflow without the contact', async () => {
+    (env as Record<string, unknown>).ADMIN_CHAT_ID = '900';
+    expect((await call('POST', '/api/route-proposals', proposal({ track: undefined }))).status).toBe(400);
+    expect((await call('POST', '/api/route-proposals', proposal({ track: track(10) }))).status).toBe(400);
+    expect((await call('POST', '/api/route-proposals', proposal({ difficulty: 'extreme' }))).status).toBe(400);
+
+    const sent = await call('POST', '/api/route-proposals', proposal());
+    expect(sent.json).toMatchObject({ ok: true, status: 'pending' });
+    const card = sentTo('900').at(-1)!;
+    expect(card.text).toContain('НОВЫЙ МАРШРУТ ОТ ГИДА');
+    expect(card.text).toContain('@aigul_guide');
+    expect(sentTo('900', 'sendDocument')).toHaveLength(1);
+
+    // The feed does not exist until the secret is set, and needs it.
+    expect((await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).status).toBe(404);
+    (env as Record<string, unknown>).GUIDE_TRACKS_TOKEN = 't'.repeat(24);
+    expect((await call('GET', '/api/guide-tracks')).status).toBe(401);
+    expect((await call('GET', '/api/guide-tracks', undefined, { Authorization: `Bearer ${'x'.repeat(24)}` })).status).toBe(401);
+    expect((await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).json).toEqual({ ok: true, checks: [], proposals: [] });
+
+    await tap(777, `rp_approve:${sent.json.id}`);
+    expect(((await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).json.proposals as unknown[]).length).toBe(0);
+
+    await tap(900, `rp_approve:${sent.json.id}`);
+    const feed = (await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).json;
+    const [p] = feed.proposals as Array<Record<string, unknown>>;
+    expect(p).toMatchObject({
+      id: sent.json.id,
+      routeName: 'Ущелье Кашка-Суу — водопад',
+      lang: 'ru',
+      difficulty: 'moderate',
+      guideName: 'Айгуль Т.',
+      guideOrg: 'Альпклуб',
+      walkedOn: '2026-12-10'
+    });
+    expect(p.track).toHaveLength(25);
+    expect(JSON.stringify(feed)).not.toContain('aigul_guide');
+    expect(env.DB.sqlite.prepare('SELECT guide_contact FROM route_proposals').get()).toEqual({ guide_contact: null });
+    const edited = calls.filter((c) => c.method === 'editMessageText').at(-1)!.text;
+    expect(edited).toContain('НОВЫЙ МАРШРУТ ПРИНЯТ');
+    expect(edited).toContain('PR');
+  });
+
+  it('lists approved guide checks that carry a track', async () => {
+    (env as Record<string, unknown>).ADMIN_CHAT_ID = '900';
+    (env as Record<string, unknown>).GUIDE_TRACKS_TOKEN = 't'.repeat(24);
+    const body = {
+      routeId: 'kegeti-waterfall-easy',
+      routeName: 'Кегети',
+      guideName: 'Бакыт',
+      guideContact: '+996 555 000 111',
+      walkedOn: '2026-12-10',
+      verdict: 'differs',
+      consent: true
+    };
+    const withTrack = await call('POST', '/api/route-checks', { ...body, track: track(30) });
+    const without = await call('POST', '/api/route-checks', body);
+    await tap(900, `rc_approve:${withTrack.json.id}`);
+    await tap(900, `rc_approve:${without.json.id}`);
+    const checks = (await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).json.checks as Array<Record<string, unknown>>;
+    expect(checks.map((c) => c.id)).toEqual([withTrack.json.id]);
+    expect(checks[0]).toMatchObject({ routeId: 'kegeti-waterfall-easy', verdict: 'differs', guideName: 'Бакыт' });
+    expect(checks[0].track).toHaveLength(30);
+  });
+});

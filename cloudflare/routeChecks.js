@@ -32,7 +32,7 @@ export async function ensureRouteChecksTable(db) {
     .run();
 }
 
-const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+export const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** Track as [[lon, lat, alt|null], ...] inside Kyrgyzstan, thinned to at most MAX_TRACK_POINTS. */
 export function parseTrack(raw) {
@@ -103,7 +103,7 @@ export function buildGpx(name, track, meta = null) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="AlaToo Guard" xmlns="http://www.topografix.com/GPX/1/1" xmlns:ag="https://alatoo-guard.pages.dev/gpx/1">${metadata}<trk><name>${escapeXml(name)}</name><trkseg>${pts}</trkseg></trk></gpx>\n`;
 }
 
-async function sendTelegramDocument(botToken, chatId, fileName, text, caption) {
+export async function sendTelegramDocument(botToken, chatId, fileName, text, caption) {
   try {
     const form = new FormData();
     form.append('chat_id', String(chatId));
@@ -271,6 +271,15 @@ export async function handleRouteCheckDecision(env, ctx, cb, deps) {
     nearShare: row.near_share
   };
   const header = status === 'approved' ? '✅ <b>ПРОВЕРКА ОПУБЛИКОВАНА</b>' : '❌ <b>ПРОВЕРКА ОТКЛОНЕНА</b>';
+  const lines = checkLines(check, deps.escapeHtml, header);
+  if (status === 'approved' && check.track) {
+    lines.push(
+      '',
+      env.GUIDE_TRACKS_TOKEN
+        ? 'GitHub в течение нескольких часов откроет PR, который заменит линию маршрута треком гида.'
+        : 'Чтобы заменить линию маршрута треком гида: node scripts/apply-guide-track.mjs <файл>.gpx'
+    );
+  }
   const tasks = [
     deps.answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, status === 'approved' ? 'Опубликовано' : 'Отклонено')
   ];
@@ -280,7 +289,7 @@ export async function handleRouteCheckDecision(env, ctx, cb, deps) {
         env.TELEGRAM_BOT_TOKEN,
         String(cb.message.chat.id),
         cb.message.message_id,
-        checkLines(check, deps.escapeHtml, header).join('\n')
+        lines.join('\n')
       )
     );
   }
