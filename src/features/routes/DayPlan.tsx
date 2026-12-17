@@ -72,19 +72,19 @@ export function DayPlan({
 
         <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-xs">
           <div>
-            <div className="text-[11px] text-slate-400">{fillTemplate(t.planDayTemp, { date: dateLabel })}</div>
+            <div className="text-xs text-slate-400">{fillTemplate(t.planDayTemp, { date: dateLabel })}</div>
             <div className="font-semibold text-white tabular-nums mt-0.5">
               {day.maxC}° / <span className={day.minC <= 0 ? 'text-sky-300' : ''}>{day.minC}°C</span>
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-slate-400">{t.planWindRain}</div>
+            <div className="text-xs text-slate-400">{t.planWindRain}</div>
             <div className="font-semibold text-white tabular-nums mt-0.5">
               {day.windMaxKmh} {t.windUnit} · {day.precipProbMax}%
             </div>
           </div>
           <div className="col-span-2">
-            <div className="text-[11px] text-slate-400">{t.planDaylight}</div>
+            <div className="text-xs text-slate-400">{t.planDaylight}</div>
             <div className="font-semibold text-amber-300 tabular-nums mt-0.5">
               {formatTimeHM(day.sunriseIso)} – {formatTimeHM(day.sunsetIso)}
             </div>
@@ -121,7 +121,7 @@ export function DayPlan({
           <BellRing className="w-4 h-4 text-sky-300" />
           {t.planRemind}
         </a>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-xs text-slate-400">
           {t.planRemindHint} {t.planOffline}
         </p>
       </div>

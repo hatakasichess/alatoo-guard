@@ -162,7 +162,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
           </button>
 
           {record?.fromCloud && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
               <Cloud className="w-3.5 h-3.5" />
               <span>{t.liveCloudBadge}</span>
             </span>
@@ -206,29 +206,29 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
             {/* Structured Key-Value Incident Table */}
             <div className="surface-card divide-y divide-white/[0.06] overflow-hidden text-sm">
               <div className="px-4 py-3">
-                <div className="text-[11px] text-slate-400">{t.hiker}</div>
+                <div className="text-xs text-slate-400">{t.hiker}</div>
                 <div className="font-semibold text-white text-base mt-0.5">{record.hikerName}</div>
               </div>
 
               {resolvedRouteName && (
                 <div className="px-4 py-3">
-                  <div className="text-[11px] text-slate-400">{t.route}</div>
+                  <div className="text-xs text-slate-400">{t.route}</div>
                   <div className="font-medium text-white mt-0.5">{resolvedRouteName}</div>
                 </div>
               )}
 
               <div className="px-4 py-3">
-                <div className="text-[11px] text-slate-400">{t.deadline}</div>
+                <div className="text-xs text-slate-400">{t.deadline}</div>
                 <div className="font-mono tabular-nums text-amber-300 font-semibold mt-0.5">
                   {formatBishkekDateTime(record.deadlineAt)}
                 </div>
-                <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5">
+                <div className="text-xs font-mono tabular-nums text-slate-400 mt-0.5">
                   {new Date(record.deadlineAt).toLocaleString()}
                 </div>
               </div>
 
               <div className="px-4 py-3">
-                <div className="text-[11px] text-slate-400">{t.clothing}</div>
+                <div className="text-xs text-slate-400">{t.clothing}</div>
                 <div className="text-slate-200 mt-0.5">{record.clothingDesc}</div>
                 {record.photoDataUrl && (
                   <img
@@ -244,7 +244,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                 record.lastLon !== undefined &&
                 record.lastLon !== null && (
                   <div className="px-4 py-3">
-                    <div className="text-[11px] text-slate-400">{t.lastKnown}</div>
+                    <div className="text-xs text-slate-400">{t.lastKnown}</div>
                     <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
                       {record.lastLat.toFixed(5)}, {record.lastLon.toFixed(5)}
                       {record.lastAlt ? ` (${Math.round(record.lastAlt)} м)` : ''}

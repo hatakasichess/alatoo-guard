@@ -305,7 +305,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
               {t.emergencyTitle}
             </span>
             {wakeLockActive && (
-              <span className="rounded-md bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+              <span className="rounded-md bg-emerald-500/15 border border-emerald-500/35 px-1.5 py-0.5 text-xs font-medium text-emerald-300">
                 {t.wakeLockActive}
               </span>
             )}
@@ -359,7 +359,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
         {/* High-contrast GPS Readout for reading aloud to 112 operator */}
         <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+            <span className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
               {t.coordsLabel}
             </span>
             <span className="text-xs text-zinc-400 tabular-nums">
@@ -387,7 +387,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
           )}
 
           {!hasFix && (
-            <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+            <div className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
               {t.trailheadLabel}
             </div>
           )}
@@ -518,8 +518,8 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
               </button>
             ))}
           </div>
-          <div className="text-[11px] text-zinc-400">{t.smsPreview}</div>
-          <div className="rounded-xl bg-black border border-zinc-800 p-2.5 font-mono tabular-nums text-[11px] text-amber-200 break-all">
+          <div className="text-xs text-zinc-400">{t.smsPreview}</div>
+          <div className="rounded-xl bg-black border border-zinc-800 p-2.5 font-mono tabular-nums text-xs text-amber-200 break-all">
             {smsBody} ({smsBody.length}/160)
           </div>
         </div>
@@ -553,7 +553,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
               <div className="flex items-center gap-2.5 min-w-0">
                 <Radio className="w-4 h-4 text-sky-400 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-[11px] text-zinc-400">{t.nearestSignal}</div>
+                  <div className="text-xs text-zinc-400">{t.nearestSignal}</div>
                   <div className="text-sm font-semibold text-white truncate">
                     {nearestSignal.item.name[lang]}
                   </div>
@@ -584,7 +584,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
               <div className="flex items-center gap-2.5 min-w-0">
                 <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-[11px] text-zinc-400">{t.nearestShelter}</div>
+                  <div className="text-xs text-zinc-400">{t.nearestShelter}</div>
                   <div className="text-sm font-semibold text-white truncate">
                     {nearestShelter.item.name[lang]}
                   </div>
@@ -619,7 +619,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
               aria-live="polite"
               className="rounded-2xl bg-zinc-950 border border-[#FF3B30]/60 px-3.5 py-3 space-y-2"
             >
-              <div className="text-[11px] font-medium text-red-200 text-center">
+              <div className="text-xs font-medium text-red-200 text-center">
                 {t.whistleActiveHint}
               </div>
               <div

@@ -413,7 +413,7 @@ export function TimerView({
             >
               {formatRemaining(remainingMs)}
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-amber-300 mt-1.5">
+            <div className="text-xs font-mono tabular-nums text-amber-300 mt-1.5">
               {t.bishkekTimeHint}: {formatBishkekDateTime(activeTimer.deadlineAt)}
             </div>
           </div>
@@ -473,7 +473,7 @@ export function TimerView({
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-white">{t.shareCardTitle}</h3>
             <span
-              className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                 activeTimer.syncedToCloud ? 'text-emerald-400' : 'text-slate-400'
               }`}
             >
@@ -642,7 +642,7 @@ export function TimerView({
               className="field-input tabular-nums w-full min-h-11 px-3"
             />
             {Number.isFinite(new Date(deadlineStr).getTime()) && (
-              <div className="text-[11px] font-mono tabular-nums text-sky-400 mt-1.5">
+              <div className="text-xs font-mono tabular-nums text-sky-400 mt-1.5">
                 {t.bishkekTimeHint}: {formatBishkekDateTime(new Date(deadlineStr).getTime())}
               </div>
             )}

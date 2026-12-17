@@ -237,7 +237,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
             rows={5}
             aria-label={t.storyCaptionTitle}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full resize-none rounded-lg bg-black/30 p-2.5 text-[11px] leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+            className="w-full resize-none rounded-lg bg-black/30 p-2.5 text-xs leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
           />
         </div>
 

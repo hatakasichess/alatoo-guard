@@ -24,7 +24,7 @@ function MedicalRows({ card, t, lang, dark }: { card: MedicalCard; t: Translatio
     <dl className="space-y-1.5">
       {rows.map(([label, value]) => (
         <div key={label} className="text-sm leading-snug">
-          <dt className={`text-[11px] ${dark ? 'text-zinc-400' : 'text-slate-400'}`}>{label}</dt>
+          <dt className={`text-xs ${dark ? 'text-zinc-400' : 'text-slate-400'}`}>{label}</dt>
           <dd className="font-semibold text-white break-words">{value}</dd>
         </div>
       ))}
@@ -129,7 +129,7 @@ export function MedicalCardPanel({ t, lang }: { t: TranslationDict['medical']; l
           {textField('allergies', t.allergiesPlaceholder)}
           {textField('medications', t.medicationsPlaceholder)}
           {textField('conditions', t.conditionsPlaceholder)}
-          <p className="text-[11px] text-slate-400 leading-relaxed">{t.smsNote}</p>
+          <p className="text-xs text-slate-400 leading-relaxed">{t.smsNote}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

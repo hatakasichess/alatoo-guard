@@ -98,7 +98,7 @@ export function BackToStart({
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-amber-200/90 mt-2 leading-relaxed">{t.backToStartHint}</p>
+      <p className="text-xs text-amber-200/90 mt-2 leading-relaxed">{t.backToStartHint}</p>
       {needsPermission && heading === null && (
         <button
           type="button"

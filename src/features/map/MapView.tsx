@@ -439,21 +439,21 @@ export function MapView({
 
       if (props.operatorInfo) {
         const op = document.createElement('div');
-        op.className = 'text-[11px] font-semibold text-sky-300';
+        op.className = 'text-xs font-semibold text-sky-300';
         op.textContent = props.operatorInfo;
         container.appendChild(op);
       }
 
       if (props.note) {
         const p = document.createElement('div');
-        p.className = 'text-[11px] text-slate-300';
+        p.className = 'text-xs text-slate-300';
         p.textContent = props.note;
         container.appendChild(p);
       }
 
       if (props.authorName) {
         const auth = document.createElement('div');
-        auth.className = 'text-[10px] text-slate-400';
+        auth.className = 'text-xs text-slate-400';
         auth.textContent = props.authorName;
         container.appendChild(auth);
       }
@@ -461,7 +461,7 @@ export function MapView({
       if (props.sourceKind === 'pending') {
         const badge = document.createElement('div');
         badge.className =
-          'inline-flex items-center rounded-md bg-amber-500/15 ring-1 ring-amber-400/40 px-2 py-0.5 text-[10px] font-medium text-amber-200';
+          'inline-flex items-center rounded-md bg-amber-500/15 ring-1 ring-amber-400/40 px-2 py-0.5 text-xs font-medium text-amber-200';
         badge.textContent = props.syncedToCloud
           ? communityT.pendingBadge
           : communityT.offlinePendingBadge;
@@ -473,7 +473,7 @@ export function MapView({
         footer.className = 'pt-1.5 flex items-center justify-between gap-2';
 
         const badge = document.createElement('span');
-        badge.className = 'text-[11px] font-medium tabular-nums text-emerald-300';
+        badge.className = 'text-xs font-medium tabular-nums text-emerald-300';
         badge.textContent = `✓ ${communityT.verifiedBadge} · +${count}`;
         footer.appendChild(badge);
 
@@ -482,8 +482,8 @@ export function MapView({
         btn.type = 'button';
         btn.disabled = alreadyConfirmed;
         btn.className = alreadyConfirmed
-          ? 'rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300'
-          : 'rounded-lg bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-[11px] font-semibold text-slate-950 cursor-pointer';
+          ? 'rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-300'
+          : 'rounded-lg bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-xs font-semibold text-slate-950 cursor-pointer';
         btn.textContent = alreadyConfirmed ? communityT.confirmedBtn : communityT.confirmBtn;
         btn.onclick = () => {
           if (getConfirmedSet().has(reportId)) return;
@@ -495,7 +495,7 @@ export function MapView({
               badge.textContent = `✓ ${communityT.verifiedBadge} · +${count}`;
               btn.textContent = communityT.confirmedBtn;
               btn.className =
-                'rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-medium text-slate-300';
+                'rounded-lg bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-300';
             } else {
               btn.disabled = false;
             }
@@ -1091,7 +1091,7 @@ export function MapView({
             <MapPinPlus className="w-4 h-4 text-sky-400" />
             <span>{t.community.addPointBtn}</span>
             {communityCount > 0 && (
-              <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-sky-200">
+              <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-sky-200">
                 {communityCount}
               </span>
             )}
@@ -1119,7 +1119,7 @@ export function MapView({
         {/* Corridor Variations Bar on Map */}
         {corridorSiblings.length > 1 && (
           <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar pb-0.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 shrink-0 pr-0.5">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 shrink-0 pr-0.5">
               <GitBranch className="w-3.5 h-3.5 text-sky-400" />
               <span>
                 {t.variantsBarLabel} ({corridorSiblings.length}):
@@ -1133,7 +1133,7 @@ export function MapView({
                   type="button"
                   aria-pressed={activeVar}
                   onClick={() => onSelectRoute(variant.id)}
-                  className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
                     activeVar
                       ? 'bg-[#FF5500]/20 ring-1 ring-inset ring-[#FF5500]/70 text-white font-semibold'
                       : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.08] text-slate-300 hover:text-white'
@@ -1238,7 +1238,7 @@ export function MapView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setVisibleLayers((prev) => ({ ...prev, [type]: !prev[type] }))}
-                className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
+                className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
                   active
                     ? 'bg-[#080B0F]/82 text-white ring-1 ring-white/[0.14]'
                     : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-75'
@@ -1258,7 +1258,7 @@ export function MapView({
             type="button"
             aria-pressed={showPublicGpsTraces}
             onClick={() => setShowPublicGpsTraces((v) => !v)}
-            className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
+            className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
               showPublicGpsTraces
                 ? 'bg-[#080B0F]/86 text-cyan-200 ring-1 ring-cyan-400/50'
                 : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
@@ -1278,7 +1278,7 @@ export function MapView({
           <div
             role="group"
             aria-label="Basemap"
-            className="absolute bottom-3 left-2.5 inline-flex rounded-xl bg-[#080B0F]/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-[11px] font-medium shadow-lg"
+            className="absolute bottom-3 left-2.5 inline-flex rounded-xl bg-[#080B0F]/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-xs font-medium shadow-lg"
           >
             <button
               type="button"
@@ -1322,7 +1322,7 @@ export function MapView({
                 setPickMode(false);
                 setReportModalOpen(true);
               }}
-              className="btn-tactile rounded-lg bg-white/[0.1] px-2.5 py-1.5 text-[11px] font-medium text-white cursor-pointer"
+              className="btn-tactile rounded-lg bg-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
             >
               {t.community.cancelPick}
             </button>
@@ -1387,7 +1387,7 @@ export function MapView({
                 {hikeStats.toFinish ? formatDistance(hikeStats.toFinish.distanceM, lang) : '—'}
               </div>
               {hikeStats.toFinish && hikeStats.toFinish.distanceM > 50 && (
-                <div className="text-[11px] text-slate-400 tabular-nums">~{formatHours(hikeStats.toFinish.hours)}</div>
+                <div className="text-xs text-slate-400 tabular-nums">~{formatHours(hikeStats.toFinish.hours)}</div>
               )}
             </div>
           </div>
@@ -1454,7 +1454,7 @@ export function MapView({
             <BatteryCharging className="w-4 h-4 text-emerald-400 shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-medium text-white">{t.ecoMode}</div>
-              <div className="text-[11px] text-slate-400">{t.ecoDesc}</div>
+              <div className="text-xs text-slate-400">{t.ecoDesc}</div>
             </div>
           </div>
           <span
@@ -1491,21 +1491,21 @@ export function MapView({
             <button
               type="button"
               onClick={() => applySimPreset('trailhead')}
-              className="btn-tactile hover-surface min-h-10 rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] text-[11px] font-medium text-slate-200 px-2 cursor-pointer"
+              className="btn-tactile hover-surface min-h-10 rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] text-xs font-medium text-slate-200 px-2 cursor-pointer"
             >
               {t.simTrailhead}
             </button>
             <button
               type="button"
               onClick={() => applySimPreset('offtrail')}
-              className="btn-tactile min-h-10 rounded-lg bg-[#FF3B30]/15 hover:bg-[#FF3B30]/25 ring-1 ring-inset ring-[#FF3B30]/35 text-[11px] font-medium text-red-200 px-2 cursor-pointer"
+              className="btn-tactile min-h-10 rounded-lg bg-[#FF3B30]/15 hover:bg-[#FF3B30]/25 ring-1 ring-inset ring-[#FF3B30]/35 text-xs font-medium text-red-200 px-2 cursor-pointer"
             >
               {t.simOffTrail}
             </button>
             <button
               type="button"
               onClick={() => applySimPreset('summit')}
-              className="btn-tactile hover-surface min-h-10 rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] text-[11px] font-medium text-slate-200 px-2 cursor-pointer"
+              className="btn-tactile hover-surface min-h-10 rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] text-xs font-medium text-slate-200 px-2 cursor-pointer"
             >
               {t.simSummit}
             </button>

@@ -703,7 +703,7 @@ export function App() {
               <span className="font-semibold text-sm sm:text-[15px] tracking-tight text-white truncate">
                 {t.appName}
               </span>
-              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium text-slate-400 shrink-0">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 shrink-0">
                 <span
                   aria-hidden="true"
                   className={`h-1.5 w-1.5 rounded-full ${
@@ -713,7 +713,7 @@ export function App() {
                 <span className="hidden sm:inline">{isOnline ? t.online : t.offline}</span>
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-400 truncate">
+            <div className="text-xs text-slate-400 truncate">
               <span className="sm:hidden">{isOnline ? t.online : t.offline}</span>
               <span className="hidden sm:inline">{t.appSubtitle}</span>
             </div>
@@ -724,7 +724,7 @@ export function App() {
             <div
               role="group"
               aria-label="Language"
-              className="inline-flex rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.07] p-0.5 text-[10px] sm:text-[11px] font-semibold"
+              className="inline-flex rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.07] p-0.5 text-xs font-semibold"
             >
               {(['ky', 'ru', 'en'] as Language[]).map((code) => (
                 <button
@@ -962,7 +962,7 @@ export function App() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTab(id)}
-                className={`btn-tactile relative min-h-[56px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium cursor-pointer ${
+                className={`btn-tactile relative min-h-[56px] flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer ${
                   active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
