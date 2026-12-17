@@ -4,6 +4,8 @@
 // guide: name, organisation, date" on the route. The guide's contact is only for the moderator and
 // is erased as soon as the check is decided.
 
+import { sendTrackPicture } from './trackImage.js';
+
 const DAY_MS = 24 * 3600 * 1000;
 const MAX_TRACK_POINTS = 1500;
 const VERDICTS = ['matches', 'differs'];
@@ -208,6 +210,8 @@ export async function handleCreateRouteCheck(request, env, ctx, deps) {
             }),
             `GPS-трек гида: ${check.guideName}, ${check.walkedOn}`
           );
+          // Last: drawing takes the most CPU, and the card and the GPX are already sent.
+          await sendTrackPicture(env, check.track, `Трек гида на маршруте «${check.routeName || check.routeId}»: ${check.guideName}, ${check.walkedOn}`);
         }
       })()
     );

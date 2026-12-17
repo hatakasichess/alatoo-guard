@@ -501,6 +501,9 @@ describe('guide checks of routes', () => {
     expect(card.text).toContain('+996 555 000 111');
     expect(card.text).toContain('93% точек в 150 м');
     expect(sentTo('900', 'sendDocument')).toHaveLength(1);
+    // Then the track on a map (no tiles in tests: drawn on the plain grid).
+    expect(sentTo('900', 'sendPhoto')).toHaveLength(1);
+    expect(sentTo('900', 'sendPhoto')[0].text).toContain('Трек гида на маршруте');
     expect((await call('GET', '/api/route-checks')).json.checks).toEqual([]);
 
     // Only the owner can decide.
@@ -562,6 +565,9 @@ describe('new routes from guides and the guide-tracks feed', () => {
     expect(card.text).toContain('НОВЫЙ МАРШРУТ ОТ ГИДА');
     expect(card.text).toContain('@aigul_guide');
     expect(sentTo('900', 'sendDocument')).toHaveLength(1);
+    expect(sentTo('900', 'sendPhoto')).toHaveLength(1);
+    expect(sentTo('900', 'sendPhoto')[0].text).toContain('Зелёная точка — старт');
+    expect(calls.findIndex((c) => c.method === 'sendPhoto')).toBeGreaterThan(calls.findIndex((c) => c.method === 'sendDocument'));
 
     // The feed does not exist until the secret is set, and needs it.
     expect((await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).status).toBe(404);

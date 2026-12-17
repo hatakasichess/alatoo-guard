@@ -5,6 +5,7 @@
 // GUIDE_TRACKS_TOKEN), which opens a pull request that adds the route or replaces its line. The
 // guide's contact is only for the moderator and is erased as soon as the proposal is decided.
 import { buildGpx, clean, ensureRouteChecksTable, parseTrack, sendTelegramDocument } from './routeChecks.js';
+import { sendTrackPicture } from './trackImage.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 const MIN_TRACK_POINTS = 20;
@@ -121,7 +122,7 @@ export async function handleCreateRouteProposal(request, env, ctx, deps) {
 
   if (env.TELEGRAM_BOT_TOKEN && env.ADMIN_CHAT_ID) {
     const lines = proposalLines(p, deps.escapeHtml, '🗺 <b>НОВЫЙ МАРШРУТ ОТ ГИДА</b>');
-    lines.push('', 'Перед публикацией свяжитесь с гидом и убедитесь, что это он. Трек — в файле ниже.');
+    lines.push('', 'Перед публикацией свяжитесь с гидом и убедитесь, что это он. Трек — в файле и на картинке ниже.');
     const markup = {
       inline_keyboard: [
         [
@@ -140,6 +141,8 @@ export async function handleCreateRouteProposal(request, env, ctx, deps) {
           buildGpx(`${p.routeName} — ${p.guideName}, ${p.walkedOn}`, p.track, proposalMeta(id, p)),
           `GPS-трек нового маршрута: ${p.guideName}, ${p.walkedOn}`
         );
+        // Last: drawing takes the most CPU, and the card and the GPX are already sent.
+        await sendTrackPicture(env, p.track, `Новый маршрут «${p.routeName}»: ${p.guideName}, ${p.walkedOn}`);
       })()
     );
   }
