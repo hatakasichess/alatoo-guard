@@ -1,3 +1,4 @@
+import { MySubmissions } from './MySubmissions';
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
@@ -164,6 +165,13 @@ const CATEGORY_KEYS: Array<'all' | RouteCategory> = [
   'horse_mtb'
 ];
 
+/**
+ * Route cards drawn at first: fewer means a faster first screen on slow phones. More come with the
+ * "Show more" button, not on scroll, so the cards under the list stay reachable.
+ */
+const FIRST_CARDS = 8;
+const MORE_CARDS = 12;
+
 export function RoutesView({
   lang,
   t,
@@ -192,7 +200,7 @@ export function RoutesView({
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | MountainRoute['difficulty']>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<RouteSortOption>('featured');
-  const [visibleLimit, setVisibleLimit] = useState(18);
+  const [visibleLimit, setVisibleLimit] = useState(FIRST_CARDS);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
 
   const [gpxFeedback, setGpxFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -227,7 +235,7 @@ export function RoutesView({
 
   // Reset pagination when filters/search change
   useEffect(() => {
-    setVisibleLimit(18);
+    setVisibleLimit(FIRST_CARDS);
   }, [regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]);
 
   const visibleCorridors = useMemo(
@@ -474,7 +482,7 @@ export function RoutesView({
             )}
           </div>
           <p className="text-xs text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
-          <p className="text-[11px] text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
+          <p className="text-xs text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
         </div>
       )}
 
@@ -540,7 +548,7 @@ export function RoutesView({
             >
               <span>{t.regions[key]}</span>
               <span
-                className={`font-mono tabular-nums text-[10px] ${
+                className={`font-mono tabular-nums text-xs ${
                   active ? 'text-slate-700' : 'text-slate-400'
                 }`}
               >
@@ -561,7 +569,7 @@ export function RoutesView({
               type="button"
               aria-pressed={active}
               onClick={() => setCategoryFilter(cat)}
-              className={`btn-tactile tap-target min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium cursor-pointer ${
+              className={`btn-tactile tap-target min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
                 active
                   ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/50 text-sky-200'
                   : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.06] text-slate-400 hover:text-slate-200'
@@ -584,7 +592,7 @@ export function RoutesView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setDifficultyFilter(diff)}
-                className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
                   active
                     ? 'bg-white/[0.12] ring-1 ring-white/25 text-white'
                     : 'bg-[#10151C] ring-1 ring-white/[0.06] text-slate-400 hover:text-slate-200'
@@ -800,7 +808,7 @@ export function RoutesView({
                 {/* Route Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium">
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium">
                       <span className="text-sky-400">{route.region[lang]}</span>
                       <span className="text-slate-600" aria-hidden="true">
                         ·
@@ -842,7 +850,7 @@ export function RoutesView({
                 {/* Corridor Variations Switcher */}
                 {hasVariants && (
                   <div className="mt-2.5 pt-2 border-t border-white/[0.05] space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
                       <GitBranch className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                       <span>
                         {t.variationsLabel} ({group.variants.length}):
@@ -862,14 +870,14 @@ export function RoutesView({
                                 [group.corridorKey]: variant.id
                               }))
                             }
-                            className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
+                            className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
                               activeVar
                                 ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/60 text-sky-200 font-semibold'
                                 : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.07] text-slate-400 hover:text-slate-200'
                             }`}
                           >
                             <span>{getVariantDisplayLabel(variant, vIdx, lang)}</span>
-                            <span className="text-[10px] opacity-75">
+                            <span className="text-xs opacity-75">
                               ({variant.distanceKm} {lang === 'en' ? 'km' : 'км'})
                             </span>
                           </button>
@@ -908,7 +916,7 @@ export function RoutesView({
                 )}
 
                 {sourceNote && (
-                  <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
+                  <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
                     <Info className="w-3.5 h-3.5 shrink-0 mt-px text-slate-500" aria-hidden="true" />
                     <span>
                       {sourceNote}
@@ -947,7 +955,7 @@ export function RoutesView({
                         />
                         <span className="leading-relaxed">{SEASON_TEXT[season.kind][lang]}</span>
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-1 pl-6">{SEASON_NOTE[lang]}</div>
+                      <div className="text-xs text-slate-400 mt-1 pl-6">{SEASON_NOTE[lang]}</div>
                     </div>
                   );
                 })()}
@@ -973,7 +981,7 @@ export function RoutesView({
                 })()}
 
                 {route.borderPermitRequired && (
-                  <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 ring-1 ring-amber-500/25 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                  <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 ring-1 ring-amber-500/25 px-2 py-0.5 text-xs font-medium text-amber-300">
                     <AlertTriangle className="w-3 h-3 shrink-0" />
                     <span>{t.borderPermit}</span>
                   </div>
@@ -982,19 +990,19 @@ export function RoutesView({
                 {/* Hairline-divided Telemetry Strip */}
                 <div className="mt-3.5 grid grid-cols-3 divide-x divide-white/[0.06] border-y border-white/[0.06] py-2.5">
                   <div className="pr-2.5">
-                    <div className="text-[11px] text-slate-400">{t.elevation}</div>
+                    <div className="text-xs text-slate-400">{t.elevation}</div>
                     <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
                       {route.minElevationM}–{route.maxElevationM} м
                     </div>
                   </div>
                   <div className="px-3">
-                    <div className="text-[11px] text-slate-400">{t.distance}</div>
+                    <div className="text-xs text-slate-400">{t.distance}</div>
                     <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
                       {route.distanceKm} {lang === 'en' ? 'km' : 'км'}
                     </div>
                   </div>
                   <div className="pl-3">
-                    <div className="text-[11px] text-slate-400">{t.duration}</div>
+                    <div className="text-xs text-slate-400">{t.duration}</div>
                     <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
                       ~{route.estimatedHours} {lang === 'en' ? 'h' : 'ч'}
                     </div>
@@ -1004,7 +1012,7 @@ export function RoutesView({
                 {/* Crafted Elevation Profile */}
                 {prof && prof.length >= 2 && (
                   <div className="mt-3 pt-0.5">
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+                    <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                       <span>{t.elevationProfile}</span>
                       <span className="font-mono tabular-nums text-slate-300">
                         {prof[0]} м → {prof[prof.length - 1]} м
@@ -1022,7 +1030,7 @@ export function RoutesView({
                       {t.weatherTitle}
                     </span>
                     {weather?.source === 'cache' && (
-                      <span className="text-[11px] text-slate-400">{t.weatherCached}</span>
+                      <span className="text-xs text-slate-400">{t.weatherCached}</span>
                     )}
                   </div>
 
@@ -1030,13 +1038,13 @@ export function RoutesView({
                     <div>
                       <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 sm:grid-cols-4 sm:gap-x-0 sm:gap-y-0 sm:divide-x divide-white/[0.06]">
                         <div className="sm:pr-2">
-                          <div className="text-[11px] text-slate-400">{t.weatherSummit}</div>
+                          <div className="text-xs text-slate-400">{t.weatherSummit}</div>
                           <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
                             {weather.data.currentTempC}°C
                           </div>
                         </div>
                         <div className="sm:px-2">
-                          <div className="text-[11px] text-slate-400">{t.weatherNight}</div>
+                          <div className="text-xs text-slate-400">{t.weatherNight}</div>
                           <div
                             className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
                               weather.data.minTempTonightC <= 0 ? 'text-sky-300' : 'text-white'
@@ -1046,13 +1054,13 @@ export function RoutesView({
                           </div>
                         </div>
                         <div className="sm:px-2">
-                          <div className="text-[11px] text-slate-400">{t.weatherWind}</div>
+                          <div className="text-xs text-slate-400">{t.weatherWind}</div>
                           <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
                             {weather.data.windSpeedKmh} {t.windUnit}
                           </div>
                         </div>
                         <div className="sm:pl-2">
-                          <div className="text-[11px] text-slate-400">{t.weatherSunset}</div>
+                          <div className="text-xs text-slate-400">{t.weatherSunset}</div>
                           <div className="text-[13px] font-semibold text-amber-300 tabular-nums mt-0.5">
                             {formatTimeHM(weather.data.sunsetIso)}
                           </div>
@@ -1256,7 +1264,7 @@ export function RoutesView({
           {visibleLimit < filteredCorridors.length && (
             <button
               type="button"
-              onClick={() => setVisibleLimit((n) => n + 24)}
+              onClick={() => setVisibleLimit((n) => n + MORE_CARDS)}
               className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
             >
               {t.showMoreBtn} ({filteredCorridors.length - visibleLimit})
@@ -1264,6 +1272,8 @@ export function RoutesView({
           )}
         </div>
       )}
+
+      <MySubmissions lang={lang} routes={routes} />
 
       <div className="surface-card p-4 space-y-2.5">
         <div className="flex items-start gap-2.5">

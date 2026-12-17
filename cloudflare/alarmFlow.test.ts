@@ -579,6 +579,14 @@ describe('new routes from guides and the guide-tracks feed', () => {
     await tap(777, `rp_approve:${sent.json.id}`);
     expect(((await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).json.proposals as unknown[]).length).toBe(0);
 
+    // The guide's app asks for the status of what it sent: pending until the owner decides.
+    const unknownId = '00000000-0000-4000-8000-000000000000';
+    expect((await call('POST', '/api/submission-status', { ids: ['not-a-uuid'] })).status).toBe(400);
+    expect((await call('POST', '/api/submission-status', { ids: [sent.json.id, unknownId] })).json).toEqual({
+      ok: true,
+      statuses: { [sent.json.id as string]: { kind: 'proposal', status: 'pending', decidedAt: null } }
+    });
+
     await tap(900, `rp_approve:${sent.json.id}`);
     const feed = (await call('GET', '/api/guide-tracks', undefined, TOKEN_HDR)).json;
     const [p] = feed.proposals as Array<Record<string, unknown>>;
@@ -597,6 +605,9 @@ describe('new routes from guides and the guide-tracks feed', () => {
     const edited = calls.filter((c) => c.method === 'editMessageText').at(-1)!.text;
     expect(edited).toContain('НОВЫЙ МАРШРУТ ПРИНЯТ');
     expect(edited).toContain('PR');
+    const status = (await call('POST', '/api/submission-status', { ids: [sent.json.id] })).json.statuses as Record<string, { status: string; decidedAt: number }>;
+    expect(status[sent.json.id as string].status).toBe('approved');
+    expect(status[sent.json.id as string].decidedAt).toBeGreaterThan(0);
   });
 
   it('lists approved guide checks that carry a track', async () => {

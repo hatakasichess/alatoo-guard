@@ -69,7 +69,8 @@ export interface MountainRoute {
   elevationProfile?: number[];
   rescuePoints: RescuePoint[];
   /** Set when the line is a guide's GPS track (src/data/guideTracks.json), not the approximate one. */
-  guideTrack?: { guideName: string; guideOrg?: string; walkedOn: string };
+  /** checkId: the guide check the track came from, so the guide's app can tell it went live. */
+  guideTrack?: { guideName: string; guideOrg?: string; walkedOn: string; checkId?: string };
 }
 
 interface TrailGeometryEntry {
@@ -1206,7 +1207,7 @@ function withGuideTrack(r: MountainRoute): MountainRoute {
     polyline: g.polyline,
     trackPointCount: undefined,
     trackEnds: undefined,
-    guideTrack: { guideName: g.guideName, guideOrg: g.guideOrg, walkedOn: g.walkedOn }
+    guideTrack: { guideName: g.guideName, guideOrg: g.guideOrg, walkedOn: g.walkedOn, checkId: g.checkId }
   };
 }
 

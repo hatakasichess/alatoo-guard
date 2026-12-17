@@ -3,6 +3,7 @@ import { CheckCircle2, Compass, X } from 'lucide-react';
 import { db } from '../../db/database';
 import { withRouteTrack, type MountainRoute } from '../../data/routes';
 import { submitRouteCheck } from '../../services/routeChecks';
+import { recordSubmission } from '../../services/mySubmissions';
 import { compareTrackToRoute, trackForUpload } from '../../utils/routeCheck';
 import { bishkekDay } from '../../services/dailyPing';
 import type { Language } from '../../utils/geo';
@@ -65,7 +66,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
     setState('sending');
     saveGuideProfile({ name: guideName, org: guideOrg, contact: guideContact });
     const withTrack = track && attachTrack;
-    const result = await submitRouteCheck({
+    const { result, id } = await submitRouteCheck({
       routeId: route.id,
       routeName: route.name.ru,
       guideName: guideName.trim(),
@@ -80,6 +81,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
         : {})
     });
     if (result === 'ok') {
+      if (id) recordSubmission({ id, kind: 'check', routeId: route.id, name: route.name, hasTrack: Boolean(withTrack) });
       setState('sent');
       return;
     }
@@ -234,7 +236,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
             </div>
 
             <div className="surface-inset p-3 space-y-1.5">
-              <div className="text-[11px] font-medium text-slate-400">{tx.trackTitle}</div>
+              <div className="text-xs font-medium text-slate-400">{tx.trackTitle}</div>
               {track ? (
                 <label className="flex items-start gap-2 text-xs text-slate-200 cursor-pointer">
                   <input

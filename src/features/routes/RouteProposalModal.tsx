@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, MapPinPlus, X } from 'lucide-react';
 import { db } from '../../db/database';
 import { submitRouteProposal } from '../../services/routeChecks';
+import { recordSubmission } from '../../services/mySubmissions';
 import { compareTrackToRoute, trackForUpload } from '../../utils/routeCheck';
 import { bishkekDay } from '../../services/dailyPing';
 import type { Language } from '../../utils/geo';
@@ -72,7 +73,7 @@ export function RouteProposalModal({ lang, difficultyLabels, recordBtnLabel, map
     setError(null);
     setState('sending');
     saveGuideProfile({ name: guideName, org: guideOrg, contact: guideContact });
-    const result = await submitRouteProposal({
+    const { result, id } = await submitRouteProposal({
       routeName: routeName.trim(),
       lang,
       difficulty,
@@ -86,6 +87,8 @@ export function RouteProposalModal({ lang, difficultyLabels, recordBtnLabel, map
       trackKm: Number(track.km.toFixed(2))
     });
     if (result === 'ok') {
+      const name = routeName.trim();
+      if (id) recordSubmission({ id, kind: 'proposal', name: { ky: name, ru: name, en: name }, hasTrack: true });
       setState('sent');
       return;
     }
@@ -140,7 +143,7 @@ export function RouteProposalModal({ lang, difficultyLabels, recordBtnLabel, map
             <p className="text-xs text-slate-300 leading-relaxed">{tx.intro}</p>
 
             <div className="surface-inset p-3 space-y-1.5">
-              <div className="text-[11px] font-medium text-slate-400">{tx.trackTitle}</div>
+              <div className="text-xs font-medium text-slate-400">{tx.trackTitle}</div>
               <p className={`text-xs leading-relaxed ${track ? 'text-emerald-200' : 'text-amber-200'}`}>
                 {track ? tx.trackReady(track.points.length, track.km.toFixed(1)) : tx.trackNone(recordBtnLabel, mapTabLabel)}
               </p>

@@ -82,27 +82,33 @@ export interface RouteProposalSubmission {
 
 type SubmitResult = 'ok' | 'offline' | 'rate_limited' | 'error';
 
-async function post(path: string, body: unknown): Promise<SubmitResult> {
-  if (!navigator.onLine) return 'offline';
+/** The outcome and, when it went through, the id the server gave the submission. */
+export interface Submitted {
+  result: SubmitResult;
+  id?: string;
+}
+
+async function post(path: string, body: unknown): Promise<Submitted> {
+  if (!navigator.onLine) return { result: 'offline' };
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-    if (res.status === 429) return 'rate_limited';
-    const data = (await res.json()) as { ok?: boolean };
-    return res.ok && data.ok ? 'ok' : 'error';
+    if (res.status === 429) return { result: 'rate_limited' };
+    const data = (await res.json()) as { ok?: boolean; id?: string };
+    return res.ok && data.ok ? { result: 'ok', id: typeof data.id === 'string' ? data.id : undefined } : { result: 'error' };
   } catch {
-    return 'error';
+    return { result: 'error' };
   }
 }
 
-export function submitRouteCheck(body: RouteCheckSubmission): Promise<SubmitResult> {
+export function submitRouteCheck(body: RouteCheckSubmission): Promise<Submitted> {
   return post('/api/route-checks', body);
 }
 
 /** A route that is not in the app, with the guide's track as its line. */
-export function submitRouteProposal(body: RouteProposalSubmission): Promise<SubmitResult> {
+export function submitRouteProposal(body: RouteProposalSubmission): Promise<Submitted> {
   return post('/api/route-proposals', body);
 }

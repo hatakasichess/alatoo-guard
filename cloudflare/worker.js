@@ -23,12 +23,7 @@ import {
   handleGetRouteChecks,
   handleRouteCheckDecision
 } from './routeChecks.js';
-import {
-  cleanupRouteProposals,
-  handleCreateRouteProposal,
-  handleGetGuideTracks,
-  handleRouteProposalDecision
-} from './routeProposals.js';
+import { cleanupRouteProposals, handleCreateRouteProposal, handleGetGuideTracks, handleRouteProposalDecision, handleSubmissionStatus } from './routeProposals.js';
 import {
   HIKER_I18N,
   addWatcher,
@@ -2870,6 +2865,10 @@ export default {
 
       if (request.method === 'POST' && path === '/api/route-proposals') {
         return await handleCreateRouteProposal(request, env, ctx, routeCheckDeps());
+      }
+
+      if (request.method === 'POST' && path === '/api/submission-status') {
+        return await handleSubmissionStatus(request, env, routeCheckDeps());
       }
 
       if (request.method === 'GET' && path === '/api/guide-tracks') {

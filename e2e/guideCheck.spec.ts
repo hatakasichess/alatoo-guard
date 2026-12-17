@@ -59,12 +59,17 @@ test('a guide sends a route check, and an approved check marks the route as chec
 });
 
 test('a guide suggests a new route with the recorded track', async ({ page }) => {
+  const PROPOSAL_ID = 'ab12cd34-0000-4000-8000-000000000001';
+  let approved = false;
   let sent: Record<string, unknown> | null = null;
   await openApp(page, '/', async () => {
     await page.route(`${api}/api/route-proposals`, async (r) => {
       sent = r.request().postDataJSON();
-      return r.fulfill({ json: { ok: true, id: 'p1', status: 'pending' } });
+      return r.fulfill({ json: { ok: true, id: PROPOSAL_ID, status: 'pending' } });
     });
+    await page.route(`${api}/api/submission-status`, (r) =>
+      r.fulfill({ json: { ok: true, statuses: { [PROPOSAL_ID]: { kind: 'proposal', status: approved ? 'approved' : 'pending', decidedAt: approved ? 1 : null } } } })
+    );
   });
 
   // Without a recorded track the route cannot be drawn, so it cannot be sent.
@@ -121,4 +126,13 @@ test('a guide suggests a new route with the recorded track', async ({ page }) =>
     consent: true
   });
   expect((sent as unknown as { track: unknown[] }).track).toHaveLength(25);
+
+  // The guide sees it under "My submissions", and later what became of it.
+  await dialog.getByRole('button', { name: 'Закрыть' }).first().click();
+  const mine = page.getByRole('region', { name: 'Мои заявки' });
+  await expect(mine.getByText('Ущелье Тест-Суу — водопад')).toBeVisible();
+  await expect(mine.getByText('На проверке у модератора')).toBeVisible();
+  approved = true;
+  await mine.getByRole('button', { name: 'Обновить' }).click();
+  await expect(mine.getByText('Принят. Появится в приложении', { exact: false })).toBeVisible();
 });

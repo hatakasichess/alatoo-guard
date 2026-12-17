@@ -282,3 +282,41 @@ export async function handleGetGuideTracks(request, env, deps) {
     { 'Cache-Control': 'no-store' }
   );
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * POST /api/submission-status { ids: [...] }: the status of the guide's own checks and proposals,
+ * which the app keeps on the phone by id. An id is a random UUID only its sender knows; the answer
+ * carries nothing but the status. Unknown ids (never sent, or rejected and deleted after 30 days)
+ * are left out.
+ */
+export async function handleSubmissionStatus(request, env, deps) {
+  let body = null;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.map(String).filter((id) => UUID.test(id)))].slice(0, 30) : [];
+  if (ids.length === 0) return deps.jsonResponse(request, { ok: false, error: 'No ids' }, 400);
+  const ipHash = await deps.getClientIpHash(request, 'alatoo-routecheck-v1');
+  const rl = await deps.consumeRateLimit(env.DB, `substatus:${ipHash}`, 60, 3600 * 1000, Date.now());
+  if (!rl.allowed) return deps.jsonResponse(request, { ok: false, error: 'Too many requests' }, 429);
+
+  await ensureRouteChecksTable(env.DB);
+  await ensureRouteProposalsTable(env.DB);
+  const marks = ids.map(() => '?').join(',');
+  const [checks, proposals] = await Promise.all([
+    env.DB.prepare(`SELECT id, status, decided_at FROM route_checks WHERE id IN (${marks})`).bind(...ids).all(),
+    env.DB.prepare(`SELECT id, status, decided_at FROM route_proposals WHERE id IN (${marks})`).bind(...ids).all()
+  ]);
+  const statuses = {};
+  for (const [kind, res] of [
+    ['check', checks],
+    ['proposal', proposals]
+  ]) {
+    for (const r of res.results ?? []) statuses[r.id] = { kind, status: r.status, decidedAt: r.decided_at ?? null };
+  }
+  return deps.jsonResponse(request, { ok: true, statuses }, 200, { 'Cache-Control': 'no-store' });
+}
