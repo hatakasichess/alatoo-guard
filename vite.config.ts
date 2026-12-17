@@ -131,7 +131,29 @@ const APP_VERSION =
   (process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 7) ||
   new Date().toISOString().slice(0, 10);
 
+/**
+ * The site-wide headers from public/_headers (the "/*" block), so `vite preview`, which the browser
+ * tests use, serves the page with the same Content-Security-Policy as Cloudflare Pages. HSTS is left
+ * out: on localhost it would pin the test browser to https.
+ */
+function previewHeaders(): Record<string, string> {
+  const file = fileURLToPath(new URL('./public/_headers', import.meta.url));
+  const headers: Record<string, string> = {};
+  let inAll = false;
+  for (const line of readFileSync(file, 'utf-8').split(/\r?\n/)) {
+    if (!line.trim() || line.startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      inAll = line.trim() === '/*';
+      continue;
+    }
+    const m = inAll ? line.trim().match(/^([A-Za-z-]+):\s*(.+)$/) : null;
+    if (m && m[1] !== 'Strict-Transport-Security') headers[m[1]] = m[2];
+  }
+  return headers;
+}
+
 export default defineConfig({
+  preview: { headers: previewHeaders() },
   define: {
     __APP_VERSION__: JSON.stringify(APP_VERSION),
     // Android build number (CI run number), set only when the APK workflow builds the app

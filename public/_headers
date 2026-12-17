@@ -1,3 +1,15 @@
+# Security headers for every page. Content-Security-Policy lists every outside address the app
+# talks to; a new one (another map server, API, analytics) must be added here, or the browser
+# blocks it. The browser tests run with these same headers (see previewHeaders in vite.config.ts).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.opentopomap.org https://tile.openstreetmap.org https://gps-tile.openstreetmap.org https://tiles.openfreemap.org; font-src 'self' data:; connect-src 'self' https://alatoo-guard-api.hatakasichess.workers.dev https://api.open-meteo.com https://tiles.openfreemap.org https://tile.opentopomap.org https://tile.openstreetmap.org https://gps-tile.openstreetmap.org https://api.github.com https://cloudflareinsights.com; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
 
