@@ -77,8 +77,9 @@ const items = [
 console.log(`Approved with a track: ${feed.checks?.length ?? 0} checks, ${feed.proposals?.length ?? 0} new routes; not in the app yet: ${items.length}.`);
 
 /**
- * The new line (green, with its start) and, for a check, the old one (grey), as GeoJSON: GitHub
- * draws a ```geojson block in the pull request as a map.
+ * The new line (green, with its start) and, for a check, the old one (grey), as GeoJSON. GitHub
+ * draws a ```geojson block in the pull request as a map but ignores the colours, so the body shows
+ * each line on its own map; the geojson.io link shows both, in colour.
  */
 function lineMap(item) {
   const r5 = (line) => line.map(([lon, lat]) => [Number(lon.toFixed(5)), Number(lat.toFixed(5))]);
@@ -106,6 +107,8 @@ function lineMap(item) {
   });
   return { type: 'FeatureCollection', features };
 }
+
+const geojsonBlock = (features) => ['```geojson', JSON.stringify({ type: 'FeatureCollection', features }), '```'];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -170,13 +173,16 @@ for (const item of items) {
     '',
     ...(map
       ? [
-          item.kind === 'check' ? 'Зелёная линия — трек гида, серая — линия, которая сейчас в приложении:' : 'Линия маршрута (трек гида):',
+          item.kind === 'check' ? 'Трек гида (станет линией маршрута):' : 'Линия маршрута (трек гида):',
           '',
-          '```geojson',
-          JSON.stringify(map),
-          '```',
+          ...geojsonBlock(map.features.filter((f) => f.properties.name !== 'Было в приложении')),
+          ...(map.features.some((f) => f.properties.name === 'Было в приложении')
+            ? ['', 'Сейчас в приложении:', '', ...geojsonBlock(map.features.filter((f) => f.properties.name === 'Было в приложении'))]
+            : []),
           '',
-          `[Открыть на большой карте](${link})`
+          item.kind === 'check'
+            ? `[Обе линии на одной карте, в цвете: зелёная — трек гида, серая — сейчас в приложении](${link})`
+            : `[Открыть на большой карте](${link})`
         ]
       : []),
     '',
