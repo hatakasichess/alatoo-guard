@@ -76,21 +76,60 @@ const items = [
 
 console.log(`Approved with a track: ${feed.checks?.length ?? 0} checks, ${feed.proposals?.length ?? 0} new routes; not in the app yet: ${items.length}.`);
 
-/** A geojson.io link with the new line (green) and, for a check, the old one (grey). */
-function mapLink(item) {
+/**
+ * The new line (green, with its start) and, for a check, the old one (grey), as GeoJSON: GitHub
+ * draws a ```geojson block in the pull request as a map.
+ */
+function lineMap(item) {
+  const r5 = (line) => line.map(([lon, lat]) => [Number(lon.toFixed(5)), Number(lat.toFixed(5))]);
+  const line = (name, coords, stroke, width) => ({
+    type: 'Feature',
+    properties: { name, stroke, 'stroke-width': width, 'stroke-opacity': 0.9 },
+    geometry: { type: 'LineString', coordinates: r5(coords) }
+  });
   const features = [];
+  let fresh = null;
   if (item.kind === 'check') {
     const atlas = readJson('src/data/atlasRoutes.json').find((r) => r.id === item.routeId);
     const old = atlas?.polyline ?? readJson('src/data/trailGeometries.json')[item.routeId]?.polyline;
-    if (old) features.push({ type: 'Feature', properties: { name: 'Было', stroke: '#888888' }, geometry: { type: 'LineString', coordinates: old } });
-    const line = readJson('src/data/guideTracks.json')[item.routeId]?.polyline;
-    if (line) features.push({ type: 'Feature', properties: { name: 'Трек гида', stroke: '#10b981' }, geometry: { type: 'LineString', coordinates: line } });
+    if (old?.length > 1) features.push(line('Было в приложении', old, '#888888', 3));
+    fresh = readJson('src/data/guideTracks.json')[item.routeId]?.polyline;
   } else {
-    const r = readJson('src/data/guideRoutes.json').find((x) => x.id === item.routeId);
-    if (r) features.push({ type: 'Feature', properties: { name: r.name.ru, stroke: '#10b981' }, geometry: { type: 'LineString', coordinates: r.polyline } });
+    fresh = readJson('src/data/guideRoutes.json').find((x) => x.id === item.routeId)?.polyline;
   }
-  if (features.length === 0) return null;
-  return `https://geojson.io/#data=data:application/json,${encodeURIComponent(JSON.stringify({ type: 'FeatureCollection', features }))}`;
+  if (!(fresh?.length > 1)) return null;
+  features.push(line('Трек гида', fresh, '#10b981', 4));
+  features.push({
+    type: 'Feature',
+    properties: { name: 'Старт', 'marker-color': '#10b981', 'marker-symbol': 's' },
+    geometry: { type: 'Point', coordinates: r5([fresh[0]])[0] }
+  });
+  return { type: 'FeatureCollection', features };
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * GitHub holds the pull request's own CI run "waiting for approval", because the workflow bot has
+ * never contributed to the repository. Approve that run, so the checks show on the pull request;
+ * if GitHub refuses, run CI on the branch by hand instead.
+ */
+async function startCi(branch) {
+  for (let i = 0; i < 12; i++) {
+    await sleep(5000);
+    const runs = JSON.parse(
+      run('gh', ['run', 'list', '--branch', branch, '--event', 'pull_request', '--workflow', 'ci.yml', '--json', 'databaseId,status,conclusion'])
+    );
+    if (runs.length === 0) continue;
+    const pending = runs.find((r) => r.conclusion === 'action_required');
+    if (!pending) return `CI started on the pull request (run ${runs[0].databaseId}).`;
+    const approved = spawnSync('gh', ['api', '-X', 'POST', `repos/{owner}/{repo}/actions/runs/${pending.databaseId}/approve`], { encoding: 'utf8' });
+    if (approved.status === 0) return `approved the pull request's CI run ${pending.databaseId}.`;
+    console.log(`Could not approve run ${pending.databaseId}: ${(approved.stderr || approved.stdout).trim()}`);
+    break;
+  }
+  spawnSync('gh', ['workflow', 'run', 'ci.yml', '--ref', branch], { encoding: 'utf8' });
+  return 'started CI on the branch by hand.';
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'guide-tracks-'));
@@ -118,7 +157,8 @@ for (const item of items) {
     run('git', ['checkout', '-q', '-f', BASE]);
     continue;
   }
-  const link = mapLink(item);
+  const map = lineMap(item);
+  const link = map ? `https://geojson.io/#data=data:application/json,${encodeURIComponent(JSON.stringify(map))}` : null;
   const body = [
     item.kind === 'check'
       ? 'Гид прошёл маршрут с записью трека, проверку одобрили в боте. Этот PR заменяет примерную линию маршрута треком гида.'
@@ -128,7 +168,17 @@ for (const item of items) {
     output,
     '```',
     '',
-    link ? `[Посмотреть линию на карте](${link})` : '',
+    ...(map
+      ? [
+          item.kind === 'check' ? 'Зелёная линия — трек гида, серая — линия, которая сейчас в приложении:' : 'Линия маршрута (трек гида):',
+          '',
+          '```geojson',
+          JSON.stringify(map),
+          '```',
+          '',
+          `[Открыть на большой карте](${link})`
+        ]
+      : []),
     '',
     'Перед слиянием:',
     '- [ ] линия идёт по тропе, а не через реку или обрыв; старт не у кого-то дома',
@@ -155,9 +205,8 @@ for (const item of items) {
   ]);
   run('git', ['push', '-q', '-f', 'origin', branch]);
   const url = run('gh', ['pr', 'create', '--base', BASE, '--head', branch, '--title', item.title, '--body', body]);
-  // Pull requests opened with the workflow token do not start CI on their own.
-  spawnSync('gh', ['workflow', 'run', 'ci.yml', '--ref', branch], { encoding: 'utf8' });
   console.log(`${item.id}: opened ${url}`);
+  console.log(`${item.id}: ${await startCi(branch)}`);
   opened++;
   run('git', ['checkout', '-q', '-f', BASE]);
 }
