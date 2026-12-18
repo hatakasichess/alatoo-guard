@@ -7,6 +7,7 @@ describe('who gets the alarm', () => {
   const base = { syncedToCloud: true, telegramLinked: false, contactPhoneOrTg: '+996 555 123 456' };
   it('offline until the server has the timer, then Telegram, email or nobody', () => {
     expect(alarmReach({ ...base, syncedToCloud: false, telegramLinked: true }, true)).toBe('offline');
+    expect(alarmReach({ ...base, syncedToCloud: false, serverRefused: true }, true)).toBe('server_down');
     expect(alarmReach({ ...base, telegramLinked: true }, false)).toBe('telegram');
     expect(alarmReach({ ...base, contactPhoneOrTg: ' mom@example.kg ' }, true)).toBe('email');
     expect(alarmReach({ ...base, contactPhoneOrTg: 'mom@example.kg' }, false)).toBe('nobody');

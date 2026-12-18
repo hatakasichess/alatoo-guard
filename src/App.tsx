@@ -589,8 +589,11 @@ export function App() {
         if (created.ok) {
           await db.safetyTimers.update(activeTimer.id, {
             syncedToCloud: true,
-            telegramLinked: created.telegramLinked
+            telegramLinked: created.telegramLinked,
+            serverRefused: false
           });
+        } else if (Boolean(created.serverRefused) !== Boolean(activeTimer.serverRefused)) {
+          await db.safetyTimers.update(activeTimer.id, { serverRefused: Boolean(created.serverRefused) });
         }
       } else if (activeTimer.editSecret) {
         await patchCloudSession(activeTimer.id, activeTimer.editSecret, {

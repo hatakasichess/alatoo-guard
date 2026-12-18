@@ -272,3 +272,34 @@ test('the guides tab shows the app version and the privacy policy link', async (
   // The website updates itself: no "new version" banner outside the Android app.
   await expect(page.getByText('Вышла новая версия приложения')).toHaveCount(0);
 });
+
+test('timer warns loudly when the server refuses it, and clears once the server takes it', async ({ page, context }) => {
+  const api = 'https://alatoo-guard-api.hatakasichess.workers.dev';
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  let serverUp = false;
+  await grantGps(context);
+  await openApp(page, '/', async () => {
+    await page.route(`${api}/api/config`, (r) =>
+      r.fulfill(json({ ok: true, cloudEnabled: true, telegramConfigured: true, botUsername: 'AlaTooGuardBot', emailAlerts: false }))
+    );
+    // Out of the daily quota: Cloudflare answers with an error page, not JSON.
+    await page.route(`${api}/api/sessions`, (r) =>
+      serverUp ? r.fulfill(json({ ok: true, telegramLinked: true })) : r.fulfill({ status: 429, contentType: 'text/html', body: '<h1>Error 1027</h1>' })
+    );
+    await page.route(`${api}/api/rescue/*`, (r) => r.fulfill(json({ ok: true, session: { telegramLinked: true, watchers: 1, status: 'active', deadlineAt: 0 } })));
+  });
+
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
+  await page.locator('#timer-channel-input').fill('+996 555 123 456');
+  await startTimer(page);
+
+  const warning = page.getByRole('alert').filter({ hasText: 'Сервер тревоги не отвечает' });
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText('112');
+
+  // The server is back: the next GPS update sends the timer and the warning goes away.
+  serverUp = true;
+  await context.setGeolocation({ ...ON_TRACK, latitude: ON_TRACK.latitude + 0.0004 });
+  await expect(page.getByText('Telegram близкого подключён')).toBeVisible({ timeout: 20_000 });
+  await expect(warning).toBeHidden();
+});

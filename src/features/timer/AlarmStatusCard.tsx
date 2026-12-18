@@ -5,13 +5,16 @@ import type { TranslationDict } from '../../i18n/translations';
 import { getHikerLinkCode, sendTestAlert, type TestAlertResult } from '../../services/cloudSync';
 import type { Language } from '../../utils/geo';
 
-export type AlarmReach = 'offline' | 'telegram' | 'email' | 'nobody';
+export type AlarmReach = 'offline' | 'server_down' | 'telegram' | 'email' | 'nobody';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Who will get the alarm if the hiker is late, as far as the app can tell right now. */
-export function alarmReach(timer: Pick<SafetyTimerRecord, 'syncedToCloud' | 'telegramLinked' | 'contactPhoneOrTg'>, emailAlerts: boolean): AlarmReach {
-  if (!timer.syncedToCloud) return 'offline';
+export function alarmReach(
+  timer: Pick<SafetyTimerRecord, 'syncedToCloud' | 'telegramLinked' | 'contactPhoneOrTg' | 'serverRefused'>,
+  emailAlerts: boolean
+): AlarmReach {
+  if (!timer.syncedToCloud) return timer.serverRefused ? 'server_down' : 'offline';
   if (timer.telegramLinked) return 'telegram';
   if (emailAlerts && EMAIL_RE.test(timer.contactPhoneOrTg.trim())) return 'email';
   return 'nobody';
@@ -50,6 +53,18 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
       // clipboard blocked: the link is still in the Telegram button
     }
   };
+
+  if (reach === 'server_down') {
+    return (
+      <div role="alert" className="surface-card p-4 space-y-1.5 ring-1 ring-red-400/50 bg-red-500/[0.08]">
+        <div className="flex items-center gap-2 text-sm font-semibold text-red-200">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-red-300" />
+          <span>{t.alertServerDownTitle}</span>
+        </div>
+        <p className="text-xs text-red-100/90 leading-relaxed">{t.alertServerDownBody}</p>
+      </div>
+    );
+  }
 
   if (reach === 'offline') {
     return (

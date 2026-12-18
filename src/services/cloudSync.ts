@@ -54,7 +54,7 @@ export async function getCloudConfig(): Promise<CloudConfigResponse | null> {
 export async function createCloudSession(
   timer: SafetyTimerRecord,
   meta?: { routeName?: string; lang?: Language }
-): Promise<{ ok: boolean; telegramLinked: boolean }> {
+): Promise<{ ok: boolean; telegramLinked: boolean; serverRefused?: boolean }> {
   if (!navigator.onLine || !timer.editSecret) {
     return { ok: false, telegramLinked: false };
   }
@@ -80,13 +80,16 @@ export async function createCloudSession(
         lastAlt: timer.lastAlt ?? null
       })
     });
-    if (!res.ok) return { ok: false, telegramLinked: false };
+    // An answer that is not a success means the server is there but did not take the timer.
+    if (!res.ok) return { ok: false, telegramLinked: false, serverRefused: true };
     const data = (await res.json()) as { ok?: boolean; telegramLinked?: boolean };
     return {
       ok: Boolean(data.ok),
-      telegramLinked: Boolean(data.telegramLinked)
+      telegramLinked: Boolean(data.telegramLinked),
+      serverRefused: !data.ok
     };
   } catch {
+    // No answer at all: most often a weak signal in the mountains, so this is not called a server fault
     return { ok: false, telegramLinked: false };
   }
 }
