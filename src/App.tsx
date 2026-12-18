@@ -590,6 +590,7 @@ export function App() {
           await db.safetyTimers.update(activeTimer.id, {
             syncedToCloud: true,
             telegramLinked: created.telegramLinked,
+            telegramInvited: Boolean(created.invited),
             serverRefused: false
           });
         } else if (Boolean(created.serverRefused) !== Boolean(activeTimer.serverRefused)) {

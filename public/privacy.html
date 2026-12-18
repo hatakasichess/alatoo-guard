@@ -92,9 +92,9 @@
 
       <h2>6. Точки сообщества и защита от спама / Community Reports &amp; Anti-Spam</h2>
       <p>
-        Отправленные точки связи, воды, укрытий и опасностей проверяются модератором перед публикацией. Для защиты от спама IP-адрес преобразуется в односторонний хэш SHA-256 на короткий срок — сам IP не сохраняется.
+        Отправленные точки связи, воды, укрытий и опасностей проверяются модератором перед публикацией. Для защиты от спама IP-адрес преобразуется в односторонний хэш (HMAC-SHA-256 с секретным ключом сервера) — сам IP не сохраняется.
       </p>
-      <p class="muted">Reported points are reviewed by a moderator before they appear. For anti-spam limits the IP address is turned into a short-lived one-way SHA-256 hash; the IP itself is not stored.</p>
+      <p class="muted">Reported points are reviewed by a moderator before they appear. For anti-spam limits the IP address is turned into a one-way hash (HMAC-SHA-256 with a secret server key); the IP itself is not stored.</p>
 
       <h2>6а. Проверка маршрута гидом / Guide check of a route</h2>
       <p>

@@ -35,6 +35,8 @@ export interface SafetyTimerRecord {
   telegramLinked?: boolean;
   /** The phone was online but the server did not take the timer (down, or out of its daily quota). */
   serverRefused?: boolean;
+  /** The bot invited the Telegram contact; they are not linked until they accept. */
+  telegramInvited?: boolean;
   /** How many contacts tapped Start in the bot (up to 3). */
   watchers?: number;
   /** The hiker connected the bot for the 30-minute reminder. */

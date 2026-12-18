@@ -102,8 +102,14 @@ describe('"I am back" alarm, end to end', () => {
     await botReceives(777, 'Azamat_KG', '/start');
 
     const created = await call('POST', '/api/sessions', session());
-    expect(created).toEqual({ status: 200, json: { ok: true, telegramLinked: true } });
-    expect(sentTo('777').at(-1)!.text).toContain(BOT_I18N.ru.sessionStartedTitle);
+    // Named by @username, the contact is only invited: nothing is linked until they agree.
+    expect(created).toEqual({ status: 200, json: { ok: true, telegramLinked: false, invited: true } });
+    const invite = sentTo('777').at(-1)!;
+    expect(invite.text).toContain('Вас указали контактом безопасности');
+    expect(JSON.stringify(invite.body.reply_markup)).toContain('watch_ok:rescue-token-1');
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ telegramLinked: false });
+    await botTaps(777, 'watch_ok:rescue-token-1');
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ telegramLinked: true, watchers: 1 });
 
     // The app sends positions on the way; a wrong secret is refused.
     expect((await call('PATCH', '/api/sessions/sess-1', { lastLat: 42.6 }, { 'X-Edit-Secret': 'nope' })).status).toBe(401);
@@ -159,11 +165,25 @@ describe('"I am back" alarm, end to end', () => {
     expect(sentTo('555')[0].text).toContain('Айбек');
   });
 
+  it('refuses a deadline in the past or beyond a week, and a short rescue token', async () => {
+    expect((await call('POST', '/api/sessions', session({ deadlineAt: START - 3600_000 }))).status).toBe(400);
+    expect((await call('POST', '/api/sessions', session({ deadlineAt: START + 8 * 24 * 3600_000 }))).status).toBe(400);
+    expect((await call('POST', '/api/sessions', session({ rescueToken: 'abc' }))).status).toBe(400);
+    expect(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM safety_sessions').get()).toEqual({ n: 0 });
+  });
+
   it('no alarm after "I am back", after cancelling, or before an extended deadline', async () => {
     await botReceives(777, 'azamat_kg', '/start');
     await call('POST', '/api/sessions', session());
     await call('POST', '/api/sessions', session({ id: 'sess-2', editSecret: 'secret-2', rescueToken: 'rescue-token-2' }));
     await call('POST', '/api/sessions', session({ id: 'sess-3', editSecret: 'secret-3', rescueToken: 'rescue-token-3' }));
+    for (const n of [1, 2, 3]) await botTaps(777, `watch_ok:rescue-token-${n}`);
+    // A fourth invitation to the same person on the same day is not sent.
+    calls = [];
+    const fourth = await call('POST', '/api/sessions', session({ id: 'sess-4', editSecret: 'secret-4', rescueToken: 'rescue-token-4' }));
+    expect(fourth.json).toMatchObject({ invited: false });
+    expect(sentTo('777')).toHaveLength(0);
+    await call('PATCH', '/api/sessions/sess-4', { status: 'cancelled' }, { 'X-Edit-Secret': 'secret-4' });
     calls = [];
 
     await call('PATCH', '/api/sessions/sess-1', { status: 'checked_in' }, { 'X-Edit-Secret': 'secret-1' });
@@ -186,7 +206,7 @@ describe('"I am back" alarm, end to end', () => {
 
   it('a contact reachable only by phone is logged as no recipient, and the cron records its run', async () => {
     const created = await call('POST', '/api/sessions', session({ contactChannel: '+996 555 123 456' }));
-    expect(created.json).toEqual({ ok: true, telegramLinked: false });
+    expect(created.json).toEqual({ ok: true, telegramLinked: false, invited: false });
     vi.setSystemTime(START + 3600_000 + 60_000);
     await runCron();
     expect(env.DB.sqlite.prepare('SELECT status FROM rescue_alerts').all()).toEqual([{ status: 'no_recipient' }]);

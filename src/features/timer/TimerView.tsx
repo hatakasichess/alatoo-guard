@@ -262,6 +262,7 @@ export function TimerView({
     record.syncedToCloud = cloudRes.ok;
     record.telegramLinked = cloudRes.telegramLinked;
     record.serverRefused = Boolean(cloudRes.serverRefused);
+    record.telegramInvited = Boolean(cloudRes.invited);
 
     await db.safetyTimers.put(record);
     if ('Notification' in window && Notification.permission === 'default') {

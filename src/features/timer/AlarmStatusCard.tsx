@@ -144,6 +144,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           ? t.alertNobodyBody.replace('{bot}', botUsername ?? 'AlaTooGuardBot')
           : t.alertEmailBody.replace('{email}', timer.contactPhoneOrTg.trim())}
       </p>
+      {nobody && timer.telegramInvited && <p className="text-xs text-sky-200 leading-relaxed">{t.alertInvitedNote}</p>}
       {botDeepLink && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <a

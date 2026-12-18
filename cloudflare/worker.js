@@ -27,6 +27,7 @@ import { cleanupRouteProposals, handleCreateRouteProposal, handleGetGuideTracks,
 import {
   HIKER_I18N,
   addWatcher,
+  CONSENT_I18N,
   ensurePeopleTables,
   extendedDeadline,
   findHikerByCode,
@@ -662,9 +663,13 @@ async function timingSafeEqualStr(a, b) {
   return diff === 0;
 }
 
+// Keyed with a server secret: a plain SHA-256 of an IPv4 address can be reversed by trying all
+// 4 billion addresses, and vote hashes are kept as long as the point.
+let ipHashKey = '';
+
 async function getClientIpHash(request, namespace) {
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
-  return await sha256Hex(`${namespace}:${ip}`);
+  return ipHashKey ? await hmacSha256Hex(ipHashKey, `${namespace}:${ip}`) : await sha256Hex(`${namespace}:${ip}`);
 }
 
 async function consumeRateLimit(db, bucketKey, maxCount, windowMs, now) {
@@ -1375,8 +1380,16 @@ async function handleCreateSession(request, env, ctx) {
   if (!id || !editSecret || !rescueToken || !routeId || !hikerName || !contactName || !Number.isFinite(deadlineAt)) {
     return jsonResponse(request, { ok: false, error: 'Missing required fields' }, 400);
   }
+  // The rescue link is the only key to the page with the hiker's position and photo: no short or odd tokens.
+  if (!/^[A-Za-z0-9_-]{12,64}$/.test(rescueToken) || id.length > 64 || editSecret.length < 8 || editSecret.length > 200) {
+    return jsonResponse(request, { ok: false, error: 'Invalid session ids' }, 400);
+  }
 
   const now = Date.now();
+  // A deadline in the past would raise the alarm at once; more than the session's 7 days never fires.
+  if (deadlineAt < now - 10 * 60_000 || deadlineAt > now + 7 * 24 * 3600 * 1000) {
+    return jsonResponse(request, { ok: false, error: 'Deadline out of range' }, 400);
+  }
   const ipHash = await getClientIpHash(request, 'alatoo-rl-v1');
   const rl = await consumeRateLimit(env.DB, `session:${ipHash}`, 50, 3600 * 1000, now);
   if (!rl.allowed) {
@@ -1390,7 +1403,10 @@ async function handleCreateSession(request, env, ctx) {
 
   const expiresAt = now + 7 * 24 * 3600 * 1000;
   const editSecretHash = await sha256Hex(editSecret);
-  const telegramChatId = await resolveTelegramChatId(env.DB, contactChannel);
+  // A contact named by @username or chat id is only invited: they become a recipient once they
+  // accept in the bot (or open the watch link the hiker sends them).
+  const invitedChatId = await resolveTelegramChatId(env.DB, contactChannel);
+  const telegramChatId = null;
 
   const lastLat = typeof body.lastLat === 'number' && Number.isFinite(body.lastLat) ? body.lastLat : null;
   const lastLon = typeof body.lastLon === 'number' && Number.isFinite(body.lastLon) ? body.lastLon : null;
@@ -1427,34 +1443,31 @@ async function handleCreateSession(request, env, ctx) {
     .run();
   await bumpCount(env.DB, 'timer_started', now);
 
-  if (env.TELEGRAM_BOT_TOKEN && telegramChatId) {
-    const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
-    const recipientLang = await getSubscriberLang(env.DB, telegramChatId, lang);
-    const loc = BOT_I18N[recipientLang];
-    const routeLabel = resolveRouteLabel(routeId, routeName);
-    const msg = [
-      loc.sessionStartedTitle,
-      `${loc.hikerLabel} ${escapeHtml(hikerName)}`,
-      `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
-      `${loc.deadlineLabel} ${escapeHtml(formatDeadlineBishkek(deadlineAt))}`,
-      `${loc.clothingLabel} ${escapeHtml(clothingDesc || '—')}`,
-      '',
-      loc.sessionStartedDesc,
-      `${appBaseUrl}/#/rescue/${rescueToken}`
-    ].join('\n');
-    ctx.waitUntil(
-      sendTelegramMessage(
-        env.TELEGRAM_BOT_TOKEN,
-        telegramChatId,
-        msg,
-        buildWatchKeyboard(recipientLang, rescueToken, appBaseUrl, false)
-      )
-    );
+  let invited = false;
+  if (env.TELEGRAM_BOT_TOKEN && invitedChatId) {
+    // At most 3 invitations a day to one person, whoever sends them.
+    const inviteRl = await consumeRateLimit(env.DB, `invite:${invitedChatId}`, 3, 24 * 3600 * 1000, now);
+    if (inviteRl.allowed) {
+      invited = true;
+      const recipientLang = await getSubscriberLang(env.DB, invitedChatId, lang);
+      const tx = CONSENT_I18N[recipientLang] ?? CONSENT_I18N.ru;
+      const text = tx.invite(
+        escapeHtml(hikerName),
+        escapeHtml(resolveRouteLabel(routeId, routeName)),
+        escapeHtml(formatDeadlineBishkek(deadlineAt))
+      );
+      ctx.waitUntil(
+        sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, invitedChatId, text, {
+          inline_keyboard: [[{ text: tx.btnAccept, callback_data: `watch_ok:${rescueToken}` }]]
+        })
+      );
+    }
   }
 
   return jsonResponse(request, {
     ok: true,
-    telegramLinked: Boolean(telegramChatId)
+    telegramLinked: Boolean(telegramChatId),
+    invited
   });
 }
 
@@ -1847,12 +1860,13 @@ async function handleClientError(request, env, ctx) {
   console.error(JSON.stringify({ message: 'client_error', ...report }));
 
   const now = Date.now();
-  await bumpCount(env.DB, 'app_error', now);
   const ipHash = await getClientIpHash(request, 'alatoo-clienterr-v1');
   const perIp = await consumeRateLimit(env.DB, `clienterr-ip:${ipHash}`, 20, 3600 * 1000, now);
   if (!perIp.allowed) {
     return jsonResponse(request, { ok: true, forwarded: false });
   }
+  // After the limit: a flood of fake reports neither inflates the count nor costs a write each.
+  await bumpCount(env.DB, 'app_error', now);
 
   const fingerprint = (await sha256Hex(`${report.message}|${report.stack.split('\n')[1] || ''}`)).slice(0, 24);
   const firstToday = await consumeRateLimit(env.DB, `clienterr:${fingerprint}`, 1, 24 * 3600 * 1000, now);
@@ -2315,6 +2329,36 @@ async function handleTelegramWebhook(request, env, ctx) {
 
     const userLang = await getSubscriberLang(env.DB, cbChatId, cb.from?.language_code);
     const loc = BOT_I18N[userLang];
+
+    // The contact accepts an invitation (see handleCreateSession).
+    if (dataStr.startsWith('watch_ok:')) {
+      const token = dataStr.slice('watch_ok:'.length).trim();
+      const session = token
+        ? await env.DB.prepare(
+            `SELECT id, telegram_chat_id, hiker_name, route_id, route_name, clothing_desc, deadline_at
+             FROM safety_sessions WHERE rescue_token = ? AND expires_at > ? AND status = 'active'`
+          )
+            .bind(token, now)
+            .first()
+        : null;
+      if (!session) {
+        ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, loc.watchNotFound.slice(0, 120)));
+        return jsonResponse(request, { ok: true });
+      }
+      const added = await addWatcher(env.DB, session, cbChatId, now);
+      if (added === 'full') {
+        ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, HIKER_I18N[userLang].watchFull(3).slice(0, 190)));
+        return jsonResponse(request, { ok: true });
+      }
+      const reply = buildWatchConnectedMessage({ lang: userLang, session, token, appBaseUrl, now });
+      ctx.waitUntil(
+        Promise.all([
+          answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
+          editOrSendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, reply, buildWatchKeyboard(userLang, token, appBaseUrl, true))
+        ])
+      );
+      return jsonResponse(request, { ok: true });
+    }
 
     if (dataStr === 'menu:home' || dataStr === 'menu:status' || dataStr === 'menu:sos' || dataStr === 'menu:help') {
       const screen = dataStr.slice('menu:'.length);
@@ -2811,6 +2855,7 @@ async function runOverdueCheck(env) {
 
 export default {
   async fetch(request, env, ctx) {
+    ipHashKey = String(env.IP_HASH_KEY || env.TELEGRAM_BOT_TOKEN || '');
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }

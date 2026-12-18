@@ -186,3 +186,41 @@ export async function sendHikerReminders(env, nowMs, send) {
   }
   return sent;
 }
+
+/**
+ * Sent when the hiker named a Telegram contact by @username or chat id. The contact is not
+ * linked until they tap the button: otherwise anyone could make the bot send timer messages and
+ * alarms to any of its users.
+ */
+export const CONSENT_I18N = {
+  ky: {
+    invite: (hiker, route, deadline) =>
+      [
+        '🤝 <b>Сизди коопсуздук байланышы катары көрсөтүштү</b>',
+        `${hiker} жөө жүрүшкө чыгат: «${route}», ${deadline} чейин кайтат. Эгер ${hiker} убагында белги бербесе, тревога ушул жерге келет.`,
+        '',
+        'Макул болсоңуз, баскычты басыңыз. Бул адамды тааныбасаңыз, эч нерсе кылбаңыз: макулдугуңузсуз бот бул жүрүш боюнча башка эч нерсе жибербейт.'
+      ].join('\n'),
+    btnAccept: '✅ Ооба, мен байланышмын'
+  },
+  ru: {
+    invite: (hiker, route, deadline) =>
+      [
+        '🤝 <b>Вас указали контактом безопасности</b>',
+        `${hiker} собирается в поход: «${route}», вернуться до ${deadline}. Если ${hiker} не отметится вовремя, тревогу пришлют сюда.`,
+        '',
+        'Если вы согласны, нажмите кнопку. Если вы не знаете этого человека, ничего не делайте: без вашего согласия бот больше ничего по этому походу не пришлёт.'
+      ].join('\n'),
+    btnAccept: '✅ Да, я контакт'
+  },
+  en: {
+    invite: (hiker, route, deadline) =>
+      [
+        '🤝 <b>You were named as a safety contact</b>',
+        `${hiker} is going on a hike: "${route}", back by ${deadline}. If ${hiker} does not check in on time, the alarm will come here.`,
+        '',
+        'If you agree, tap the button. If you do not know this person, do nothing: without your consent the bot sends nothing more about this hike.'
+      ].join('\n'),
+    btnAccept: '✅ Yes, I am the contact'
+  }
+};

@@ -254,6 +254,7 @@ export interface TranslationDict {
     alertServerDownBody: string;
     alertNobodyTitle: string;
     alertNobodyBody: string;
+    alertInvitedNote: string;
     alertSendLinkBtn: string;
     alertOpenBotBtn: string;
     alertEmailTitle: string;
@@ -738,6 +739,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       alertServerDownTitle: 'Тревога сервери жооп бербей жатат',
       alertServerDownBody: 'Таймер телефондо сакталды, бирок сервер аны кабыл алган жок, ошондуктан автоматтык тревога азыр жөнөтүлбөйт. Төмөндөгү карточканы жакындарыңызга жөнөтүп, макулдашыңыз: белгиленген убакытка чейин байланышка чыкпасаңыз, алар 112ге чалышат. Тиркеме таймерди жөнөтүүгө аракетин улантат.',
       alertNobodyTitle: 'Тревоганы азыр эч ким албайт',
+      alertInvitedNote: 'Бот жакыныңызга Telegram аркылуу чакыруу жөнөттү. Ал «Ооба, мен байланышмын» баскычын басканда бул жерде «туташты» деп чыгат.',
       alertNobodyBody: 'Сервер тревоганы жакыныңызга Telegram аркылуу жөнөтөт. Жакыныңыз @{bot} ботунда Start баскычын баспаса, мөөнөт өтүп кетсе да эч кимге билдирүү келбейт. Ага шилтемени жөнөтүңүз: ал басканда бул жерде «туташты» деп чыгат.',
       alertSendLinkBtn: 'Шилтемени Telegram аркылуу жөнөтүү',
       alertOpenBotBtn: 'Шилтемени көчүрүү',
@@ -879,7 +881,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       botChipLabel: 'Бот @AlaTooGuardBot',
       instagramLabel: 'Instagram @alatooguard',
       timerBotHint:
-        'Жакын адамыңыз @AlaTooGuardBot ботунда алдын ала Start басып койсо — авто-тревога @username аркылуу дароо кошулат.',
+        'Жакын адамыңыз @AlaTooGuardBot ботунда алдын ала Start басып койсо, бот ага @username боюнча чакыруу жөнөтөт: ал «Ооба, мен байланышмын» дегенде авто-тревога кошулат.',
       openBotBtn: 'Ботту ачуу',
       guidesCommunityTitle: 'Telegram’дагы AlaToo Guard коомчулугу',
       guidesCommunityDesc:
@@ -1229,6 +1231,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       alertServerDownTitle: 'Сервер тревоги не отвечает',
       alertServerDownBody: 'Таймер сохранён в телефоне, но сервер его не принял, поэтому автоматическая тревога сейчас не уйдёт. Перешлите карточку ниже близким и договоритесь: если вы не выйдете на связь к сроку, они звонят 112. Приложение продолжит пробовать отправить таймер.',
       alertNobodyTitle: 'Тревогу сейчас получить некому',
+      alertInvitedNote: 'Бот отправил близкому приглашение в Telegram. Когда он нажмёт «Да, я контакт», здесь появится «подключён».',
       alertNobodyBody: 'Сервер отправляет тревогу близкому в Telegram. Пока близкий не нажал Start в боте @{bot}, при просрочке никто не получит сообщение. Отправьте ему ссылку: когда он нажмёт Start, здесь появится «подключён».',
       alertSendLinkBtn: 'Отправить ссылку в Telegram',
       alertOpenBotBtn: 'Скопировать ссылку',
@@ -1370,7 +1373,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       botChipLabel: 'Бот @AlaTooGuardBot',
       instagramLabel: 'Instagram @alatooguard',
       timerBotHint:
-        'Близкий может заранее нажать Start в @AlaTooGuardBot — тогда авто-тревога привяжется сразу по @username.',
+        'Если близкий заранее нажал Start в @AlaTooGuardBot, бот пришлёт ему приглашение по @username: авто-тревога подключится, когда он нажмёт «Да, я контакт».',
       openBotBtn: 'Открыть бота',
       guidesCommunityTitle: 'Сообщество AlaToo Guard в Telegram',
       guidesCommunityDesc:
@@ -1720,6 +1723,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       alertServerDownTitle: 'The alarm server is not answering',
       alertServerDownBody: 'The timer is saved on the phone, but the server did not accept it, so the automatic alarm will not go out right now. Send the card below to someone close and agree that they call 112 if you are not back in touch by the deadline. The app keeps trying to send the timer.',
       alertNobodyTitle: 'Nobody can receive the alarm yet',
+      alertInvitedNote: 'The bot sent your contact an invitation on Telegram. Once they tap "Yes, I am the contact", this card will say "connected".',
       alertNobodyBody: 'The server sends the alarm to your contact on Telegram. Until your contact taps Start in @{bot}, nobody gets a message if you are late. Send them the link: once they tap Start, this card will say "connected".',
       alertSendLinkBtn: 'Send the link on Telegram',
       alertOpenBotBtn: 'Copy the link',
@@ -1861,7 +1865,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       botChipLabel: 'Bot @AlaTooGuardBot',
       instagramLabel: 'Instagram @alatooguard',
       timerBotHint:
-        'Have your contact tap Start in @AlaTooGuardBot beforehand to link auto-alerts instantly by @username.',
+        'If your contact has tapped Start in @AlaTooGuardBot, the bot sends them an invitation by @username: auto-alerts connect once they tap "Yes, I am the contact".',
       openBotBtn: 'Open Bot',
       guidesCommunityTitle: 'AlaToo Guard on Telegram',
       guidesCommunityDesc:

@@ -54,7 +54,7 @@ export async function getCloudConfig(): Promise<CloudConfigResponse | null> {
 export async function createCloudSession(
   timer: SafetyTimerRecord,
   meta?: { routeName?: string; lang?: Language }
-): Promise<{ ok: boolean; telegramLinked: boolean; serverRefused?: boolean }> {
+): Promise<{ ok: boolean; telegramLinked: boolean; invited?: boolean; serverRefused?: boolean }> {
   if (!navigator.onLine || !timer.editSecret) {
     return { ok: false, telegramLinked: false };
   }
@@ -82,10 +82,11 @@ export async function createCloudSession(
     });
     // An answer that is not a success means the server is there but did not take the timer.
     if (!res.ok) return { ok: false, telegramLinked: false, serverRefused: true };
-    const data = (await res.json()) as { ok?: boolean; telegramLinked?: boolean };
+    const data = (await res.json()) as { ok?: boolean; telegramLinked?: boolean; invited?: boolean };
     return {
       ok: Boolean(data.ok),
       telegramLinked: Boolean(data.telegramLinked),
+      invited: Boolean(data.invited),
       serverRefused: !data.ok
     };
   } catch {
