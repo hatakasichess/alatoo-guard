@@ -1,0 +1,28 @@
+name: Dependency audit
+
+# Every Monday: known vulnerabilities in all packages, build and test tools included (CI already
+# blocks them in the app's own packages). A failed run makes GitHub email the repository owner;
+# the fix is usually a Dependabot pull request, an `npm audit fix`, or an override in package.json.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Audit all dependencies
+        run: npm audit --audit-level=moderate

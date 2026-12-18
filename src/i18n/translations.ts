@@ -304,6 +304,9 @@ export interface TranslationDict {
     notFound: string;
     notFoundHelp: string;
     callRescueBtn: string;
+    noConnection: string;
+    noConnectionHelp: string;
+    staleNote: string;
     ttlNotice: string;
   };
   guides: {
@@ -795,6 +798,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       notFound: 'Бул куткаруу токени табылган жок же мөөнөтү бүткөн.',
       notFoundHelp: 'Балким турист таймерди жапкандыр, же шилтеме эскирген же толук көчүрүлгөн эмес. Тынчсызданып жатсаңыз, ага чалыңыз. Байланышка чыкпаса жана кайтуу убактысы өтүп кетсе, 112ге чалыңыз.',
       callRescueBtn: '112ге чалуу',
+      noConnection: 'Сервер менен байланыш жок.',
+      noConnectionHelp: 'Тревога карточкасын жүктөө мүмкүн болгон жок. Интернетти текшериңиз: барак өзү кайра аракет кылат. Тынчсызданып жатсаңыз, туристке чалыңыз; байланышка чыкпаса жана кайтуу убактысы өтүп кетсе, 112ге чалыңыз.',
+      staleNote: 'Сервер менен байланыш жок: акыркы алынган маалымат көрсөтүлүүдө. Барак өзү кайра аракет кылат.',
       ttlNotice: 'Купуялуулук үчүн бул барак 7 күндөн кийин автоматтык түрдө өчүрүлөт.'
     },
     guides: {
@@ -1288,6 +1294,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       notFound: 'Карточка тревоги не найдена или истёк срок хранения.',
       notFoundHelp: 'Возможно, турист уже закрыл таймер, или ссылка устарела либо скопирована не полностью. Если вы волнуетесь, позвоните ему. Если он не выходит на связь и время возврата прошло, звоните 112.',
       callRescueBtn: 'Позвонить 112',
+      noConnection: 'Нет связи с сервером.',
+      noConnectionHelp: 'Не удалось загрузить карточку тревоги. Проверьте интернет: страница сама попробует снова. Если вы волнуетесь, позвоните туристу; если он не выходит на связь и время возврата прошло, звоните 112.',
+      staleNote: 'Нет связи с сервером: показаны последние полученные данные. Страница сама попробует снова.',
       ttlNotice: 'Для приватности данные тревоги автоматически удаляются через 7 дней.'
     },
     guides: {
@@ -1781,6 +1790,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       notFound: 'Rescue session not found or expired.',
       notFoundHelp: 'The hiker may have closed the timer, or the link is old or was not copied in full. If you are worried, call them. If they do not answer and the return time has passed, call 112.',
       callRescueBtn: 'Call 112',
+      noConnection: 'No connection to the server.',
+      noConnectionHelp: 'The alert card could not be loaded. Check your internet: the page will try again by itself. If you are worried, call the hiker; if they do not answer and the return time has passed, call 112.',
+      staleNote: 'No connection to the server: showing the last data received. The page will try again by itself.',
       ttlNotice: 'For privacy, rescue links auto-expire 7 days after resolution.'
     },
     guides: {

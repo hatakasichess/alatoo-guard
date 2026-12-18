@@ -160,14 +160,28 @@ export async function patchCloudSession(
 }
 
 export async function getCloudRescueSession(token: string): Promise<CloudRescueSession | null> {
-  if (!navigator.onLine) return null;
+  const result = await lookupCloudRescueSession(token);
+  return result.kind === 'found' ? result.session : null;
+}
+
+export type RescueLookup =
+  | { kind: 'found'; session: CloudRescueSession }
+  /** The server answered: there is no such session (closed, expired or a wrong link). */
+  | { kind: 'missing' }
+  /** No answer: offline, a network error or a server error. Says nothing about the hiker. */
+  | { kind: 'unreachable' };
+
+/** Like getCloudRescueSession, but tells "the server has no such session" from "no connection". */
+export async function lookupCloudRescueSession(token: string): Promise<RescueLookup> {
+  if (!navigator.onLine) return { kind: 'unreachable' };
   try {
     const res = await fetch(`${API_BASE_URL}/api/rescue/${encodeURIComponent(token)}`);
-    if (!res.ok) return null;
+    if (res.status === 404) return { kind: 'missing' };
+    if (!res.ok) return { kind: 'unreachable' };
     const data = (await res.json()) as { ok?: boolean; session?: CloudRescueSession };
-    return data.ok && data.session ? data.session : null;
+    return data.ok && data.session ? { kind: 'found', session: data.session } : { kind: 'unreachable' };
   } catch {
-    return null;
+    return { kind: 'unreachable' };
   }
 }
 

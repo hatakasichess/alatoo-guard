@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openApp } from './helpers';
+
+test.use({ serviceWorkers: 'block' });
+
+const TOKEN = 'e2e0rescue0token1';
+
+const session = {
+  id: 'sess-e2e',
+  token: TOKEN,
+  routeId: 'ala-archa-aksai',
+  hikerName: 'Айбек Тестов',
+  contactName: 'Друг',
+  clothingDesc: 'Красная куртка',
+  photoDataUrl: null,
+  status: 'alarm',
+  deadlineAt: Date.now() - 60 * 60 * 1000,
+  createdAt: Date.now() - 6 * 60 * 60 * 1000,
+  lastLat: 42.556,
+  lastLon: 74.5,
+  lastAlt: 2500,
+  lastUpdatedAt: Date.now() - 30 * 60 * 1000,
+  telegramLinked: true
+};
+
+/** Answers /api/rescue/* with whatever `reply()` says at the moment of each request. */
+async function openRescue(page: Page, reply: () => 'found' | 'missing' | 'down') {
+  await openApp(page, `/#/rescue/${TOKEN}`, async () => {
+    await page.route('**/api/rescue/**', (route) => {
+      const r = reply();
+      if (r === 'down') return route.abort('internetdisconnected');
+      if (r === 'missing') {
+        return route.fulfill({ status: 404, json: { ok: false, error: 'Not found or expired' } });
+      }
+      return route.fulfill({ json: { ok: true, session } });
+    });
+  });
+}
+
+test('rescue page: a closed or wrong link explains it and offers 112', async ({ page }) => {
+  await openRescue(page, () => 'missing');
+  await expect(page.getByText('Карточка тревоги не найдена')).toBeVisible();
+  await expect(page.getByText('скопирована не полностью')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Позвонить 112' })).toHaveAttribute('href', 'tel:112');
+});
+
+test('rescue page: no connection is not shown as "not found"', async ({ page }) => {
+  await openRescue(page, () => 'down');
+  await expect(page.getByText('Нет связи с сервером.')).toBeVisible();
+  await expect(page.getByText('Карточка тревоги не найдена')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Позвонить 112' })).toBeVisible();
+});
+
+test('rescue page: an alert on screen stays when the connection drops', async ({ page }) => {
+  await page.clock.install();
+  let state: 'found' | 'down' = 'found';
+  await openRescue(page, () => state);
+  await expect(page.getByText('Айбек Тестов')).toBeVisible();
+
+  state = 'down';
+  await page.clock.fastForward(16_000);
+  await expect(page.getByText('показаны последние полученные данные')).toBeVisible();
+  await expect(page.getByText('Айбек Тестов')).toBeVisible();
+  await expect(page.getByText('Карточка тревоги не найдена')).toHaveCount(0);
+
+  state = 'found';
+  await page.clock.fastForward(16_000);
+  await expect(page.getByText('показаны последние полученные данные')).toBeHidden();
+});

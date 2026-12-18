@@ -14,7 +14,7 @@ import {
 import { type MountainRoute } from '../../data/routes';
 import { db, type SafetyTimerStatus } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
-import { getCloudRescueSession } from '../../services/cloudSync';
+import { lookupCloudRescueSession } from '../../services/cloudSync';
 import {
   buildEmercomBrief,
   formatBishkekDateTime,
@@ -48,14 +48,19 @@ interface RescueDisplayData {
 
 export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) {
   const [record, setRecord] = useState<RescueDisplayData | null | undefined>(undefined);
+  /** The last cloud check got no answer (the card shown, if any, may be out of date). */
+  const [unreachable, setUnreachable] = useState(false);
   const [briefCopied, setBriefCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
 
     const load = async () => {
-      const remote = await getCloudRescueSession(token);
-      if (remote && active) {
+      const lookup = await lookupCloudRescueSession(token);
+      if (!active) return;
+      setUnreachable(lookup.kind === 'unreachable');
+      if (lookup.kind === 'found') {
+        const remote = lookup.session;
         setRecord({
           token: remote.token,
           routeId: remote.routeId,
@@ -79,7 +84,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
       if (!active) return;
 
       if (local) {
-        setRecord({
+        const fromLocal: RescueDisplayData = {
           token: local.token,
           routeId: local.routeId,
           routeName: local.routeName,
@@ -93,9 +98,14 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
           lastAlt: local.lastAlt ?? null,
           lastUpdatedAt: local.lastUpdatedAt ?? null,
           fromCloud: false
-        });
-      } else {
+        };
+        // A cloud card already on screen stays: a dropped connection must not replace it
+        setRecord((prev) => (lookup.kind === 'unreachable' && prev?.fromCloud ? prev : fromLocal));
+      } else if (lookup.kind === 'missing') {
         setRecord(null);
+      } else {
+        // No connection: keep what is shown; with nothing shown yet, say there is no connection
+        setRecord((prev) => (prev === undefined ? null : prev));
       }
     };
 
@@ -173,8 +183,8 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
 
         {record === undefined ? null : record === null ? (
           <div className="surface-card p-5 space-y-3">
-            <p className="text-sm font-semibold text-slate-100">{t.notFound}</p>
-            <p className="text-sm text-slate-300 leading-relaxed">{t.notFoundHelp}</p>
+            <p className="text-sm font-semibold text-slate-100">{unreachable ? t.noConnection : t.notFound}</p>
+            <p className="text-sm text-slate-300 leading-relaxed">{unreachable ? t.noConnectionHelp : t.notFoundHelp}</p>
             <a
               href="tel:112"
               className="btn-tactile min-h-11 rounded-xl bg-[#D70015] hover:bg-[#C00013] text-white text-sm font-semibold flex items-center justify-center gap-2"
@@ -185,6 +195,11 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
           </div>
         ) : (
           <>
+            {unreachable && (
+              <p role="status" className="rounded-xl bg-amber-500/[0.08] ring-1 ring-inset ring-amber-500/25 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed">
+                {t.staleNote}
+              </p>
+            )}
             {/* Status Banner */}
             <div
               className={`surface-card p-4 flex items-center gap-3 ${

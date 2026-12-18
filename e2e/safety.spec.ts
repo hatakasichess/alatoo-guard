@@ -303,3 +303,37 @@ test('timer warns loudly when the server refuses it, and clears once the server 
   await expect(page.getByText('Telegram близкого подключён')).toBeVisible({ timeout: 20_000 });
   await expect(warning).toBeHidden();
 });
+
+test('timer with a @username contact says the bot sent an invitation, until the contact accepts', async ({ page, context }) => {
+  test.setTimeout(60_000); // waits for one 15-second poll
+  const api = 'https://alatoo-guard-api.hatakasichess.workers.dev';
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  let accepted = false;
+  let sentContact = '';
+  await grantGps(context);
+  await openApp(page, '/', async () => {
+    await page.route(`${api}/api/config`, (r) =>
+      r.fulfill(json({ ok: true, cloudEnabled: true, telegramConfigured: true, botUsername: 'AlaTooGuardBot', emailAlerts: false }))
+    );
+    // The server never links a contact by @username straight away: it sends an invitation.
+    await page.route(`${api}/api/sessions`, (r) => {
+      sentContact = (r.request().postDataJSON() as { contactChannel?: string }).contactChannel ?? '';
+      return r.fulfill(json({ ok: true, telegramLinked: false, invited: true }));
+    });
+    await page.route(`${api}/api/rescue/*`, (r) =>
+      r.fulfill(json({ ok: true, session: { telegramLinked: accepted, watchers: accepted ? 1 : 0, status: 'active', deadlineAt: 0 } }))
+    );
+  });
+
+  await startTimer(page, '@friend_tg');
+  await expect.poll(() => sentContact).toBe('@friend_tg');
+
+  const invited = page.getByText('Бот отправил близкому приглашение в Telegram');
+  await expect(invited).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Тревогу сейчас получить некому' })).toBeVisible();
+
+  // The contact taps "Yes, I am the contact": the next poll shows them connected.
+  accepted = true;
+  await expect(page.getByText('Telegram близкого подключён')).toBeVisible({ timeout: 20_000 });
+  await expect(invited).toBeHidden();
+});
