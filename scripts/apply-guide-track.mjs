@@ -111,7 +111,9 @@ if (isNew) {
 } else {
   routeId = flag('route') ?? meta.route ?? fromName?.[1];
   if (!routeId) fail('не знаю, какой это маршрут: добавьте --route <id>');
-  if (!atlas.some((r) => r.id === routeId) && !flagshipIds.includes(routeId)) fail(`маршрута ${routeId} нет в приложении`);
+  // A route another guide proposed can be checked too: its line is that guide's track.
+  const known = atlas.some((r) => r.id === routeId) || flagshipIds.includes(routeId) || guideRoutes.some((r) => r.id === routeId);
+  if (!known) fail(`маршрута ${routeId} нет в приложении`);
 }
 
 const points = cleanTrack(raw);
@@ -202,7 +204,7 @@ if (newRoute) {
     console.log('Пробный запуск: файлы не изменены.');
   }
 } else {
-  const atlasRoute = atlas.find((r) => r.id === routeId);
+  const atlasRoute = atlas.find((r) => r.id === routeId) ?? guideRoutes.find((r) => r.id === routeId);
   const currentLine = atlasRoute?.polyline ?? geometries[routeId]?.polyline ?? [];
   const entry = buildGuideTrackEntry(points, profile, { checkId, guideName, guideOrg, walkedOn });
   const near = currentLine.length > 1 ? shareNear(entry.polyline, currentLine) : null;

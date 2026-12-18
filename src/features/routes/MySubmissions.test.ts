@@ -36,6 +36,20 @@ describe('my submissions', () => {
     ]);
   });
 
+  it('counts one the server no longer knows as rejected, but not one sent a moment ago', async () => {
+    vi.useFakeTimers({ now: Date.parse('2026-11-01T00:00:00Z') });
+    recordSubmission({ id: C, kind: 'check', routeId: 'kegeti-waterfall-easy', name: { ky: 'К', ru: 'Кегети', en: 'K' }, hasTrack: false });
+    vi.setSystemTime(Date.parse('2026-12-18T00:00:00Z'));
+    recordSubmission({ id: P, kind: 'proposal', name: { ky: 'Т', ru: 'Тест', en: 'T' }, hasTrack: true });
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: true, statuses: {} })));
+    await refreshSubmissions(true);
+    vi.useRealTimers();
+    expect(loadSubmissions().map((s) => [s.id, s.status])).toEqual([
+      [P, 'pending'],
+      [C, 'rejected']
+    ]);
+  });
+
   it('says what became of each one', () => {
     const base = { name: { ky: '', ru: '', en: '' }, sentAt: 1 };
     const routes = [

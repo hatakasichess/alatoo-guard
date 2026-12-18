@@ -131,16 +131,45 @@ const APP_VERSION =
   (process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 7) ||
   new Date().toISOString().slice(0, 10);
 
+const DEFAULT_API_ORIGIN = 'https://alatoo-guard-api.hatakasichess.workers.dev';
+
+/**
+ * public/_headers with the API's origin in the Content-Security-Policy taken from
+ * VITE_API_BASE_URL (the same variable src/services/cloudSync.ts reads), so a build against
+ * another API is not blocked by its own policy.
+ */
+function headersFile(): string {
+  const text = readFileSync(fileURLToPath(new URL('./public/_headers', import.meta.url)), 'utf-8');
+  const configured = process.env.VITE_API_BASE_URL?.trim();
+  const origin = configured ? new URL(configured).origin : DEFAULT_API_ORIGIN;
+  return text.split(DEFAULT_API_ORIGIN).join(origin);
+}
+
+/** Writes headersFile() over the copy of public/_headers in the build. */
+function apiOriginInHeaders(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'alatoo-api-origin-in-headers',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const file = fileURLToPath(new URL(`./${outDir}/_headers`, import.meta.url));
+      if (existsSync(file)) writeFileSync(file, headersFile());
+    }
+  };
+}
+
 /**
  * The site-wide headers from public/_headers (the "/*" block), so `vite preview`, which the browser
  * tests use, serves the page with the same Content-Security-Policy as Cloudflare Pages. HSTS is left
  * out: on localhost it would pin the test browser to https.
  */
 function previewHeaders(): Record<string, string> {
-  const file = fileURLToPath(new URL('./public/_headers', import.meta.url));
   const headers: Record<string, string> = {};
   let inAll = false;
-  for (const line of readFileSync(file, 'utf-8').split(/\r?\n/)) {
+  for (const line of headersFile().split(/\r?\n/)) {
     if (!line.trim() || line.startsWith('#')) continue;
     if (!/^\s/.test(line)) {
       inAll = line.trim() === '/*';
@@ -178,6 +207,7 @@ export default defineConfig({
   plugins: [
     react(),
     compactAtlasTracks(),
+    apiOriginInHeaders(),
     tailwindcss(),
     seoRoutePages(),
     VitePWA({

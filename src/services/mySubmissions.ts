@@ -23,7 +23,8 @@ export interface MySubmission {
 
 const KEY = 'alatoo_guard_my_submissions_v1';
 const MAX_ITEMS = 30;
-const KEEP_MS = 365 * 24 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
+const KEEP_MS = 365 * DAY_MS;
 const listeners = new Set<(items: MySubmission[]) => void>();
 let refreshed = false;
 
@@ -71,10 +72,16 @@ export async function refreshSubmissions(force = false): Promise<void> {
     };
     if (!data.ok || !data.statuses) return;
     const statuses = data.statuses;
+    const asked = new Set(waiting.map((s) => s.id));
+    const now = Date.now();
     save(
       loadSubmissions().map((s) => {
         const st = statuses[s.id];
-        return st && ['pending', 'approved', 'rejected'].includes(st.status) ? { ...s, status: st.status, decidedAt: st.decidedAt } : s;
+        if (st && ['pending', 'approved', 'rejected'].includes(st.status)) return { ...s, status: st.status, decidedAt: st.decidedAt };
+        // The server keeps pending and approved ones; it deletes rejected ones 30 days after the
+        // decision. An id it no longer knows (and not one sent a moment ago) was turned down.
+        if (!st && asked.has(s.id) && now - s.sentAt > DAY_MS) return { ...s, status: 'rejected' as const, decidedAt: null };
+        return s;
       })
     );
   } catch {

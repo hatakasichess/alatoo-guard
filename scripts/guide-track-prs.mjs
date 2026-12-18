@@ -91,7 +91,9 @@ function lineMap(item) {
   const features = [];
   let fresh = null;
   if (item.kind === 'check') {
-    const atlas = readJson('src/data/atlasRoutes.json').find((r) => r.id === item.routeId);
+    const atlas =
+      readJson('src/data/atlasRoutes.json').find((r) => r.id === item.routeId) ??
+      readJson('src/data/guideRoutes.json').find((r) => r.id === item.routeId);
     const old = atlas?.polyline ?? readJson('src/data/trailGeometries.json')[item.routeId]?.polyline;
     if (old?.length > 1) features.push(line('Было в приложении', old, '#888888', 3));
     fresh = readJson('src/data/guideTracks.json')[item.routeId]?.polyline;
