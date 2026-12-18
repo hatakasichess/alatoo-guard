@@ -61,7 +61,7 @@ export function DayPlan({
               role="tab"
               aria-selected={d.date === day.date}
               onClick={() => setIndex(i)}
-              className={`min-h-8 px-3 rounded-md cursor-pointer ${
+              className={`btn-tactile tap-target min-h-9 px-3 rounded-md cursor-pointer ${
                 d.date === day.date ? 'bg-white/10 text-white font-semibold' : 'text-slate-400'
               }`}
             >

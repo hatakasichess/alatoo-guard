@@ -688,49 +688,6 @@ export function RoutesView({
         )}
       </div>
 
-      <div className="rounded-xl bg-sky-500/[0.07] ring-1 ring-inset ring-sky-400/25 p-3.5 space-y-3">
-        <div className="flex items-start gap-2.5">
-          <Send className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-semibold text-white">
-              {telegramPromo.channelTitle}
-            </div>
-            <div className="text-xs text-slate-300 leading-relaxed mt-0.5">
-              {telegramPromo.channelDesc}
-            </div>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:flex sm:items-center gap-2">
-          <a
-            href="https://t.me/alatooguard"
-            target="_blank"
-            rel="noreferrer"
-            className="btn-tactile min-h-10 rounded-xl bg-sky-500 hover:bg-sky-400 px-3.5 py-2 text-xs font-semibold text-slate-950 flex items-center justify-center gap-1.5 text-center"
-          >
-            <Send className="w-3.5 h-3.5 shrink-0" />
-            <span>{telegramPromo.subscribeBtn}</span>
-          </a>
-          <a
-            href="https://t.me/AlaTooGuardBot"
-            target="_blank"
-            rel="noreferrer"
-            className="btn-tactile hover-surface min-h-10 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
-          >
-            <Bot className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-            <span>{telegramPromo.botChipLabel}</span>
-          </a>
-          <a
-            href="https://www.instagram.com/alatooguard/"
-            target="_blank"
-            rel="noreferrer"
-            className="btn-tactile hover-surface min-h-10 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center min-[400px]:col-span-2 sm:col-span-1"
-          >
-            <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
-            <span>{telegramPromo.instagramLabel}</span>
-          </a>
-        </div>
-      </div>
-
       <div className="rounded-xl bg-amber-500/[0.06] ring-1 ring-amber-500/20 px-3.5 py-2.5 text-xs text-slate-300 flex items-start gap-2.5 leading-relaxed">
         <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
         <span>{t.baselineNotice}</span>
@@ -992,7 +949,7 @@ export function RoutesView({
                   <div className="pr-2.5">
                     <div className="text-xs text-slate-400">{t.elevation}</div>
                     <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
-                      {route.minElevationM}–{route.maxElevationM} м
+                      {route.minElevationM}–{route.maxElevationM} {lang === 'en' ? 'm' : 'м'}
                     </div>
                   </div>
                   <div className="px-3">
@@ -1015,7 +972,7 @@ export function RoutesView({
                     <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
                       <span>{t.elevationProfile}</span>
                       <span className="font-mono tabular-nums text-slate-300">
-                        {prof[0]} м → {prof[prof.length - 1]} м
+                        {prof[0]} {lang === 'en' ? 'm' : 'м'} → {prof[prof.length - 1]} {lang === 'en' ? 'm' : 'м'}
                       </span>
                     </div>
                     <ElevationSparkline profile={prof} />
@@ -1292,6 +1249,50 @@ export function RoutesView({
           <Compass className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{rpText.openBtn}</span>
         </button>
+      </div>
+
+      {/* Channel, bot and Instagram: after the routes, so the list comes first. */}
+      <div className="rounded-xl bg-sky-500/[0.07] ring-1 ring-inset ring-sky-400/25 p-3.5 space-y-3">
+        <div className="flex items-start gap-2.5">
+          <Send className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-semibold text-white">
+              {telegramPromo.channelTitle}
+            </div>
+            <div className="text-xs text-slate-300 leading-relaxed mt-0.5">
+              {telegramPromo.channelDesc}
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:flex sm:items-center gap-2">
+          <a
+            href="https://t.me/alatooguard"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 px-3.5 py-2 text-xs font-semibold text-slate-950 flex items-center justify-center gap-1.5 text-center"
+          >
+            <Send className="w-3.5 h-3.5 shrink-0" />
+            <span>{telegramPromo.subscribeBtn}</span>
+          </a>
+          <a
+            href="https://t.me/AlaTooGuardBot"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
+          >
+            <Bot className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>{telegramPromo.botChipLabel}</span>
+          </a>
+          <a
+            href="https://www.instagram.com/alatooguard/"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center min-[400px]:col-span-2 sm:col-span-1"
+          >
+            <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
+            <span>{telegramPromo.instagramLabel}</span>
+          </a>
+        </div>
       </div>
 
       {proposeOpen && (

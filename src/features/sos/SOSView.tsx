@@ -403,7 +403,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
             {formatDMS(effectiveCoord.lat, effectiveCoord.lon)}
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-zinc-800 pt-3 border-t border-zinc-800 text-xs">
+          <div className="grid grid-cols-2 divide-x divide-zinc-800 pt-3 border-t border-zinc-800 text-xs">
             <div className="pr-2.5">
               <div className="text-zinc-400">{t.altitudeLabel}</div>
               <div className="text-base font-semibold tabular-nums text-white mt-0.5">
@@ -412,21 +412,12 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
                   : '—'}
               </div>
             </div>
-            <div className="px-2.5">
+            <div className="pl-2.5">
               <div className="text-zinc-400">{t.accuracyLabel}</div>
               <div className="text-base font-semibold tabular-nums text-white mt-0.5">
                 {effectiveCoord.accuracyM !== null
                   ? `±${Math.round(effectiveCoord.accuracyM)} ${meterUnit}`
                   : '—'}
-              </div>
-            </div>
-            <div className="pl-2.5">
-              <div className="text-zinc-400 flex items-center gap-1">
-                <Battery className="w-3.5 h-3.5" />
-                <span>{t.batteryLabel}</span>
-              </div>
-              <div className="text-base font-semibold tabular-nums text-white mt-0.5">
-                {batteryPct !== null ? `${batteryPct}%` : '—'}
               </div>
             </div>
           </div>

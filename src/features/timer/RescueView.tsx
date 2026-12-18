@@ -169,10 +169,20 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
           )}
         </div>
 
-        <h1 className="text-sm font-semibold text-amber-400">{t.title}</h1>
+        {record !== null && <h1 className="text-sm font-semibold text-amber-400">{t.title}</h1>}
 
         {record === undefined ? null : record === null ? (
-          <div className="surface-card p-5 text-sm text-slate-300">{t.notFound}</div>
+          <div className="surface-card p-5 space-y-3">
+            <p className="text-sm font-semibold text-slate-100">{t.notFound}</p>
+            <p className="text-sm text-slate-300 leading-relaxed">{t.notFoundHelp}</p>
+            <a
+              href="tel:112"
+              className="btn-tactile min-h-11 rounded-xl bg-[#D70015] hover:bg-[#C00013] text-white text-sm font-semibold flex items-center justify-center gap-2"
+            >
+              <PhoneCall className="w-4 h-4" aria-hidden="true" />
+              <span>{t.callRescueBtn}</span>
+            </a>
+          </div>
         ) : (
           <>
             {/* Status Banner */}
@@ -247,7 +257,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                     <div className="text-xs text-slate-400">{t.lastKnown}</div>
                     <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
                       {record.lastLat.toFixed(5)}, {record.lastLon.toFixed(5)}
-                      {record.lastAlt ? ` (${Math.round(record.lastAlt)} м)` : ''}
+                      {record.lastAlt ? ` (${Math.round(record.lastAlt)} ${lang === 'en' ? 'm' : 'м'})` : ''}
                     </div>
                     {record.lastUpdatedAt && (
                       <div className="text-xs text-slate-400 tabular-nums mt-0.5">

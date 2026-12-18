@@ -302,6 +302,8 @@ export interface TranslationDict {
     shareWhatsapp112Btn: string;
     briefCopied: string;
     notFound: string;
+    notFoundHelp: string;
+    callRescueBtn: string;
     ttlNotice: string;
   };
   guides: {
@@ -328,7 +330,6 @@ export interface TranslationDict {
     coordsLabel: string;
     altitudeLabel: string;
     accuracyLabel: string;
-    batteryLabel: string;
     updatedLabel: string;
     justNow: string;
     minAgo: string;
@@ -571,7 +572,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       deleteCustom: 'Өчүрүү',
       elevationProfile: 'Бийиктик профили',
       osmPointsBadge: 'тчк',
-      searchPlaceholder: 'Аталышы, көл, ашуу, капчыгай боюнча издөө...',
+      searchPlaceholder: 'Маршрут, көл же ашуу издөө',
       clearFilters: 'Чыпканы тазалоо',
       noResults: 'Сиздин сурам боюнча маршрут табылган жок.',
       statsRoutes: 'маршрут',
@@ -792,6 +793,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       shareWhatsapp112Btn: 'WhatsApp аркылуу бөлүшүү',
       briefCopied: 'Сводка көчүрүлдү!',
       notFound: 'Бул куткаруу токени табылган жок же мөөнөтү бүткөн.',
+      notFoundHelp: 'Балким турист таймерди жапкандыр, же шилтеме эскирген же толук көчүрүлгөн эмес. Тынчсызданып жатсаңыз, ага чалыңыз. Байланышка чыкпаса жана кайтуу убактысы өтүп кетсе, 112ге чалыңыз.',
+      callRescueBtn: '112ге чалуу',
       ttlNotice: 'Купуялуулук үчүн бул барак 7 күндөн кийин автоматтык түрдө өчүрүлөт.'
     },
     guides: {
@@ -818,7 +821,6 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       coordsLabel: 'Координаттар',
       altitudeLabel: 'Бийиктик',
       accuracyLabel: 'Тактык',
-      batteryLabel: 'Батарея',
       updatedLabel: 'Жаңыланды',
       justNow: 'азыр эле',
       minAgo: 'мүн мурун',
@@ -1063,7 +1065,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       deleteCustom: 'Удалить',
       elevationProfile: 'Профиль высот',
       osmPointsBadge: 'тчк',
-      searchPlaceholder: 'Поиск по тропам, озёрам, перевалам, ущельям...',
+      searchPlaceholder: 'Поиск: тропа, озеро, перевал',
       clearFilters: 'Сбросить фильтры',
       noResults: 'По вашему запросу маршрутов не найдено.',
       statsRoutes: 'маршрутов',
@@ -1284,6 +1286,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       shareWhatsapp112Btn: 'Переслать в WhatsApp',
       briefCopied: 'Сводка скопирована!',
       notFound: 'Карточка тревоги не найдена или истёк срок хранения.',
+      notFoundHelp: 'Возможно, турист уже закрыл таймер, или ссылка устарела либо скопирована не полностью. Если вы волнуетесь, позвоните ему. Если он не выходит на связь и время возврата прошло, звоните 112.',
+      callRescueBtn: 'Позвонить 112',
       ttlNotice: 'Для приватности данные тревоги автоматически удаляются через 7 дней.'
     },
     guides: {
@@ -1310,7 +1314,6 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       coordsLabel: 'Координаты',
       altitudeLabel: 'Высота',
       accuracyLabel: 'Точность',
-      batteryLabel: 'Заряд',
       updatedLabel: 'Обновлено',
       justNow: 'только что',
       minAgo: 'мин назад',
@@ -1555,7 +1558,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       deleteCustom: 'Delete',
       elevationProfile: 'Elevation Profile',
       osmPointsBadge: 'pts',
-      searchPlaceholder: 'Search trails, lakes, passes, canyons...',
+      searchPlaceholder: 'Search trails, lakes, passes',
       clearFilters: 'Reset Filters',
       noResults: 'No matching routes found.',
       statsRoutes: 'routes',
@@ -1776,6 +1779,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       shareWhatsapp112Btn: 'Share via WhatsApp',
       briefCopied: 'Brief copied!',
       notFound: 'Rescue session not found or expired.',
+      notFoundHelp: 'The hiker may have closed the timer, or the link is old or was not copied in full. If you are worried, call them. If they do not answer and the return time has passed, call 112.',
+      callRescueBtn: 'Call 112',
       ttlNotice: 'For privacy, rescue links auto-expire 7 days after resolution.'
     },
     guides: {
@@ -1802,7 +1807,6 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       coordsLabel: 'Coordinates',
       altitudeLabel: 'Altitude',
       accuracyLabel: 'Accuracy',
-      batteryLabel: 'Battery',
       updatedLabel: 'Updated',
       justNow: 'just now',
       minAgo: 'min ago',
