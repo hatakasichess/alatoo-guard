@@ -16,7 +16,7 @@ import {
   sendDueReminders
 } from './weatherReminder.js';
 import { readHealth, recordHeartbeat } from './health.js';
-import { buildStatsNow, bumpCount, maybeSendWeeklySummary } from './stats.js';
+import { buildStatsNow, bumpCount, maybeSendFloodAlert, maybeSendWeeklySummary } from './stats.js';
 import {
   cleanupRouteChecks,
   handleCreateRouteCheck,
@@ -682,6 +682,13 @@ async function consumeRateLimit(db, bucketKey, maxCount, windowMs, now) {
   }
 
   if (Number(row.count) >= maxCount) {
+    // Counted once per sender and window (count goes one past the limit), for the flood alert:
+    // a sender that keeps hammering costs no further writes.
+    const first = await db
+      .prepare('UPDATE rate_limits SET count = count + 1 WHERE bucket_key = ? AND count = ?')
+      .bind(bucketKey, maxCount)
+      .run();
+    if (first.meta?.changes) await bumpCount(db, 'rate_limited', now);
     return {
       allowed: false,
       retryAfterSec: Math.max(1, Math.ceil((Number(row.reset_at) - now) / 1000))
@@ -2944,6 +2951,11 @@ export default {
       maybeSendWeeklySummary(env, Date.now(), (chatId, html) =>
         sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)
       ).catch(() => false)
+    );
+    ctx.waitUntil(
+      maybeSendFloodAlert(env, Date.now(), (chatId, html) => sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)).catch(
+        () => false
+      )
     );
   }
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWeeklySummary, bumpCount, lastSummaryTime, maybeSendWeeklySummary } from './stats.js';
+import { FLOOD_ALERT_AT, buildWeeklySummary, bumpCount, lastSummaryTime, maybeSendFloodAlert, maybeSendWeeklySummary } from './stats.js';
 import { fakeD1 } from './testD1';
 
 const MON_0900 = Date.UTC(2026, 11, 14, 3); // Monday 14.12, 09:00 Bishkek
@@ -44,5 +44,38 @@ describe('weekly summary', () => {
     const text = buildWeeklySummary('2026-12-07', '2026-12-13', {}, { pendingReports: 0, botUsers: 2, activeTimers: 0 });
     expect(text.replace(/<\/?b>/g, '')).not.toMatch(/[<>&]/);
     expect(text).toContain('не доставлено 0');
+  });
+});
+
+describe('flood alert', () => {
+  it('tells the owner once many senders hit the limits, again at each doubling, and anew the next day', async () => {
+    const db = fakeD1({ schema: true });
+    const env = { DB: db, TELEGRAM_BOT_TOKEN: 't', ADMIN_CHAT_ID: '1' };
+    const sent: string[] = [];
+    const send = async (_chat: string, html: string) => {
+      sent.push(html);
+      return true;
+    };
+    const blocked = async (n: number, at: number) => {
+      for (let i = 0; i < n; i++) await bumpCount(db, 'rate_limited', at);
+    };
+
+    await blocked(FLOOD_ALERT_AT - 1, MON_0900);
+    expect(await maybeSendFloodAlert(env, MON_0900, send)).toBe(false);
+    await blocked(1, MON_0900);
+    expect(await maybeSendFloodAlert(env, MON_0900, send)).toBe(true);
+    expect(await maybeSendFloodAlert(env, MON_0900 + 120_000, send)).toBe(false);
+    expect(sent[0]).toContain(`упёрлись ${FLOOD_ALERT_AT} адресов`);
+
+    await blocked(FLOOD_ALERT_AT, MON_0900);
+    expect(await maybeSendFloodAlert(env, MON_0900 + 240_000, send)).toBe(true);
+    expect(sent[1]).toContain(`упёрлись ${2 * FLOOD_ALERT_AT} адресов`);
+
+    const nextDay = MON_0900 + 24 * 3600_000;
+    await blocked(FLOOD_ALERT_AT, nextDay);
+    expect(await maybeSendFloodAlert(env, nextDay, send)).toBe(true);
+    expect(sent).toHaveLength(3);
+
+    expect(await maybeSendFloodAlert({ DB: db }, nextDay, send)).toBe(false);
   });
 });

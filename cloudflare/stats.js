@@ -24,7 +24,8 @@ export const COUNT_KEYS = [
   'open_lang_ru',
   'open_lang_en',
   'route_check_submitted',
-  'route_proposal_submitted'
+  'route_proposal_submitted',
+  'rate_limited'
 ];
 
 async function readSummary(db, fromDate, toDate) {
@@ -107,6 +108,7 @@ export function buildWeeklySummary(fromDate, toDate, counts, snapshot, title = '
       (c('open_ios') ? `, iPhone ${c('open_ios')}` : '') +
       ` · языки: кырг. ${c('open_lang_ky')}, рус. ${c('open_lang_ru')}, англ. ${c('open_lang_en')}`,
     `🐞 Сбои в приложении: ${c('app_error')}`,
+    ...(c('rate_limited') ? [`🛡 Упёрлись в лимит частоты (адресов за день, сумма): ${c('rate_limited')}`] : []),
     `👥 Писали боту за всё время: ${snapshot.botUsers}, активных таймеров сейчас: ${snapshot.activeTimers}`
   ].join('\n');
 }
@@ -144,4 +146,47 @@ export async function maybeSendWeeklySummary(env, nowMs, send) {
   const { counts, snapshot } = await readSummary(db, fromDate, toDate);
   await db.prepare('DELETE FROM daily_counts WHERE day < ?').bind(bishkekDate(nowMs - 400 * DAY_MS)).run();
   return send(env.ADMIN_CHAT_ID, buildWeeklySummary(fromDate, toDate, counts, snapshot));
+}
+
+/** Blocked addresses in a day (Bishkek date) at which the owner hears about it; then at each doubling. */
+export const FLOOD_ALERT_AT = 30;
+
+/**
+ * Cron: tells the owner in Telegram when many addresses hit the rate limits today. Each address is
+ * counted once per limit window (see consumeRateLimit), so this is "how many senders were turned
+ * away", not how many requests. A flood eats the free plan's daily request quota; when the quota
+ * runs out, the server stops until midnight UTC and return-timer alarms do not go out.
+ */
+export async function maybeSendFloodAlert(env, nowMs, send) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.ADMIN_CHAT_ID) return false;
+  const db = env.DB;
+  await ensureCountsTable(db);
+  const day = bishkekDate(nowMs);
+  const row = await db.prepare("SELECT n FROM daily_counts WHERE day = ? AND key = 'rate_limited'").bind(day).first();
+  const blocked = Number(row?.n ?? 0);
+  if (blocked < FLOOD_ALERT_AT) return false;
+  await db.prepare('CREATE TABLE IF NOT EXISTS admin_alerts (name TEXT PRIMARY KEY, day TEXT NOT NULL, level INTEGER NOT NULL)').run();
+  const last = await db.prepare("SELECT day, level FROM admin_alerts WHERE name = 'flood'").first();
+  const lastLevel = last && last.day === day ? Number(last.level) : 0;
+  if (lastLevel && blocked < lastLevel * 2) return false;
+  await db
+    .prepare(
+      `INSERT INTO admin_alerts (name, day, level) VALUES ('flood', ?, ?)
+       ON CONFLICT(name) DO UPDATE SET day = excluded.day, level = excluded.level`
+    )
+    .bind(day, blocked)
+    .run();
+  return send(env.ADMIN_CHAT_ID, buildFloodAlert(blocked, day));
+}
+
+export function buildFloodAlert(blocked, day) {
+  return [
+    '🛡 <b>Много отказов по лимиту частоты</b>',
+    '',
+    `Сегодня (${fmt(day)}) в лимиты упёрлись ${blocked} адресов. Обычно это единицы, так что похоже на флуд или бота.`,
+    '',
+    'Что проверить: Cloudflare → Workers & Pages → alatoo-guard-api → Metrics, число запросов за сутки. ' +
+      'Если оно близко к лимиту бесплатного плана, сервер до полуночи UTC перестанет отвечать и тревоги таймеров не уйдут: ' +
+      'тогда включите платный план Workers или правило ограничения частоты на своём домене.'
+  ].join('\n');
 }

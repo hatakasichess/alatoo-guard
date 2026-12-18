@@ -214,6 +214,9 @@ describe('"Check the connection" test alert', () => {
     await call('POST', '/api/sessions/sess-1/test-alert', {}, secret);
     await call('POST', '/api/sessions/sess-1/test-alert', {}, secret);
     expect((await call('POST', '/api/sessions/sess-1/test-alert', {}, secret)).status).toBe(429);
+    expect((await call('POST', '/api/sessions/sess-1/test-alert', {}, secret)).status).toBe(429);
+    // The turned-away sender is counted once for the flood alert, however often it retries.
+    expect(env.DB.sqlite.prepare("SELECT SUM(n) AS n FROM daily_counts WHERE key = 'rate_limited'").get()).toEqual({ n: 1 });
 
     // A test never counts as an alarm.
     expect(env.DB.sqlite.prepare("SELECT status FROM safety_sessions WHERE id = 'sess-1'").get()).toEqual({ status: 'active' });
