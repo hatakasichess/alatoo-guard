@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alarmReach } from './AlarmStatusCard';
-import { isNightDeadline, looksLikePhone, timerPatchFromRemote } from './TimerView';
+import { defaultDeadlineMs, isNightDeadline, looksLikePhone, timerPatchFromRemote } from './TimerView';
 import type { SafetyTimerRecord } from '../../db/database';
 
 describe('who gets the alarm', () => {
@@ -55,5 +55,19 @@ describe('night deadline', () => {
     expect(isNightDeadline(bishkek(6))).toBe(false);
     expect(isNightDeadline(bishkek(23, 59))).toBe(false);
     expect(isNightDeadline(Number.NaN)).toBe(false);
+  });
+});
+
+describe('suggested return time', () => {
+  const bishkek = (day: number, h: number, m = 0) => Date.UTC(2026, 11, day, h - 6, m);
+  it('is 5 hours ahead in the daytime, rounded to 5 minutes', () => {
+    expect(defaultDeadlineMs(bishkek(19, 9, 2))).toBe(bishkek(19, 14, 5));
+  });
+  it('moves to 23:30 rather than suggest a night deadline', () => {
+    expect(defaultDeadlineMs(bishkek(19, 19, 40))).toBe(bishkek(19, 23, 30));
+    expect(isNightDeadline(defaultDeadlineMs(bishkek(19, 20, 0)))).toBe(false);
+  });
+  it('keeps 5 hours when the evening is too close', () => {
+    expect(defaultDeadlineMs(bishkek(19, 22, 0))).toBe(bishkek(20, 3, 0));
   });
 });

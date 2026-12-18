@@ -9,6 +9,7 @@ import { bishkekDay } from '../../services/dailyPing';
 import type { Language } from '../../utils/geo';
 import { ROUTE_CHECK_TEXT } from './routeCheckText';
 import { loadGuideProfile, saveGuideProfile } from './guideProfile';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 const MIN_TRACK_POINTS = 20;
 
@@ -27,6 +28,7 @@ interface TrackInfo {
 }
 
 export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onClose }: Props) {
+  useBodyScrollLock();
   const tx = ROUTE_CHECK_TEXT[lang];
   const today = bishkekDay(Date.now());
   const [profile] = useState(loadGuideProfile);

@@ -1373,7 +1373,9 @@ async function handleCreateSession(request, env, ctx) {
   const clothingDesc = String(body.clothingDesc ?? '').trim().slice(0, 500);
   const deadlineAt = Number(body.deadlineAt);
   const photoDataUrl =
-    typeof body.photoDataUrl === 'string' && body.photoDataUrl.length <= 350000
+    typeof body.photoDataUrl === 'string' &&
+    body.photoDataUrl.length <= 350000 &&
+    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.photoDataUrl)
       ? body.photoDataUrl
       : null;
 

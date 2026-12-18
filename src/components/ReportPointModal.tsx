@@ -3,6 +3,7 @@ import { Crosshair, MapPin, ShieldCheck, X } from 'lucide-react';
 import type { RescuePointType } from '../data/routes';
 import type { TranslationDict } from '../i18n/translations';
 import { isValidKyrgyzstanCoord } from '../utils/reports';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 const AUTHOR_STORAGE_KEY = 'alatoo_guard_author_name';
 const CARRIER_CHIPS = ['O!', 'Beeline', 'Mega', '2G/SMS', '4G/LTE'];
@@ -44,6 +45,7 @@ export function ReportPointModal({
   onSubmit,
   onClose
 }: ReportPointModalProps) {
+  useBodyScrollLock();
   const c = t.community;
   const [type, setType] = useState<RescuePointType>(initialDraft?.type ?? 'signal');
   const [lat, setLat] = useState<number>(initialCoords.lat);

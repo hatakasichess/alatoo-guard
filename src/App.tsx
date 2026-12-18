@@ -723,7 +723,7 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-2 shrink-0">
             {/* Segmented Language Switcher */}
             <div
               role="group"
@@ -736,7 +736,7 @@ export function App() {
                   type="button"
                   onClick={() => setLang(code)}
                   aria-pressed={lang === code}
-                  className={`btn-tactile min-h-9 px-2 rounded-md cursor-pointer ${
+                  className={`btn-tactile min-h-9 px-2 max-[359px]:px-1.5 rounded-md cursor-pointer ${
                     lang === code
                       ? 'bg-white/[0.14] text-white shadow-xs'
                       : 'text-slate-400 hover:text-slate-200'

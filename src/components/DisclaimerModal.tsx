@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Download, ShieldCheck, Siren, Timer } from 'lucide-react';
 import type { TranslationDict } from '../i18n/translations';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 interface DisclaimerModalProps {
   t: TranslationDict['disclaimer'];
@@ -13,6 +14,7 @@ interface DisclaimerModalProps {
  * leaving midway shows it again next time.
  */
 export function DisclaimerModal({ t, onAccept }: DisclaimerModalProps) {
+  useBodyScrollLock();
   const [step, setStep] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

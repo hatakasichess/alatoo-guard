@@ -48,8 +48,22 @@ interface TimerViewProps {
   onTimerStateChange?: () => void;
 }
 
+/**
+ * The suggested return time: in 5 hours, rounded to 5 minutes. If that falls in the night
+ * (00:00-06:00 Bishkek), 23:30 the evening before, when there is still time for the walk:
+ * a suggestion should not trip the night warning by itself.
+ */
+export function defaultDeadlineMs(nowMs: number): number {
+  const step = 5 * 60_000;
+  const d = Math.ceil((nowMs + 5 * 3600_000) / step) * step;
+  if (!isNightDeadline(d)) return d;
+  const bishkekDayStart = Math.floor((d + 6 * 3600_000) / 86_400_000) * 86_400_000 - 6 * 3600_000;
+  const evening = bishkekDayStart - 30 * 60_000;
+  return evening >= nowMs + 2 * 3600_000 ? evening : d;
+}
+
 function defaultDeadlineInput(): string {
-  const d = new Date(Date.now() + 5 * 3600 * 1000);
+  const d = new Date(defaultDeadlineMs(Date.now()));
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
     d.getHours()

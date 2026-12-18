@@ -9,6 +9,7 @@ import type { Language } from '../../utils/geo';
 import { ROUTE_CHECK_TEXT } from './routeCheckText';
 import { ROUTE_PROPOSAL_TEXT } from './routeProposalText';
 import { loadGuideProfile, saveGuideProfile } from './guideProfile';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 const MIN_TRACK_POINTS = 20;
 const DIFFICULTIES = ['easy', 'moderate', 'hard'] as const;
@@ -28,6 +29,7 @@ interface TrackInfo {
 
 /** A guide suggests a route that is not in the app; the recorded track becomes its line. */
 export function RouteProposalModal({ lang, difficultyLabels, recordBtnLabel, mapTabLabel, onClose }: Props) {
+  useBodyScrollLock();
   const tx = ROUTE_PROPOSAL_TEXT[lang];
   const common = ROUTE_CHECK_TEXT[lang];
   const today = bishkekDay(Date.now());

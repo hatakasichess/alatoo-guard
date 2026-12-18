@@ -7,6 +7,7 @@ import { canShareFile, isNativeApp, NATIVE_SAVE_FOLDER, saveFile, shareFile } fr
 import { renderRouteStory } from '../utils/storyImage';
 import { buildStoryCaption } from '../utils/storyCaption';
 import { publicAppOrigin } from '../utils/publicOrigin';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 interface StoryPreviewModalProps {
   route: MountainRoute;
@@ -23,6 +24,7 @@ type Feedback = 'downloaded' | 'copied' | 'captionCopied' | 'shareFailed' | 'sav
  * Instagram/Telegram, download, copy the route link) instead of downloading immediately.
  */
 export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModalProps) {
+  useBodyScrollLock();
   const [status, setStatus] = useState<Status>('loading');
   const [blob, setBlob] = useState<Blob | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
@@ -70,12 +72,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   const flash = (f: Feedback) => {

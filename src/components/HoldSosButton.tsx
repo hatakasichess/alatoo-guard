@@ -83,7 +83,7 @@ export function HoldSosButton({ label, shortLabel, holdingLabel, onActivate }: H
       onContextMenu={(e) => e.preventDefault()}
       // The accessible name must contain the visible text (WCAG 2.5.3): short label on phones, full on wide screens.
       aria-label={holding ? holdingLabel : shortLabel ? `${shortLabel}. ${label}` : label}
-      className="btn-tactile relative overflow-hidden select-none touch-none inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D70015] hover:bg-[#C00013] text-white font-semibold text-xs sm:text-[13px] px-2.5 sm:px-3.5 min-h-10 sm:min-h-11 ring-1 ring-inset ring-white/20 shadow-xs cursor-pointer tabular-nums"
+      className="btn-tactile relative overflow-hidden select-none touch-none inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D70015] hover:bg-[#C00013] text-white font-semibold text-xs sm:text-[13px] px-2.5 max-[359px]:px-2 sm:px-3.5 min-h-10 sm:min-h-11 ring-1 ring-inset ring-white/20 shadow-xs cursor-pointer tabular-nums"
     >
       {holding && (
         <span
