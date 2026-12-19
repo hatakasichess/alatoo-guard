@@ -452,6 +452,8 @@ export interface TranslationDict {
     bgGpsHintIos: string;
     bgGpsHintWeb: string;
     bgGpsHintApk: string;
+    bgBatteryHintTitle: string;
+    bgBatteryHintBody: string;
   };
 }
 
@@ -953,7 +955,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       bgGpsHintTitle: 'Тиркемени экранда ачык кармаңыз',
       bgGpsHintIos: "iPhone'до GPS тиркеме экранда ачык турганда гана жазылат. Экран өчсө же башка тиркеме ачылса, трек жана жакыныңыз көргөн акыркы координаттар жаңыланбай калат. Таймердин тревогасы баары бир серверден жөнөтүлөт.",
       bgGpsHintWeb: 'Браузерде GPS экран өчкөндө токтойт. Ошондо трек жана жакыныңыз көргөн акыркы координаттар жаңыланбай калат. Таймердин тревогасы баары бир серверден жөнөтүлөт.',
-      bgGpsHintApk: 'Экран өчүп турганда жазуу үчүн Android тиркемесин орнотуңуз'
+      bgGpsHintApk: 'Экран өчүп турганда жазуу үчүн Android тиркемесин орнотуңуз',
+      bgBatteryHintTitle: 'Телефон GPSти өзү токтотпосун',
+      bgBatteryHintBody:
+        'Кээ бир телефондор (Xiaomi, Samsung, Huawei жана башкалар) батареяны үнөмдөө үчүн фондогу тиркемелерди токтотот. Чыгаар алдында: Жөндөөлөр → Тиркемелер → AlaToo Guard → Батарея → «Чектөөсүз».'
     }
   },
   ru: {
@@ -1453,7 +1458,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       bgGpsHintTitle: 'Держите приложение открытым на экране',
       bgGpsHintIos: 'На iPhone GPS записывается, только пока приложение открыто на экране. Если экран погаснет или вы откроете другое приложение, трек и последние координаты, которые видит близкий, перестанут обновляться. Тревога по таймеру всё равно уйдёт с сервера.',
       bgGpsHintWeb: 'В браузере GPS останавливается, когда гаснет экран. Тогда трек и последние координаты, которые видит близкий, перестанут обновляться. Тревога по таймеру всё равно уйдёт с сервера.',
-      bgGpsHintApk: 'Для записи при выключенном экране установите приложение для Android'
+      bgGpsHintApk: 'Для записи при выключенном экране установите приложение для Android',
+      bgBatteryHintTitle: 'Чтобы телефон сам не остановил GPS',
+      bgBatteryHintBody:
+        'Некоторые телефоны (Xiaomi, Samsung, Huawei и другие) ради экономии батареи останавливают приложения в фоне. Перед выходом: Настройки → Приложения → AlaToo Guard → Батарея → «Без ограничений».'
     }
   },
   en: {
@@ -1953,7 +1961,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       bgGpsHintTitle: 'Keep the app open on screen',
       bgGpsHintIos: 'On iPhone, GPS is recorded only while the app is open on screen. If the screen turns off or you open another app, your track and the last position your contact sees stop updating. The timer alarm is still sent by the server.',
       bgGpsHintWeb: 'In a browser, GPS stops when the screen turns off. Your track and the last position your contact sees then stop updating. The timer alarm is still sent by the server.',
-      bgGpsHintApk: 'To record with the screen off, install the Android app'
+      bgGpsHintApk: 'To record with the screen off, install the Android app',
+      bgBatteryHintTitle: 'So the phone does not stop GPS by itself',
+      bgBatteryHintBody:
+        'Some phones (Xiaomi, Samsung, Huawei and others) stop background apps to save battery. Before you set off: Settings → Apps → AlaToo Guard → Battery → "Unrestricted".'
     }
   }
 };
