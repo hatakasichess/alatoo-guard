@@ -256,6 +256,7 @@ export function TimerView({
     const deadlineAt = Number.isFinite(parsedDeadline)
       ? parsedDeadline
       : Date.now() + 4 * 3600 * 1000;
+    const realFix = gpsFix && !gpsFix.simulated ? gpsFix : null;
 
     const record: SafetyTimerRecord = {
       id: crypto.randomUUID(),
@@ -271,9 +272,10 @@ export function TimerView({
       status: 'active',
       deadlineAt,
       createdAt: Date.now(),
-      lastLat: gpsFix?.lat ?? route.trailhead.lat,
-      lastLon: gpsFix?.lon ?? route.trailhead.lon,
-      lastAlt: gpsFix?.altitudeM ?? route.minElevationM,
+      // Only a real fix: the trailhead sent here would reach the contact as the hiker's position.
+      lastLat: realFix?.lat,
+      lastLon: realFix?.lon,
+      lastAlt: realFix?.altitudeM,
       lastUpdatedAt: Date.now(),
       syncedToCloud: false,
       telegramLinked: false
@@ -331,7 +333,12 @@ export function TimerView({
     const botInvite = botUsername
       ? `https://t.me/${botUsername}?start=watch_${timer.token}_${lang}`
       : null;
-    const coords = `${timer.lastLat?.toFixed(5)}, ${timer.lastLon?.toFixed(5)}`;
+    // "Start GPS" on the card: the phone's position when known, else the route's trailhead.
+    const start =
+      timer.lastLat != null && timer.lastLon != null
+        ? { lat: timer.lastLat, lon: timer.lastLon }
+        : route?.trailhead;
+    const coords = start ? `${start.lat.toFixed(5)}, ${start.lon.toFixed(5)}` : '—';
 
     if (lang === 'ky') {
       return [

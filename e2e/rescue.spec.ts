@@ -67,3 +67,13 @@ test('rescue page: an alert on screen stays when the connection drops', async ({
   await page.clock.fastForward(16_000);
   await expect(page.getByText('показаны последние полученные данные')).toBeHidden();
 });
+
+test('rescue page: with no GPS from the phone it shows the route start, labelled as such', async ({ page }) => {
+  await openApp(page, `/#/rescue/${TOKEN}`, async () => {
+    await page.route('**/api/rescue/**', (route) =>
+      route.fulfill({ json: { ok: true, session: { ...session, lastLat: null, lastLon: null, lastAlt: null } } })
+    );
+  });
+  await expect(page.getByText('Телефон не передал координаты GPS. Начало маршрута:')).toBeVisible();
+  await expect(page.getByText('Последние координаты')).toHaveCount(0);
+});

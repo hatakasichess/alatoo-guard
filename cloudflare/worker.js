@@ -315,7 +315,7 @@ export const BOT_I18N = {
     overdueByLabel: '🚨 <b>Просрочка:</b>',
     clothingLabel: '🎒 <b>Одежда / приметы:</b>',
     gpsLabel: '📍 <b>Последний GPS:</b>',
-    noCoords: 'Нет координат',
+    noCoords: 'нет: телефон не передал GPS. Начало маршрута — на странице тревоги',
     watchConnectedDesc:
       'Если турист не отметится до этого времени, бот автоматически пришлёт вам тревогу, фото и последние координаты (даже если телефон в горах сядет).',
     statusEmpty:
@@ -419,7 +419,7 @@ export const BOT_I18N = {
     overdueByLabel: '🚨 <b>Кечиккен убакыт:</b>',
     clothingLabel: '🎒 <b>Кийим / белгилер:</b>',
     gpsLabel: '📍 <b>Акыркы GPS:</b>',
-    noCoords: 'Координат жок',
+    noCoords: 'жок: телефон GPS жөнөткөн жок. Маршруттун башталышы — тревога баракчасында',
     watchConnectedDesc:
       'Эгер турист белгиленген убакытка чейин белги бербесе, бот сизге авто-тревога, сүрөт жана акыркы координаттарды жөнөтөт (телефону өчүп калса да).',
     statusEmpty:
@@ -523,7 +523,7 @@ export const BOT_I18N = {
     overdueByLabel: '🚨 <b>Overdue by:</b>',
     clothingLabel: '🎒 <b>Clothing / Gear:</b>',
     gpsLabel: '📍 <b>Last Known GPS:</b>',
-    noCoords: 'No coordinates yet',
+    noCoords: 'none: the phone sent no GPS. The start of the route is on the alarm page',
     watchConnectedDesc:
       'If the hiker does not check in before the deadline, this bot will automatically send you an overdue alert, gear notes, and last GPS location (even if their phone runs out of battery).',
     statusEmpty:
@@ -2692,7 +2692,7 @@ async function sendEmailAlert(resendApiKey, fromEmail, toEmail, row, appBaseUrl)
     const hasCoords = row.last_lat !== null && row.last_lon !== null;
     const coordsText = hasCoords
       ? `${Number(row.last_lat).toFixed(5)}, ${Number(row.last_lon).toFixed(5)} (https://maps.google.com/?q=${row.last_lat},${row.last_lon})`
-      : 'Нет координат';
+      : 'нет: телефон не передал GPS. Начало маршрута — на странице тревоги';
 
     const html = [
       `<h2>🚨 ALATOO GUARD — ТРЕВОГА!</h2>`,

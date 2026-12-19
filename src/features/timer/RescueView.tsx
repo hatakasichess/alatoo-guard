@@ -265,9 +265,9 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
               </div>
 
               {record.lastLat !== undefined &&
-                record.lastLat !== null &&
-                record.lastLon !== undefined &&
-                record.lastLon !== null && (
+              record.lastLat !== null &&
+              record.lastLon !== undefined &&
+              record.lastLon !== null ? (
                   <div className="px-4 py-3">
                     <div className="text-xs text-slate-400">{t.lastKnown}</div>
                     <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
@@ -290,6 +290,25 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
+                ) : (
+                  matchedRoute && (
+                    <div className="px-4 py-3">
+                      <div className="text-xs text-slate-400">{t.routeStartNoGps}</div>
+                      <div className="font-mono tabular-nums text-white font-semibold mt-0.5">
+                        {matchedRoute.trailhead.lat.toFixed(5)}, {matchedRoute.trailhead.lon.toFixed(5)}
+                      </div>
+                      <a
+                        href={`https://maps.google.com/?q=${matchedRoute.trailhead.lat},${matchedRoute.trailhead.lon}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-tactile mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-slate-100"
+                      >
+                        <MapPin className="w-4 h-4" />
+                        <span>{t.openGoogleMaps}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )
                 )}
             </div>
 

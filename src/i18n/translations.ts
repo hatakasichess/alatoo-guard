@@ -295,6 +295,7 @@ export interface TranslationDict {
     route: string;
     deadline: string;
     lastKnown: string;
+    routeStartNoGps: string;
     clothing: string;
     emercomTitle: string;
     emercomSteps: string[];
@@ -788,6 +789,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       route: 'Маршрут',
       deadline: 'Кайтуу мөөнөтү',
       lastKnown: 'Акыркы белгилүү координаттар',
+      routeStartNoGps: 'Телефон GPS координаттарын жөнөткөн жок. Маршруттун башталышы:',
       clothing: 'Кийим жана жабдуу',
       emercomTitle: 'Эмне кылуу керек (ӨКМ КР / МЧС)',
       emercomSteps: [
@@ -1287,6 +1289,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       route: 'Маршрут',
       deadline: 'Контрольное время',
       lastKnown: 'Последние координаты',
+      routeStartNoGps: 'Телефон не передал координаты GPS. Начало маршрута:',
       clothing: 'Одежда и приметы',
       emercomTitle: 'Что делать сейчас (МЧС КР)',
       emercomSteps: [
@@ -1786,6 +1789,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       route: 'Route',
       deadline: 'Return Deadline',
       lastKnown: 'Last Known Coordinates',
+      routeStartNoGps: 'The phone sent no GPS position. Start of the route:',
       clothing: 'Clothing & Gear',
       emercomTitle: 'Immediate Steps (EMERCOM KG)',
       emercomSteps: [

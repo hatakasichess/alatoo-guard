@@ -155,6 +155,17 @@ describe('"I am back" alarm, end to end', () => {
     expect(sentTo('777')).toHaveLength(0);
   });
 
+  it('with no GPS from the phone the alarm says so, with no map pin', async () => {
+    await call('POST', '/api/sessions', session({ contactChannel: '', lastLat: null, lastLon: null }));
+    await botReceives(501, 'mom', '/start watch_rescue-token-1_ru');
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    expect(sentTo('501')[0].text).toContain('телефон не передал GPS');
+    expect(JSON.stringify(sentTo('501')[0].body.reply_markup)).not.toContain('maps.google');
+    expect(sentTo('501', 'sendLocation')).toHaveLength(0);
+  });
+
   it('a contact who opens the watch link later still gets the alarm', async () => {
     await call('POST', '/api/sessions', session({ contactChannel: '' }));
     await botReceives(555, 'sister', '/start watch_rescue-token-1_ru');
