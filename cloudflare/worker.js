@@ -2727,6 +2727,96 @@ async function sendEmailAlert(resendApiKey, fromEmail, toEmail, row, appBaseUrl)
   }
 }
 
+/** The alarm, its photo and the last position to one chat. True if Telegram took the message. */
+async function sendOverdueAlarmTo(env, row, recipient, appBaseUrl) {
+  const recipientLang = await getSubscriberLang(env.DB, recipient, row.lang);
+  const loc = BOT_I18N[recipientLang];
+  const sent = await sendTelegramMessage(
+    env.TELEGRAM_BOT_TOKEN,
+    recipient,
+    buildOverdueTelegramAlert(row, appBaseUrl, recipientLang),
+    buildOverdueReplyMarkup(row, appBaseUrl, recipientLang)
+  );
+  if (sent && row.photo_data_url) {
+    await sendTelegramDataUrlPhoto(env.TELEGRAM_BOT_TOKEN, recipient, row.photo_data_url, loc.overduePhotoCaption(row.hiker_name));
+  }
+  if (sent && row.last_lat !== null && row.last_lon !== null) {
+    await sendTelegramLocation(env.TELEGRAM_BOT_TOKEN, recipient, row.last_lat, row.last_lon);
+  }
+  return sent;
+}
+
+// If Telegram was down when the alarm fired, every cron run tries again for this long.
+export const ALARM_RETRY_WINDOW_MS = 6 * 3600 * 1000;
+
+/**
+ * Alarms Telegram refused or never answered: sent again to each chat that has not got one yet.
+ * Without this, a short Telegram outage at the deadline meant nobody was ever told.
+ */
+async function retryFailedAlarms(env, now, appBaseUrl) {
+  if (!env.TELEGRAM_BOT_TOKEN) return 0;
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT s.* FROM safety_sessions s
+     JOIN rescue_alerts f ON f.session_id = s.id AND f.channel = 'telegram' AND f.status = 'telegram_failed'
+     WHERE s.status = 'overdue' AND s.alert_sent_at > ?
+       AND NOT EXISTS (
+         SELECT 1 FROM rescue_alerts ok
+         WHERE ok.session_id = s.id AND ok.channel = 'telegram' AND ok.status = 'sent' AND ok.recipient = f.recipient
+       )
+     LIMIT 25`
+  )
+    .bind(now - ALARM_RETRY_WINDOW_MS)
+    .all();
+
+  let alerted = 0;
+  for (const row of results ?? []) {
+    const { results: failed } = await env.DB.prepare(
+      `SELECT DISTINCT recipient FROM rescue_alerts
+       WHERE session_id = ? AND channel = 'telegram' AND status = 'telegram_failed'
+         AND recipient NOT IN (
+           SELECT recipient FROM rescue_alerts WHERE session_id = ? AND channel = 'telegram' AND status = 'sent'
+         )`
+    )
+      .bind(row.id, row.id)
+      .all();
+    const { results: earlier } = await env.DB.prepare(
+      `SELECT 1 FROM rescue_alerts WHERE session_id = ? AND channel = 'telegram' AND status = 'sent' LIMIT 1`
+    )
+      .bind(row.id)
+      .all();
+    const firstDelivery = !earlier?.length;
+
+    let anySent = false;
+    for (const { recipient } of failed ?? []) {
+      // A failure is logged once, at the deadline; only the success is added here.
+      if (!(await sendOverdueAlarmTo(env, row, String(recipient), appBaseUrl))) continue;
+      anySent = true;
+      await env.DB.prepare(
+        `INSERT INTO rescue_alerts (id, session_id, channel, recipient, status, created_at)
+         VALUES (?, ?, 'telegram', ?, 'sent', ?)`
+      )
+        .bind(crypto.randomUUID(), row.id, String(recipient), now)
+        .run();
+    }
+    if (!anySent) continue;
+    alerted++;
+    await startFollowup(env.DB, row.id, now);
+    await bumpCount(env.DB, 'alarm_sent_late', now);
+
+    const hiker = firstDelivery ? await getHiker(env.DB, row.id) : null;
+    if (hiker?.chat_id) {
+      const hl = HIKER_I18N[row.lang] ?? HIKER_I18N.ru;
+      await sendTelegramMessage(
+        env.TELEGRAM_BOT_TOKEN,
+        hiker.chat_id,
+        hl.overdueSent,
+        hikerKeyboard(HIKER_I18N[row.lang] ? row.lang : 'ru', hiker.link_code, false)
+      );
+    }
+  }
+  return alerted;
+}
+
 async function runOverdueCheck(env) {
   const now = Date.now();
   await env.DB.prepare('DELETE FROM safety_sessions WHERE expires_at < ?').bind(now).run();
@@ -2747,6 +2837,10 @@ async function runOverdueCheck(env) {
   await ensureFollowupTable(env.DB);
   await env.DB.prepare('DELETE FROM alarm_followups WHERE session_id NOT IN (SELECT id FROM safety_sessions)').run();
 
+  const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
+  // Before new alarms, so an alarm that just failed is not retried in the same run.
+  let alerted = await retryFailedAlarms(env, now, appBaseUrl);
+
   const { results } = await env.DB.prepare(
     `SELECT * FROM safety_sessions WHERE status = 'active' AND deadline_at <= ? LIMIT 25`
   )
@@ -2754,11 +2848,8 @@ async function runOverdueCheck(env) {
     .all();
 
   if (!results || results.length === 0) {
-    return { checked: 0, alerted: 0 };
+    return { checked: 0, alerted };
   }
-
-  const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
-  let alerted = 0;
 
   for (const row of results) {
     const updateRes = await env.DB.prepare(
@@ -2782,20 +2873,7 @@ async function runOverdueCheck(env) {
     for (const recipient of recipients) {
       let status = 'no_recipient';
       if (env.TELEGRAM_BOT_TOKEN) {
-        const recipientLang = await getSubscriberLang(env.DB, recipient, row.lang);
-        const loc = BOT_I18N[recipientLang];
-        const sent = await sendTelegramMessage(
-          env.TELEGRAM_BOT_TOKEN,
-          recipient,
-          buildOverdueTelegramAlert(row, appBaseUrl, recipientLang),
-          buildOverdueReplyMarkup(row, appBaseUrl, recipientLang)
-        );
-        if (sent && row.photo_data_url) {
-          await sendTelegramDataUrlPhoto(env.TELEGRAM_BOT_TOKEN, recipient, row.photo_data_url, loc.overduePhotoCaption(row.hiker_name));
-        }
-        if (sent && row.last_lat !== null && row.last_lon !== null) {
-          await sendTelegramLocation(env.TELEGRAM_BOT_TOKEN, recipient, row.last_lat, row.last_lon);
-        }
+        const sent = await sendOverdueAlarmTo(env, row, recipient, appBaseUrl);
         status = sent ? 'sent' : 'telegram_failed';
         anySent ||= sent;
       }

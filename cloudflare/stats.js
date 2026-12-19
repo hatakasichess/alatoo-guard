@@ -13,6 +13,7 @@ export const COUNT_KEYS = [
   'alarm_sent',
   'alarm_no_recipient',
   'alarm_telegram_failed',
+  'alarm_sent_late',
   'weather_reminder_set',
   'weather_forecast_sent',
   'report_submitted',
@@ -100,7 +101,8 @@ export function buildWeeklySummary(fromDate, toDate, counts, snapshot, title = '
     '',
     `⏱ Таймеры «Я вернулся»: запущено ${c('timer_started')}, отметились «вернулся» ${c('timer_checked_in')}`,
     `🚨 Тревоги: отправлено ${c('alarm_sent')}, не доставлено ${failed}` +
-      (failed ? ` (нет получателя ${c('alarm_no_recipient')}, ошибка Telegram ${c('alarm_telegram_failed')})` : ''),
+      (failed ? ` (нет получателя ${c('alarm_no_recipient')}, ошибка Telegram ${c('alarm_telegram_failed')})` : '') +
+      (c('alarm_sent_late') ? `, доставлено повторной попыткой ${c('alarm_sent_late')}` : ''),
     `🌦 Напоминания о погоде: поставлено ${c('weather_reminder_set')}, прогнозов отправлено ${c('weather_forecast_sent')}`,
     `📍 Точки сообщества: новых ${c('report_submitted')}, ждут проверки сейчас ${snapshot.pendingReports}`,
     `🧭 Гиды: проверок маршрутов ${c('route_check_submitted')}, новых маршрутов ${c('route_proposal_submitted')}`,

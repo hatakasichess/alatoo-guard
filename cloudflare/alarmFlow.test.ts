@@ -387,6 +387,90 @@ describe("the hiker's own reminder in Telegram", () => {
   });
 });
 
+describe('Telegram is down when the alarm fires', () => {
+  /** Telegram answers every sendMessage with an error until `up()` is called. */
+  function telegramDown() {
+    const realFetch = globalThis.fetch;
+    let down = true;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (down && url.endsWith('/sendMessage')) {
+        calls.push({ method: 'failed', chatId: '', text: '', body: {} });
+        return new Response(JSON.stringify({ ok: false, error_code: 502, description: 'Bad Gateway' }), { status: 502 });
+      }
+      return realFetch(input, init);
+    });
+    return { up: () => void (down = false) };
+  }
+  const alertsFor = () =>
+    env.DB.sqlite.prepare("SELECT recipient, status FROM rescue_alerts WHERE channel = 'telegram' ORDER BY created_at").all();
+
+  it('the alarm is sent again on the next cron run, once, and the repeats start', async () => {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    await botReceives(501, 'mom', '/start watch_rescue-token-1_ru');
+    const telegram = telegramDown();
+
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+    expect(alertsFor()).toEqual([{ recipient: '501', status: 'telegram_failed' }]);
+
+    // Still down: tried again, but the failure is not logged a second time.
+    vi.setSystemTime(START + 3600_000 + 3 * 60_000);
+    await runCron();
+    expect(alertsFor()).toHaveLength(1);
+
+    telegram.up();
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 5 * 60_000);
+    await runCron();
+    const alert = sentTo('501');
+    expect(alert).toHaveLength(1);
+    expect(alert[0].text).toContain('Айбек');
+    expect(sentTo('501', 'sendLocation')).toHaveLength(1);
+    expect(alertsFor()).toEqual([
+      { recipient: '501', status: 'telegram_failed' },
+      { recipient: '501', status: 'sent' }
+    ]);
+
+    // Delivered: no more retries, and the 30-minute repeats now include this contact.
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 7 * 60_000);
+    await runCron();
+    expect(sentTo('501')).toHaveLength(0);
+    vi.setSystemTime(START + 3600_000 + 36 * 60_000);
+    await runCron();
+    expect(sentTo('501').filter((c) => c.text.includes('Тревога всё ещё активна'))).toHaveLength(1);
+    expect(env.DB.sqlite.prepare("SELECT n FROM daily_counts WHERE key = 'alarm_sent_late'").get()).toEqual({ n: 1 });
+  });
+
+  it('gives up after 6 hours, and never retries once the hiker is back', async () => {
+    await call('POST', '/api/sessions', session({ contactChannel: '' }));
+    await botReceives(501, 'mom', '/start watch_rescue-token-1_ru');
+    const telegram = telegramDown();
+    vi.setSystemTime(START + 3600_000 + 60_000);
+    await runCron();
+
+    telegram.up();
+    calls = [];
+    vi.setSystemTime(START + 3600_000 + 60_000 + 6 * 3600_000 + 60_000);
+    await runCron();
+    expect(sentTo('501')).toHaveLength(0);
+
+    // A fresh failure, then "I am back" before Telegram recovers.
+    await call('POST', '/api/sessions', session({ id: 'sess-2', editSecret: 'secret-2', rescueToken: 'rescue-token-2', deadlineAt: Date.now() + 3600_000, contactChannel: '' }));
+    await botReceives(502, 'brother', '/start watch_rescue-token-2_ru');
+    const again = telegramDown();
+    vi.setSystemTime(Date.now() + 3600_000 + 60_000);
+    await runCron();
+    await call('PATCH', '/api/sessions/sess-2', { status: 'checked_in' }, { 'X-Edit-Secret': 'secret-2' });
+    again.up();
+    calls = [];
+    vi.setSystemTime(Date.now() + 2 * 60_000);
+    await runCron();
+    expect(sentTo('502').filter((c) => c.text.includes('Айбек') && c.text.includes('rescue'))).toHaveLength(0);
+  });
+});
+
 describe('after the alarm: "I am on it" and repeats', () => {
   async function overdueWithTwoContacts() {
     await call('POST', '/api/sessions', session({ contactChannel: '' }));
