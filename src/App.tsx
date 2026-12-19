@@ -473,10 +473,15 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onChange);
   }, []);
 
-  // Watch GPS whenever tracking is active, a Safety Timer is armed, SOS is open, or the map is on screen
+  // Watch GPS whenever tracking is active, a Safety Timer is armed, SOS is open, or the map is on screen.
+  // The effect depends on these two values only, not on the tab or the screen: restarting the watcher
+  // while the app is in the background can be refused by Android (no new foreground service), and
+  // tracking would stop without a word.
+  const shouldWatchGps = isTracking || hasActiveTimer || sosActive || (activeTab === 'map' && pageVisible);
+  // Battery saver: fewer GPS fixes, except on the SOS screen, where a fresh position matters most.
+  const gpsSaver = ecoMode && !sosActive;
   useEffect(() => {
-    const shouldWatch = isTracking || hasActiveTimer || sosActive || (activeTab === 'map' && pageVisible);
-    if (!shouldWatch) {
+    if (!shouldWatchGps) {
       return;
     }
 
@@ -485,7 +490,7 @@ export function App() {
       let watcherId: string | null = null;
 
       void startNativeBackgroundGps(
-        { lang, ecoMode },
+        { lang, ecoMode: gpsSaver },
         (fix) => {
           if (cancelled) return;
           setGpsError(null);
@@ -537,7 +542,7 @@ export function App() {
       },
       {
         enableHighAccuracy: true,
-        maximumAge: ecoMode ? 25000 : 4000,
+        maximumAge: gpsSaver ? 25000 : 4000,
         timeout: 15000
       }
     );
@@ -545,7 +550,7 @@ export function App() {
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [isTracking, hasActiveTimer, activeTab, pageVisible, sosActive, ecoMode, lang]);
+  }, [shouldWatchGps, gpsSaver, lang]);
 
   // Persist breadcrumbs when tracking is active
   useEffect(() => {

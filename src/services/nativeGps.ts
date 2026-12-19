@@ -17,6 +17,8 @@ const BG_MESSAGES: Record<Language, string> = {
   en: 'Recording mountain safety GPS trail in background'
 };
 
+export const NATIVE_GPS_SAVER_INTERVAL_MS = 10_000;
+
 export async function startNativeBackgroundGps(
   options: { lang: Language; ecoMode: boolean },
   onFix: (fix: LiveGpsFix) => void,
@@ -28,7 +30,10 @@ export async function startNativeBackgroundGps(
       backgroundMessage: BG_MESSAGES[options.lang],
       requestPermissions: true,
       stale: false,
-      distanceFilter: options.ecoMode ? 25 : 8
+      distanceFilter: options.ecoMode ? 25 : 8,
+      // Patched into the plugin (patches/): it asked for a fix every second, even in battery saver.
+      // At 10 s the GPS chip can rest between fixes; at walking pace that is about 13 m.
+      interval: options.ecoMode ? NATIVE_GPS_SAVER_INTERVAL_MS : 1000
     },
     (location, error) => {
       if (error) {
