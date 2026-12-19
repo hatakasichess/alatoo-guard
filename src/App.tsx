@@ -464,9 +464,18 @@ export function App() {
     setShowPwaInstallGuide((prev) => !prev);
   };
 
-  // Watch GPS whenever tracking is active, a Safety Timer is armed, or user is on Map / SOS
+  // The map alone needs GPS only on screen: with the app in the background and nothing recording,
+  // the foreground service and GPS would otherwise keep draining the battery.
+  const [pageVisible, setPageVisible] = useState(() => document.visibilityState !== 'hidden');
   useEffect(() => {
-    const shouldWatch = isTracking || hasActiveTimer || activeTab === 'map' || sosActive;
+    const onChange = () => setPageVisible(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+
+  // Watch GPS whenever tracking is active, a Safety Timer is armed, SOS is open, or the map is on screen
+  useEffect(() => {
+    const shouldWatch = isTracking || hasActiveTimer || sosActive || (activeTab === 'map' && pageVisible);
     if (!shouldWatch) {
       return;
     }
@@ -536,7 +545,7 @@ export function App() {
     return () => {
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [isTracking, hasActiveTimer, activeTab, sosActive, ecoMode, lang]);
+  }, [isTracking, hasActiveTimer, activeTab, pageVisible, sosActive, ecoMode, lang]);
 
   // Persist breadcrumbs when tracking is active
   useEffect(() => {
