@@ -250,6 +250,8 @@ export interface TranslationDict {
     telegramBotPendingHint: string;
     alertNotOnServerTitle: string;
     alertNotOnServerBody: string;
+    changeNotSentTitle: string;
+    changeNotSentBody: string;
     alertServerDownTitle: string;
     alertServerDownBody: string;
     alertNobodyTitle: string;
@@ -738,6 +740,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       telegramLinkedBadge: 'Telegram туташтырылды (авто-тревога иштейт)',
       telegramBotPendingHint:
         'Бул шилтемени жакыныңызга жөнөтүңүз — ал ботто Start басса, телефонуңуз өчүп калса да сервер өзү тревога жөнөтөт.',
+      changeNotSentTitle: 'Жакындарыңыз азырынча билишпейт',
+      changeNotSentBody:
+        'Байланыш жок: таймердеги акыркы аракетиңиз («Мен түштүм», «+1 саат» же жокко чыгаруу) серверге жете элек. Интернет пайда болоору менен тиркеме аны өзү жөнөтөт. Ага чейин мөөнөт өтүп кетсе, жакындарыңызга тревога барат: байланыш болгондо аларга чалыңыз же жазыңыз.',
       alertNotOnServerTitle: 'Таймер азырынча серверде жок',
       alertNotOnServerBody: 'Интернет жок болсо тревога иштебейт. Телефон байланышка чыкканда тиркеме таймерди өзү жөнөтөт. Таймерди байланыш бар жерде, ылдыйда күйгүзгөн жакшы.',
       alertServerDownTitle: 'Тревога сервери жооп бербей жатат',
@@ -1234,6 +1239,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       telegramLinkedBadge: 'Telegram близкого подключён (авто-тревога активна)',
       telegramBotPendingHint:
         'Отправьте эту ссылку близкому — как только он нажмёт Start в боте, сервер сам пришлёт тревогу, даже если ваш телефон сядет.',
+      changeNotSentTitle: 'Близкие ещё не знают об этом',
+      changeNotSentBody:
+        'Нет связи: последнее действие с таймером («Я спустился», «+1 час» или отмена) ещё не дошло до сервера. Приложение отправит его само, как только появится интернет. Если до этого наступит срок, близким придёт тревога: позвоните или напишите им, когда поймаете сеть.',
       alertNotOnServerTitle: 'Таймер ещё не на сервере',
       alertNotOnServerBody: 'Без интернета тревога не сработает. Приложение отправит таймер само, как только телефон поймает сеть. Лучше запускать таймер внизу, где есть связь.',
       alertServerDownTitle: 'Сервер тревоги не отвечает',
@@ -1730,6 +1738,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       telegramLinkedBadge: 'Telegram contact linked (auto-alert active)',
       telegramBotPendingHint:
         'Send this bot link to your contact — once they tap Start, our server auto-alerts them even if your phone battery dies.',
+      changeNotSentTitle: 'Your contacts do not know yet',
+      changeNotSentBody:
+        'No connection: your last timer action ("I am safe", "+1 hour" or cancel) has not reached the server. The app will send it as soon as it is online. If the deadline passes before that, your contacts will get the alarm: call or text them once you have signal.',
       alertNotOnServerTitle: 'The timer is not on the server yet',
       alertNotOnServerBody: 'Without internet the alarm will not work. The app sends the timer as soon as the phone gets a signal. Start the timer down below, where there is coverage.',
       alertServerDownTitle: 'The alarm server is not answering',

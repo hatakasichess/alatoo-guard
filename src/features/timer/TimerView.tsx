@@ -13,6 +13,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  WifiOff,
   XCircle
 } from 'lucide-react';
 import { type MountainRoute } from '../../data/routes';
@@ -23,13 +24,13 @@ import {
   getCloudConfig,
   getCloudRescueSession,
   type CloudRescueSession,
-  patchCloudSession
 } from '../../services/cloudSync';
 import type { LiveGpsFix } from '../../types/gps';
 import { formatBishkekDateTime, type Language } from '../../utils/geo';
 import { groupRoutesForSelect } from '../../utils/routeGrouping';
 import { publicAppOrigin } from '../../utils/publicOrigin';
 import { AlarmStatusCard, HikerReminderCard } from './AlarmStatusCard';
+import { sendTimerChange, TIMERS_CHANGED_EVENT } from '../../services/timerSync';
 import { BackgroundGpsHint } from '../safety/BackgroundGpsHint';
 import { CheckInShare } from '../safety/CheckInShare';
 import { MedicalCardPanel } from '../safety/MedicalCardPanel';
@@ -172,6 +173,7 @@ export function TimerView({
 
   const [activeTimer, setActiveTimer] = useState<SafetyTimerRecord | null>(null);
   const [history, setHistory] = useState<SafetyTimerRecord[]>([]);
+  const [changeNotSent, setChangeNotSent] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
   const [botUsername, setBotUsername] = useState<string | null>(null);
@@ -182,6 +184,7 @@ export function TimerView({
     const current = all.find((x) => x.status === 'active' || x.status === 'overdue') ?? null;
     setActiveTimer(current);
     setHistory(all.slice(0, 5));
+    setChangeNotSent(all.some((x) => x.cloudPending));
     onTimerStateChange?.();
   };
 
@@ -195,6 +198,13 @@ export function TimerView({
     });
     // loadTimers only reads the database and sets state: once on mount is enough
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const reload = () => void loadTimers();
+    window.addEventListener(TIMERS_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TIMERS_CHANGED_EVENT, reload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadTimers only reads the database
   }, []);
 
   useEffect(() => {
@@ -288,10 +298,8 @@ export function TimerView({
   const handleCheckIn = async () => {
     if (!activeTimer) return;
     await db.safetyTimers.update(activeTimer.id, { status: 'checked_in' });
-    if (activeTimer.editSecret) {
-      void patchCloudSession(activeTimer.id, activeTimer.editSecret, { status: 'checked_in' });
-    }
     await loadTimers();
+    void sendTimerChange(activeTimer, { status: 'checked_in' }).then(() => loadTimers());
   };
 
   const handleExtend = async () => {
@@ -301,22 +309,15 @@ export function TimerView({
       deadlineAt: nextDeadline,
       status: 'active'
     });
-    if (activeTimer.editSecret) {
-      void patchCloudSession(activeTimer.id, activeTimer.editSecret, {
-        status: 'active',
-        deadlineAt: nextDeadline
-      });
-    }
     await loadTimers();
+    void sendTimerChange(activeTimer, { status: 'active', deadlineAt: nextDeadline }).then(() => loadTimers());
   };
 
   const handleCancel = async () => {
     if (!activeTimer) return;
     await db.safetyTimers.update(activeTimer.id, { status: 'cancelled' });
-    if (activeTimer.editSecret) {
-      void patchCloudSession(activeTimer.id, activeTimer.editSecret, { status: 'cancelled' });
-    }
     await loadTimers();
+    void sendTimerChange(activeTimer, { status: 'cancelled' }).then(() => loadTimers());
   };
 
   const buildShareText = (timer: SafetyTimerRecord): string => {
@@ -394,6 +395,15 @@ export function TimerView({
 
     return (
       <div className="space-y-4 pb-6">
+        {changeNotSent && (
+          <div role="alert" className="surface-card p-4 space-y-1.5 ring-1 ring-amber-400/40 bg-amber-500/[0.06]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
+              <WifiOff className="w-4 h-4 shrink-0 text-amber-300" />
+              <span>{t.changeNotSentTitle}</span>
+            </div>
+            <p className="text-xs text-amber-100/90 leading-relaxed">{t.changeNotSentBody}</p>
+          </div>
+        )}
         {/* Hero Countdown Card */}
         <div
           className={`surface-card p-5 space-y-4 ${
@@ -573,6 +583,15 @@ export function TimerView({
 
   return (
     <div className="space-y-4 pb-6">
+      {changeNotSent && (
+        <div role="alert" className="surface-card p-4 space-y-1.5 ring-1 ring-amber-400/40 bg-amber-500/[0.06]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-amber-200">
+            <WifiOff className="w-4 h-4 shrink-0 text-amber-300" />
+            <span>{t.changeNotSentTitle}</span>
+          </div>
+          <p className="text-xs text-amber-100/90 leading-relaxed">{t.changeNotSentBody}</p>
+        </div>
+      )}
       <div>
         <h2 className="text-xl font-semibold text-white">{t.title}</h2>
         <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>

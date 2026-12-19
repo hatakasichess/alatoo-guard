@@ -337,3 +337,39 @@ test('timer with a @username contact says the bot sent an invitation, until the 
   await expect(page.getByText('Telegram близкого подключён')).toBeVisible({ timeout: 20_000 });
   await expect(invited).toBeHidden();
 });
+
+test('"I am back" pressed with no connection is sent once the phone is online, with a warning until then', async ({ page, context }) => {
+  const api = 'https://alatoo-guard-api.hatakasichess.workers.dev';
+  const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const patches: Record<string, unknown>[] = [];
+  await grantGps(context);
+  await openApp(page, '/', async () => {
+    await page.route(`${api}/api/config`, (r) =>
+      r.fulfill(json({ ok: true, cloudEnabled: true, telegramConfigured: true, botUsername: 'AlaTooGuardBot', emailAlerts: false }))
+    );
+    await page.route(`${api}/api/sessions`, (r) => r.fulfill(json({ ok: true, telegramLinked: true })));
+    await page.route(`${api}/api/sessions/*`, (r) => {
+      patches.push(r.request().postDataJSON() as Record<string, unknown>);
+      return r.fulfill(json({ ok: true }));
+    });
+    await page.route(`${api}/api/rescue/*`, (r) => r.fulfill(json({ ok: true, session: { telegramLinked: true, watchers: 1, status: 'active', deadlineAt: 0 } })));
+  });
+  await startTimer(page, '@friend');
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Я СПУСТИЛСЯ — ВСЁ В ПОРЯДКЕ' }).click();
+  const warning = page.getByRole('alert').filter({ hasText: 'Близкие ещё не знают об этом' });
+  await expect(warning).toBeVisible();
+  expect(patches.filter((p) => p.status)).toHaveLength(0);
+
+  // Still pending when the timer screen opens again: the change is kept in the phone's database.
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  await nav.getByRole('button', { name: 'Маршруты' }).click();
+  await expect(warning).toBeHidden();
+  await nav.getByRole('button', { name: 'Таймер' }).click();
+  await expect(warning).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(warning).toBeHidden({ timeout: 10_000 });
+  expect(patches.filter((p) => p.status)).toEqual([{ status: 'checked_in' }]);
+});

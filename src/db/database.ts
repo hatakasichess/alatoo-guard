@@ -41,6 +41,13 @@ export interface SafetyTimerRecord {
   watchers?: number;
   /** The hiker connected the bot for the 30-minute reminder. */
   hikerLinked?: boolean;
+  /** "I am back", "+1 hour" or cancel pressed without a connection: not on the server yet. */
+  cloudPending?: TimerCloudChange;
+}
+
+export interface TimerCloudChange {
+  status?: 'active' | 'checked_in' | 'cancelled';
+  deadlineAt?: number;
 }
 
 export interface OfflinePackRecord {

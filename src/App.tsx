@@ -46,6 +46,7 @@ import {
   patchCloudSession,
   submitCommunityReport
 } from './services/cloudSync';
+import { flushPendingTimerChanges, sendTimerChange } from './services/timerSync';
 import {
   isNativeApp,
   startNativeBackgroundGps,
@@ -555,6 +556,15 @@ export function App() {
     });
   }, [isTracking, effectiveFix, ecoMode]);
 
+  // "I am back" / "+1 hour" / cancel pressed with no connection: send them once online, and keep
+  // trying every minute while some are pending (navigator.onLine can say online with no data).
+  useEffect(() => {
+    if (!isOnline) return;
+    void flushPendingTimerChanges();
+    const id = window.setInterval(() => void flushPendingTimerChanges(), 60_000);
+    return () => window.clearInterval(id);
+  }, [isOnline]);
+
   // Opportunistic Live GPS Cloud Heartbeat for active Dead Man's Switch timers (throttled to 90s)
   useEffect(() => {
     if (!effectiveFix || effectiveFix.simulated || !isOnline) return;
@@ -657,11 +667,7 @@ export function App() {
   const handleQuickSafeCheckIn = async () => {
     if (!nearDeadlineTimer) return;
     await db.safetyTimers.update(nearDeadlineTimer.id, { status: 'checked_in' });
-    if (nearDeadlineTimer.editSecret) {
-      void patchCloudSession(nearDeadlineTimer.id, nearDeadlineTimer.editSecret, {
-        status: 'checked_in'
-      });
-    }
+    void sendTimerChange(nearDeadlineTimer, { status: 'checked_in' });
     setNearDeadlineTimer(null);
     setHasActiveTimer(false);
   };

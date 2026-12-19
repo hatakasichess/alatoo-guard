@@ -153,7 +153,8 @@ export async function patchCloudSession(
       },
       body: JSON.stringify(patch)
     });
-    return res.ok;
+    // 404: the server has already deleted the session, so there is nothing left to update.
+    return res.ok || res.status === 404;
   } catch {
     return false;
   }
