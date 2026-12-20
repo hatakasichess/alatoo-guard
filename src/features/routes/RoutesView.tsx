@@ -48,7 +48,7 @@ import { useRouteChecks } from '../../services/routeChecks';
 import { formatWalkedOn, latestCheckByRoute } from '../../utils/routeCheck';
 import { ROUTE_CHECK_TEXT } from './routeCheckText';
 import { ROUTE_PROPOSAL_TEXT } from './routeProposalText';
-import { bishkekMonth, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
+import { bishkekMonth, IN_SEASON_FILTER, isInSeason, SEASON_NOTE, SEASON_TEXT, seasonWarning } from '../../utils/season';
 import {
   filterAndSortCorridors,
   getVariantDisplayLabel,
@@ -198,6 +198,10 @@ export function RoutesView({
   const [regionFilter, setRegionFilter] = useState<'all' | RegionCode>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | RouteCategory>('all');
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | MountainRoute['difficulty']>('all');
+  // Winter: hide routes above 3000 m (deep snow, avalanches). Shown only when it hides something.
+  const [inSeasonOnly, setInSeasonOnly] = useState(false);
+  const seasonMonth = useMemo(() => bishkekMonth(), []);
+  const hasOffSeasonRoutes = useMemo(() => routes.some((r) => !isInSeason(r, seasonMonth)), [routes, seasonMonth]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<RouteSortOption>('featured');
   const [visibleLimit, setVisibleLimit] = useState(FIRST_CARDS);
@@ -218,14 +222,14 @@ export function RoutesView({
 
   const filteredCorridors = useMemo(
     () =>
-      filterAndSortCorridors(routes, {
+      filterAndSortCorridors(inSeasonOnly ? routes.filter((r) => isInSeason(r, seasonMonth)) : routes, {
         regionFilter,
         categoryFilter,
         difficultyFilter,
         searchQuery,
         sortBy
       }),
-    [routes, regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]
+    [routes, inSeasonOnly, seasonMonth, regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]
   );
 
   const totalMatchingRoutes = useMemo(
@@ -236,7 +240,7 @@ export function RoutesView({
   // Reset pagination when filters/search change
   useEffect(() => {
     setVisibleLimit(FIRST_CARDS);
-  }, [regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]);
+  }, [inSeasonOnly, regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]);
 
   const visibleCorridors = useMemo(
     () => filteredCorridors.slice(0, visibleLimit),
@@ -372,7 +376,7 @@ export function RoutesView({
   };
 
   const handleShareRoute = async (route: MountainRoute) => {
-    const shareUrl = buildRouteShareUrl(publicAppOrigin(), route.id);
+    const shareUrl = buildRouteShareUrl(publicAppOrigin(), route.id, lang, !route.isCustom);
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -561,6 +565,21 @@ export function RoutesView({
 
       {/* Use-Case Scenario Filter Strip */}
       <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar -mx-3.5 px-3.5 py-0.5 sm:mx-0 sm:px-0 sm:flex-wrap">
+        {hasOffSeasonRoutes && (
+          <button
+            type="button"
+            aria-pressed={inSeasonOnly}
+            title={SEASON_NOTE[lang]}
+            onClick={() => setInSeasonOnly((v) => !v)}
+            className={`btn-tactile tap-target min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+              inSeasonOnly
+                ? 'bg-emerald-500/20 ring-1 ring-inset ring-emerald-400/50 text-emerald-200'
+                : 'bg-[#090D12] ring-1 ring-inset ring-emerald-400/25 text-emerald-300/90 hover:text-emerald-200'
+            }`}
+          >
+            {IN_SEASON_FILTER[lang]}
+          </button>
+        )}
         {CATEGORY_KEYS.map((cat) => {
           const active = categoryFilter === cat;
           return (

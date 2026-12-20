@@ -23,6 +23,17 @@ export function seasonWarning(route: Pick<MountainRoute, 'maxElevationM'>, month
   return null;
 }
 
+/** No high season risk this month (winter above 3000 m): the "good now" filter keeps it. */
+export function isInSeason(route: Pick<MountainRoute, 'maxElevationM'>, month: number): boolean {
+  return seasonWarning(route, month)?.level !== 'high';
+}
+
+export const IN_SEASON_FILTER: Record<Language, string> = {
+  ky: 'Азыр ылайыктуу',
+  ru: 'Подходят сейчас',
+  en: 'Good this season'
+};
+
 export const bishkekMonth = (nowMs: number = Date.now()) => new Date(nowMs + 6 * 3600 * 1000).getUTCMonth() + 1;
 
 export const SEASON_TEXT: Record<SeasonWarningKind, Record<Language, string>> = {

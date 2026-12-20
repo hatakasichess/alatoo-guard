@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bishkekMonth, SEASON_TEXT, seasonWarning } from './season';
+import { bishkekMonth, isInSeason, SEASON_TEXT, seasonWarning } from './season';
 
 describe('season warning', () => {
   it('flags avalanche terrain in winter', () => {
@@ -28,6 +28,15 @@ describe('season warning', () => {
       expect(texts.ky && texts.ru && texts.en).toBeTruthy();
       expect(texts.en).not.toMatch(/[А-Яа-я]/);
     }
+  });
+});
+
+describe('"good this season" filter', () => {
+  it('drops winter routes above 3000 m and keeps icy lower ones; keeps everything in summer', () => {
+    expect(isInSeason({ maxElevationM: 3100 }, 12)).toBe(false);
+    expect(isInSeason({ maxElevationM: 2600 }, 1)).toBe(true);
+    expect(isInSeason({ maxElevationM: 4500 }, 7)).toBe(true);
+    expect(isInSeason({ maxElevationM: 3800 }, 5)).toBe(true);
   });
 });
 
