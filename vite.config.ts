@@ -253,9 +253,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
         // SEO pages are for search engines and first visits, not for the offline app shell.
-        globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**', 'ky/**', 'og/**'],
+        globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**', 'ky/**', 'en/**', 'og/**'],
         // Let the static route pages load as themselves instead of the cached app shell.
-        navigateFallbackDenylist: [/^\/routes?\//, /^\/ky\//, /^\/og\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
+        navigateFallbackDenylist: [/^\/routes?\//, /^\/ky\//, /^\/en\//, /^\/og\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         // Weather uses timestamped Dexie fallback. A cached HTTP response would reset its age.
         runtimeCaching: [
           // Explicit packs write to Cache Storage themselves. Keep bulk requests

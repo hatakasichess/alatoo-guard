@@ -23,6 +23,7 @@ test('with the app installed, links to route pages still open the pages, not the
   for (const [path, lang] of [
     ['/ky/route/ala-archa-aksai/', 'ky'],
     ['/route/ala-archa-aksai/', 'ru'],
+    ['/en/route/ala-archa-aksai/', 'en'],
     ['/ky/routes/', 'ky']
   ] as const) {
     await page.goto(path);
