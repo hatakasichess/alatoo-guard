@@ -112,3 +112,53 @@ test('a recorded track can be shared as a GPX file from the map', async ({ page,
   expect(file.text).toContain('<trkpt lat="42.556000" lon="74.500000">');
   expect(file.text).toContain('Ала-Арча — Водопад Ак-Сай');
 });
+
+test('readiness checks GPS, refreshes weather and opens the timer for this route', async ({ page, context }) => {
+  await grantGps(context);
+  await openApp(page, '/', () => mockWeather(page));
+  const list = page.locator('details').filter({ hasText: 'Готовность к походу' }).first();
+  await list.locator('summary').click();
+  await expect(list).toContainText('Погода · 0 мин назад');
+  await list.getByText('Проверить', { exact: true }).click();
+  await expect(list).toContainText('GPS определил позицию');
+  const response = page.waitForResponse(r => r.url().includes('api.open-meteo.com'));
+  await list.getByText('Обновить', { exact: true }).click();
+  await response;
+  await expect(list).toContainText('Таймер не установлен');
+  await list.getByText('Таймер', { exact: true }).click();
+  await expect(page.locator('#timer-route-select')).toHaveValue('ala-archa-aksai');
+});
+
+test('area estimate and partial downloads are available without a forecast', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    const original = window.fetch;
+    let fail = true;
+    window.fetch = async (input, init) => {
+      const url = String(input);
+      if (url === 'https://tiles.openfreemap.org/planet') {
+        return Response.json({ tiles: [url + '/{z}/{x}/{y}.pbf'] });
+      }
+      if (/^https:\/\/(tiles\.openfreemap|tile\.opentopomap)\.org/.test(url)) {
+        if (fail && url.includes('/fonts/')) {
+          fail = false;
+          return new Response(null, { status: 503 });
+        }
+        return new Response('tile');
+      }
+      return original(input, init);
+    };
+  });
+  await page.getByRole('tab', { name: /Талас/ }).click();
+  await expect(page.getByText(/Всего маршрутов: \d+ · около \d+ тайлов/)).toBeVisible();
+  await page.getByRole('button', { name: 'Скачать все', exact: true }).click();
+  await expect(page.getByText('Карта загружена не полностью.').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Продолжить', exact: true }).first()).toBeVisible();
+  const list = page.locator('details').filter({ hasText: 'Готовность к походу' }).first();
+  await list.locator('summary').click();
+  await expect(list).toContainText(/Офлайн-карта · [1-9]\d?%/);
+  await list.getByText('Продолжить').click();
+  await expect(list).toContainText('Офлайн-карта · 100%');
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).first().click();
+  await expect(page.getByText(/Все маршруты региона готовы оффлайн/)).toBeVisible();
+});
