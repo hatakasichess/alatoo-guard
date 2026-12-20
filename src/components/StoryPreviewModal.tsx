@@ -95,7 +95,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(buildRouteShareUrl(publicAppOrigin(), route.id));
+      await navigator.clipboard.writeText(buildRouteShareUrl(publicAppOrigin(), route.id, lang, !route.isCustom));
       flash('copied');
     } catch {
       // clipboard blocked: nothing else to do

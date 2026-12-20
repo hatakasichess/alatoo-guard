@@ -184,7 +184,17 @@ describe('geo safety utilities', () => {
     expect(extractRouteIdFromUrl('#/route/../etc/passwd', '')).toBeNull();
 
     expect(buildRouteShareUrl('https://alatoo-guard.pages.dev/', 'karakol-alakul')).toBe(
-      'https://alatoo-guard.pages.dev/#/route/karakol-alakul'
+      'https://alatoo-guard.pages.dev/route/karakol-alakul/'
+    );
+    expect(buildRouteShareUrl('https://alatoo-guard.pages.dev', 'karakol-alakul', 'en')).toBe(
+      'https://alatoo-guard.pages.dev/en/route/karakol-alakul/'
+    );
+    expect(buildRouteShareUrl('https://alatoo-guard.pages.dev', 'karakol-alakul', 'ky')).toBe(
+      'https://alatoo-guard.pages.dev/ky/route/karakol-alakul/'
+    );
+    // A user's own GPX route has no public page: the app link opens it on the map.
+    expect(buildRouteShareUrl('https://alatoo-guard.pages.dev', 'custom-1', 'ru', false)).toBe(
+      'https://alatoo-guard.pages.dev/#/route/custom-1'
     );
   });
 

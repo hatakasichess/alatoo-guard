@@ -102,7 +102,7 @@ export function buildStoryCaption(
     '',
     L.safety,
     '',
-    `${L.more} ${buildRouteShareUrl(origin, route.id)}`,
+    `${L.more} ${buildRouteShareUrl(origin, route.id, lang, !route.isCustom)}`,
     '',
     tags.join(' ')
   ].join('\n');

@@ -7,7 +7,7 @@
 import type { MountainRoute } from '../data/routes';
 import { projectTrack } from '../utils/storyImage';
 
-export type OgLang = 'ru' | 'ky';
+export type OgLang = 'ru' | 'ky' | 'en';
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -35,6 +35,15 @@ const LABELS: Record<OgLang, { distance: string; elevation: string; time: string
     m: 'м',
     h: 'саат',
     difficulty: { easy: 'Жеңил', moderate: 'Орточо', hard: 'Татаал' }
+  },
+  en: {
+    distance: 'Distance',
+    elevation: 'Elevation',
+    time: 'Time',
+    km: 'km',
+    m: 'm',
+    h: 'h',
+    difficulty: { easy: 'Easy', moderate: 'Moderate', hard: 'Hard' }
   }
 };
 

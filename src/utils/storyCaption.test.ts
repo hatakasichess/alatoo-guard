@@ -10,7 +10,7 @@ describe('story caption', () => {
     expect(text.startsWith('Ала-Арча — Водопад Ак-Сай')).toBe(true);
     expect(text).toContain('Дистанция: 3.8 км');
     expect(text).toContain('Средний');
-    expect(text).toContain('https://alatoo-guard.pages.dev/#/route/ala-archa-aksai');
+    expect(text).toContain('https://alatoo-guard.pages.dev/route/ala-archa-aksai/');
     expect(text).toContain('#чуйскаяобласть');
     expect(text).toContain('#водопад');
     expect(text).toContain('#alatooguard');

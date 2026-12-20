@@ -17,10 +17,23 @@ describe('SEO route pages', () => {
     const html = renderRoutePage(route);
     expect(html).toContain(`<title>${escapeHtml(route.name.ru)} — маршрут, карта и высота | AlaToo Guard</title>`);
     expect(html).toContain('<link rel="canonical" href="https://alatoo-guard.pages.dev/route/ala-archa-aksai/">');
-    expect(html).toContain('href="/#/route/ala-archa-aksai"');
+    expect(html).toContain('href="/?ref=page#/route/ala-archa-aksai"');
     const desc = /<meta name="description" content="([^"]*)">/.exec(html)?.[1] ?? '';
     expect(desc.length).toBeGreaterThan(50);
     expect(desc.length).toBeLessThanOrEqual(170);
+  });
+
+  it('renders an English page for hikers searching in English, linked to the other two', () => {
+    const en = renderRoutePage(route, 'en');
+    expect(en).toContain('<html lang="en">');
+    expect(en).toContain(escapeHtml(route.name.en));
+    expect(en).toContain('Open the route map');
+    expect(en).toContain('<link rel="canonical" href="https://alatoo-guard.pages.dev/en/route/ala-archa-aksai/">');
+    expect(en).toContain('href="/?lang=en&ref=page#/route/ala-archa-aksai"');
+    expect(en).toContain('content="https://alatoo-guard.pages.dev/og/en/ala-archa-aksai.png"');
+    expect(en).toContain('<a href="/route/ala-archa-aksai/" hreflang="ru" lang="ru">Русский</a>');
+    expect(en).toContain('<a href="/ky/route/ala-archa-aksai/" hreflang="ky" lang="ky">Кыргызча</a>');
+    expect(en).toContain('og:locale" content="en_US"');
   });
 
   it('escapes HTML in route text', () => {
@@ -36,7 +49,8 @@ describe('SEO route pages', () => {
       expect(sitemap).toContain(`/${routePagePath(r.id)}</loc>`);
     }
     // home, privacy, and per language: hub + every route
-    expect(sitemap.match(/<url>/g)?.length).toBe(2 + 2 * (routes.length + 1));
+    expect(sitemap.match(/<url>/g)?.length).toBe(2 + 3 * (routes.length + 1));
+    expect(sitemap).toContain(`/${routePagePath(routes[0].id, 'en')}</loc>`);
     expect(sitemap).toContain(`/${routePagePath(routes[0].id, 'ky')}</loc>`);
   });
 
@@ -47,7 +61,7 @@ describe('SEO route pages', () => {
     expect(ky).toContain(escapeHtml(route.name.ky));
     expect(ky).toContain(`<link rel="canonical" href="https://alatoo-guard.pages.dev/ky/route/ala-archa-aksai/">`);
     expect(ky).toContain('hreflang="ru" href="https://alatoo-guard.pages.dev/route/ala-archa-aksai/"');
-    expect(ky).toContain('href="/?lang=ky#/route/ala-archa-aksai"');
+    expect(ky).toContain('href="/?lang=ky&ref=page#/route/ala-archa-aksai"');
     expect(ky).toContain('content="https://alatoo-guard.pages.dev/og/ky/ala-archa-aksai.png"');
     expect(ky).toContain('summary_large_image');
     const ru = renderRoutePage(route, 'ru');

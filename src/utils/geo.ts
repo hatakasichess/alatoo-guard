@@ -629,10 +629,20 @@ export function extractRouteIdFromUrl(hash: string, search: string): string | nu
 }
 
 /**
- * Builds a canonical shareable deep-link URL that opens a specific route on the Map tab.
+ * Link to share a route: its public page (/route/<id>/, /ky/route/<id>/, /en/route/<id>/), which
+ * messengers show with a preview card and which opens the route in the app with one tap. Routes
+ * without a page (a user's own GPX) get the app link, which opens the route on the Map tab.
  */
-export function buildRouteShareUrl(origin: string, routeId: string): string {
-  return `${origin.replace(/\/+$/, '')}/#/route/${encodeURIComponent(routeId)}`;
+export function buildRouteShareUrl(
+  origin: string,
+  routeId: string,
+  lang: Language = 'ru',
+  hasPublicPage = true
+): string {
+  const base = origin.replace(/\/+$/, '');
+  const id = encodeURIComponent(routeId);
+  if (!hasPublicPage) return `${base}/#/route/${id}`;
+  return `${base}/${lang === 'ru' ? '' : `${lang}/`}route/${id}/`;
 }
 
 export interface CheckInMessageParams {
