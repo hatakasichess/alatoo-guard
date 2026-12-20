@@ -13,6 +13,10 @@ const CAPE_STORM_J_KG = 800;
 const CAPE_RAIN_PROB = 30;
 const STRONG_WIND_KMH = 50;
 const WET_PROB = 60;
+const DEFAULT_APP_BASE_URL = 'https://alatoo-guard.pages.dev';
+
+const contactAppUrl = (appBaseUrl = DEFAULT_APP_BASE_URL) =>
+  `${String(appBaseUrl || DEFAULT_APP_BASE_URL).replace(/\/+$/, '')}/?ref=contact`;
 
 /** "YYYY-MM-DD" of the Bishkek calendar day containing `nowMs`. */
 export function bishkekDate(nowMs) {
@@ -103,6 +107,7 @@ export const FORECAST_I18N = {
     ok: 'Аба ырайы ылайыктуу көрүнөт. Эртең менен чыгаар алдында кайра текшериңиз.',
     unavailable: (date) => `${date} үчүн аба ырайын азыр ала алган жокпуз. Эртең менен тиркемеден текшериңиз.`,
     footer: 'Чыгардан мурун тиркемеде «Мен кайттым» таймерин коюуну унутпаңыз.',
+    planOwnHike: (url) => `🏔 Өз жүрүшүңүздү пландаңыз: ${url}`,
     saved: (date) => `✅ Макул! ${date} күнү жөнөйсүз. Бир күн мурун саат 18:00дө ушул жерге тоодогу аба ырайын жөнөтөм.`,
     tooMany: 'Эскертмелер өтө көп. Мурункуларынын бирин жокко чыгарыңыз.',
     btnCancel: 'Эскертмени жокко чыгаруу',
@@ -129,6 +134,7 @@ export const FORECAST_I18N = {
     ok: 'Погода выглядит подходящей. Утром перед выходом проверьте прогноз ещё раз.',
     unavailable: (date) => `Не удалось получить прогноз на ${date}. Проверьте его утром в приложении.`,
     footer: 'Перед выходом не забудьте поставить в приложении таймер «Я вернулся».',
+    planOwnHike: (url) => `🏔 Спланируйте свой поход: ${url}`,
     saved: (date) => `✅ Готово! Поход ${date}. Накануне в 18:00 пришлю сюда прогноз погоды в горах.`,
     tooMany: 'Слишком много напоминаний. Отмените одно из прежних.',
     btnCancel: 'Отменить напоминание',
@@ -155,6 +161,7 @@ export const FORECAST_I18N = {
     ok: 'The weather looks suitable. Check the forecast again in the morning before you set off.',
     unavailable: (date) => `Could not get the forecast for ${date}. Check it in the app in the morning.`,
     footer: 'Before you set off, remember to start the Dead Man’s Switch timer in the app.',
+    planOwnHike: (url) => `🏔 Plan your own hike: ${url}`,
     saved: (date) => `✅ Done! Hike on ${date}. At 18:00 the day before I will send the mountain forecast here.`,
     tooMany: 'Too many reminders. Cancel one of the earlier ones.',
     btnCancel: 'Cancel reminder',
@@ -173,10 +180,11 @@ export function formatDateLabel(date) {
 }
 
 /** Telegram HTML message for one day's summary (or a short "unavailable" note when `day` is null). */
-export function buildForecastMessage(lang, date, elevationM, day) {
+export function buildForecastMessage(lang, date, elevationM, day, appBaseUrl = DEFAULT_APP_BASE_URL) {
   const loc = FORECAST_I18N[lang] ?? FORECAST_I18N.ru;
   const label = formatDateLabel(date);
-  if (!day) return loc.unavailable(label);
+  const inviteLine = loc.planOwnHike(contactAppUrl(appBaseUrl));
+  if (!day) return [loc.unavailable(label), '', inviteLine].join('\n');
   const lines = [loc.title(label, elevationM), '', loc.temp(day.maxC, day.minC)];
   if (day.windMaxKmh !== null) lines.push(loc.wind(day.windMaxKmh));
   if (day.precipProbMax !== null) lines.push(loc.rain(day.precipProbMax));
@@ -188,7 +196,7 @@ export function buildForecastMessage(lang, date, elevationM, day) {
   if (day.minC <= 0) advice.push(loc.frost);
   if (!day.storm && day.precipProbMax !== null && day.precipProbMax >= WET_PROB) advice.push(loc.wet);
   if (advice.length === 0) advice.push(loc.ok);
-  lines.push(...advice, '', loc.footer);
+  lines.push(...advice, '', loc.footer, '', inviteLine);
   return lines.join('\n');
 }
 
@@ -283,6 +291,7 @@ export async function sendDueReminders(env, nowMs, deps) {
   )
     .bind(nowMs)
     .all();
+  const appBaseUrl = env.APP_BASE_URL || DEFAULT_APP_BASE_URL;
   let sent = 0;
   for (const row of results ?? []) {
     const claimed = await env.DB.prepare('UPDATE weather_reminders SET sent_at = ? WHERE id = ? AND sent_at IS NULL')
@@ -291,7 +300,7 @@ export async function sendDueReminders(env, nowMs, deps) {
     if (!claimed.meta?.changes) continue;
     if (row.hike_date < bishkekDate(nowMs)) continue;
     const day = await deps.fetchDay(row.lat, row.lon, row.elevation_m, row.hike_date);
-    const ok = await deps.send(row.chat_id, buildForecastMessage(row.lang, row.hike_date, row.elevation_m, day));
+    const ok = await deps.send(row.chat_id, buildForecastMessage(row.lang, row.hike_date, row.elevation_m, day, appBaseUrl));
     if (ok) {
       sent++;
       await bumpCount(env.DB, 'weather_forecast_sent', nowMs);

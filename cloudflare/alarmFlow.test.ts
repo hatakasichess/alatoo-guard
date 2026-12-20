@@ -132,6 +132,8 @@ describe('"I am back" alarm, end to end', () => {
     expect(alert[0].text).toContain('Красная куртка, синий рюкзак');
     expect(alert[0].text).toContain('42.54210');
     expect(alert[0].text).toContain('/#/rescue/rescue-token-1');
+    expect(alert[0].text).not.toContain('ref=contact');
+    expect(JSON.stringify(alert[0].body.reply_markup)).not.toContain('ref=contact');
     expect(sentTo('777', 'sendPhoto')).toHaveLength(1);
     expect(sentTo('777', 'sendLocation')[0].body).toMatchObject({ latitude: 42.5421, longitude: 74.4987 });
 
@@ -198,11 +200,17 @@ describe('"I am back" alarm, end to end', () => {
     calls = [];
 
     await call('PATCH', '/api/sessions/sess-1', { status: 'checked_in' }, { 'X-Edit-Secret': 'secret-1' });
-    expect(sentTo('777').at(-1)!.text).toContain(BOT_I18N.ru.sessionCheckedInTitle);
+    const checkedInMsg = sentTo('777').at(-1)!.text;
+    expect(checkedInMsg).toContain(BOT_I18N.ru.sessionCheckedInTitle);
+    expect(checkedInMsg).toContain('https://alatoo-guard.pages.dev/?ref=contact');
     await call('PATCH', '/api/sessions/sess-2', { status: 'cancelled' }, { 'X-Edit-Secret': 'secret-2' });
-    expect(sentTo('777').at(-1)!.text).toContain(BOT_I18N.ru.sessionCancelledTitle);
+    const cancelledMsg = sentTo('777').at(-1)!.text;
+    expect(cancelledMsg).toContain(BOT_I18N.ru.sessionCancelledTitle);
+    expect(cancelledMsg).toContain('https://alatoo-guard.pages.dev/?ref=contact');
     await call('PATCH', '/api/sessions/sess-3', { deadlineAt: START + 3 * 3600_000 }, { 'X-Edit-Secret': 'secret-3' });
-    expect(sentTo('777').at(-1)!.text).toContain(BOT_I18N.ru.sessionExtendedTitle);
+    const extendedMsg = sentTo('777').at(-1)!.text;
+    expect(extendedMsg).toContain(BOT_I18N.ru.sessionExtendedTitle);
+    expect(extendedMsg).not.toContain('ref=contact');
 
     calls = [];
     vi.setSystemTime(START + 2 * 3600_000);
@@ -513,6 +521,7 @@ describe('after the alarm: "I am on it" and repeats', () => {
     }
     const repeats = sentTo('501').filter((c) => c.text.includes('Тревога всё ещё активна'));
     expect(repeats.map((c) => c.text.match(/повтор (\d) из 3/)?.[1])).toEqual(['1', '2', '3']);
+    expect(repeats.every((c) => !c.text.includes('ref=contact'))).toBe(true);
     expect(sentTo('502').filter((c) => c.text.includes('Тревога всё ещё активна'))).toHaveLength(3);
     expect(JSON.stringify(repeats[0].body.reply_markup)).toContain('ack:rescue-token-1');
   });

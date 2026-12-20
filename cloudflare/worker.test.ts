@@ -243,9 +243,12 @@ describe('Telegram bot localization & handle resolution helpers', () => {
 
     const menu = buildMainMenuMarkup('ky', 'https://alatoo-guard.pages.dev');
     expect(menu.inline_keyboard[2]).toEqual([
+      { text: expect.any(String), callback_data: 'wd:open' }
+    ]);
+    expect(menu.inline_keyboard[3]).toEqual([
       { text: BOT_I18N.ky.btnChannel, url: 'https://t.me/alatooguard' }
     ]);
-    expect(menu.inline_keyboard[3].map((b) => b.callback_data)).toEqual([
+    expect(menu.inline_keyboard[4].map((b) => b.callback_data)).toEqual([
       'lang:ky:home',
       'lang:ru:home',
       'lang:en:home'
@@ -285,6 +288,7 @@ describe('Telegram bot localization & handle resolution helpers', () => {
       assertValidTelegramHtml(loc.watchNotFound, `${lang}.watchNotFound`);
       assertValidTelegramHtml(loc.overdueFooter, `${lang}.overdueFooter`);
       assertValidTelegramHtml(loc.overduePhotoCaption('John & Timur <Guide>'), `${lang}.overduePhotoCaption`);
+      assertValidTelegramHtml(loc.planOwnHikeInvite(`${appBaseUrl}/?ref=contact`), `${lang}.planOwnHikeInvite`);
 
       assertValidTelegramHtml(
         buildWelcomeMessage({ lang, usernameLower: 'hatakasi', chatId: '6257187085' }),
@@ -303,10 +307,9 @@ describe('Telegram bot localization & handle resolution helpers', () => {
         }),
         `${lang}.watchConnected`
       );
-      assertValidTelegramHtml(
-        buildOverdueTelegramAlert(sampleSession, appBaseUrl, lang),
-        `${lang}.overdueAlert`
-      );
+      const overdueAlert = buildOverdueTelegramAlert(sampleSession, appBaseUrl, lang);
+      assertValidTelegramHtml(overdueAlert, `${lang}.overdueAlert`);
+      expect(overdueAlert).not.toContain('ref=contact');
       assertValidTelegramHtml(
         buildLocationReplyMessage(42.567, 74.482, lang, appBaseUrl).text,
         `${lang}.locationReply`
