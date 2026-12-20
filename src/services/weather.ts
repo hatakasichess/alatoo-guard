@@ -7,7 +7,7 @@ export interface WeatherResult {
   fetchedAt: number;
 }
 
-const WEATHER_TTL_MS = 30 * 60 * 1000;
+export const WEATHER_TTL_MS = 30 * 60 * 1000;
 const inflightWeather = new Map<string, Promise<WeatherResult | null>>();
 const memoryWeatherGrid = new Map<string, WeatherResult>();
 
@@ -20,17 +20,17 @@ function weatherGridKey(route: MountainRoute): string {
  * Fetches summit-level weather from Open-Meteo (free, no API key) using the route's maxElevationM,
  * deduplicates overlapping corridor/grid queries in memory, and caches in IndexedDB for offline access.
  */
-export async function getMountainWeather(route: MountainRoute): Promise<WeatherResult | null> {
+export async function getMountainWeather(route: MountainRoute, refresh = false): Promise<WeatherResult | null> {
   const now = Date.now();
   const gridKey = weatherGridKey(route);
 
   const mem = memoryWeatherGrid.get(gridKey);
-  if (mem && now - mem.fetchedAt < WEATHER_TTL_MS) {
+  if (!refresh && mem && now - mem.fetchedAt < WEATHER_TTL_MS) {
     return mem;
   }
 
   const cached = await db.weatherCache.get(route.id);
-  if (cached && now - cached.fetchedAt < WEATHER_TTL_MS) {
+  if (!refresh && cached && now - cached.fetchedAt < WEATHER_TTL_MS) {
     const result: WeatherResult = { data: cached.data, source: 'cache', fetchedAt: cached.fetchedAt };
     memoryWeatherGrid.set(gridKey, result);
     return result;
@@ -60,7 +60,7 @@ export async function getMountainWeather(route: MountainRoute): Promise<WeatherR
       url.searchParams.set('timezone', 'Asia/Bishkek');
       url.searchParams.set('forecast_days', '3');
 
-      const res = await fetch(url.toString());
+      const res = await fetch(url.toString(), { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const json = (await res.json()) as {

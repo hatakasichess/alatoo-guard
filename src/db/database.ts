@@ -53,6 +53,7 @@ export interface TimerCloudChange {
 export interface OfflinePackRecord {
   routeId: string;
   tileCount: number;
+  expectedTileCount?: number;
   downloadedAt: number;
   zoomLevels: number[];
 }

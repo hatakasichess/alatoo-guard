@@ -256,7 +256,15 @@ export default defineConfig({
         globIgnores: ['**/bot-avatar.png', 'route/**', 'routes/**', 'ky/**', 'og/**'],
         // Let the static route pages load as themselves instead of the cached app shell.
         navigateFallbackDenylist: [/^\/routes?\//, /^\/ky\//, /^\/og\//, /^\/privacy/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
+        // Weather uses timestamped Dexie fallback. A cached HTTP response would reset its age.
         runtimeCaching: [
+          // Explicit packs write to Cache Storage themselves. Keep bulk requests
+          // out of Workbox's bounded runtime LRU so large areas don't evict themselves.
+          {
+            urlPattern: ({ request, url }) => request.cache === 'no-store' &&
+              ['tiles.openfreemap.org', 'tile.opentopomap.org'].includes(url.hostname),
+            handler: 'NetworkOnly'
+          },
           {
             urlPattern: /^https:\/\/([a-c]\.)?tile\.opentopomap\.org\/.*/i,
             handler: 'CacheFirst',
@@ -325,21 +333,6 @@ export default defineConfig({
               },
               cacheableResponse: {
                 statuses: [200]
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/api\.open-meteo\.com\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'mountain-weather',
-              networkTimeoutSeconds: 5,
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24
-              },
-              cacheableResponse: {
-                statuses: [0, 200]
               }
             }
           }

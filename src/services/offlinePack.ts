@@ -1,4 +1,4 @@
-import { db } from '../db/database';
+import { db, type OfflinePackRecord } from '../db/database';
 import type { MountainRoute } from '../data/routes';
 import { computeTightRouteBounds, getTilesForBounds } from '../utils/geo';
 
@@ -14,13 +14,13 @@ const VECTOR_ZOOMS = [8, 10, 12, 13, 14];
 const TOPO_ZOOMS = [12, 13, 14, 15];
 
 export interface DownloadProgress {
-  done: number;
+  done: number; // saved, including existing hits
   total: number;
 }
 
 interface CacheDownloadTask {
   url: string;
-  cache: Cache;
+  kind: 'vector' | 'topo';
 }
 
 /**
@@ -37,7 +37,7 @@ export async function purgeLegacyOpaqueTileCache(): Promise<void> {
 
 async function fetchCorsTile(url: string): Promise<Response | null> {
   try {
-    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    const res = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
     if (res.ok && res.status === 200 && res.type !== 'opaque') {
       return res;
     }
@@ -47,122 +47,143 @@ async function fetchCorsTile(url: string): Promise<Response | null> {
   return null;
 }
 
-async function resolveVectorTileTemplate(metaCache: Cache): Promise<string | null> {
-  let planetRes = await fetchCorsTile(OPENFREEMAP_PLANET_URL);
-  if (planetRes) {
-    await metaCache.put(OPENFREEMAP_PLANET_URL, planetRes.clone());
-  } else {
-    planetRes = (await metaCache.match(OPENFREEMAP_PLANET_URL)) ?? null;
-  }
-  if (!planetRes) return null;
-
+async function readTemplate(response?: Response | null): Promise<string | null> {
   try {
-    const tileJson = (await planetRes.json()) as { tiles?: string[] };
-    return tileJson.tiles?.[0] ?? null;
+    const template = (await response?.json())?.tiles?.[0];
+    if (typeof template === 'string' && ['{z}', '{x}', '{y}'].every(key => template.includes(key))) {
+      return template;
+    }
   } catch {
-    return null;
+    // Invalid metadata cannot establish vector coverage.
   }
+  return null;
 }
 
-/**
- * Pre-downloads CORS-compatible mountain map assets into Cache Storage for offline MapLibre rendering:
- * - OpenFreeMap multilingual vector tiles (zooms 8-14, up to 180 tiles) + Noto Sans glyphs for Crisp mode
- * - OpenTopoMap raster tiles (zooms 12-15, up to 220 tiles) for Topo mode
- */
-export async function downloadRouteOfflinePack(
-  route: MountainRoute,
-  onProgress?: (p: DownloadProgress) => void
-): Promise<number> {
-  await purgeLegacyOpaqueTileCache();
+async function resolveVectorTileTemplate(metaCache: Cache): Promise<string | null> {
+  const response = await fetchCorsTile(OPENFREEMAP_PLANET_URL);
+  const template = await readTemplate(response?.clone());
+  if (template && response) {
+    await metaCache.put(OPENFREEMAP_PLANET_URL, response);
+    return template;
+  }
+  return readTemplate(await metaCache.match(OPENFREEMAP_PLANET_URL));
+}
 
-  const tight = computeTightRouteBounds(route.polyline, route.rescuePoints);
-  const paddedBounds: [number, number, number, number] = [
-    tight[0] - 0.008,
-    tight[1] - 0.008,
-    tight[2] + 0.008,
-    tight[3] + 0.008
-  ];
-
+// Use a stable placeholder so the estimate and missing metadata still include vector tiles.
+function routeTasks(route: MountainRoute): CacheDownloadTask[] {
+  if (!route.polyline.length) throw new Error('Missing route track');
+  const [west, south, east, north] = computeTightRouteBounds(route.polyline, route.rescuePoints);
+  const bounds: [number, number, number, number] = [west - 0.008, south - 0.008, east + 0.008, north + 0.008];
   const tasks: CacheDownloadTask[] = [];
-  const hasCaches = 'caches' in window;
-
-  if (hasCaches) {
-    const [topoCache, vecCache, metaCache] = await Promise.all([
-      caches.open(TILE_CACHE_NAME),
-      caches.open(VECTOR_TILE_CACHE_NAME),
-      caches.open(VECTOR_META_CACHE_NAME)
-    ]);
-
-    const template = await resolveVectorTileTemplate(metaCache);
-    if (template) {
-      const vectorTiles = getTilesForBounds(paddedBounds, VECTOR_ZOOMS, 180);
-      for (const { z, x, y } of vectorTiles) {
-        const url = template
-          .replace('{z}', String(z))
-          .replace('{x}', String(x))
-          .replace('{y}', String(y));
-        tasks.push({ url, cache: vecCache });
-      }
-    }
-
-    for (const stack of CORE_FONT_STACKS) {
-      for (const range of CORE_FONT_RANGES) {
-        tasks.push({
-          url: `https://tiles.openfreemap.org/fonts/${encodeURIComponent(stack)}/${range}.pbf`,
-          cache: vecCache
-        });
-      }
-    }
-
-    const topoTiles = getTilesForBounds(paddedBounds, TOPO_ZOOMS, 220);
-    for (const { z, x, y } of topoTiles) {
+  for (const { z, x, y } of getTilesForBounds(bounds, VECTOR_ZOOMS, 180)) {
+    tasks.push({ kind: 'vector', url: `vector/${z}/${x}/${y}` });
+  }
+  for (const stack of CORE_FONT_STACKS) {
+    for (const range of CORE_FONT_RANGES) {
       tasks.push({
-        url: `https://tile.opentopomap.org/${z}/${x}/${y}.png`,
-        cache: topoCache
+        kind: 'vector',
+        url: `https://tiles.openfreemap.org/fonts/${encodeURIComponent(stack)}/${range}.pbf`
       });
     }
   }
-
-  const total = Math.max(1, tasks.length);
-  let done = 0;
-  let cachedCount = 0;
-
-  const batchSize = 8;
-  for (let i = 0; i < tasks.length; i += batchSize) {
-    const batch = tasks.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async ({ url, cache }) => {
-        try {
-          const existing = await cache.match(url);
-          if (existing) {
-            cachedCount++;
-            return;
-          }
-          const res = await fetchCorsTile(url);
-          if (res) {
-            await cache.put(url, res);
-            cachedCount++;
-          }
-        } catch {
-          // Ignore individual tile error; vector trail + grid + rescue points always work offline.
-        } finally {
-          done++;
-          onProgress?.({ done, total });
-        }
-      })
-    );
+  for (const { z, x, y } of getTilesForBounds(bounds, TOPO_ZOOMS, 220)) {
+    tasks.push({ kind: 'topo', url: `https://tile.opentopomap.org/${z}/${x}/${y}.png` });
   }
+  return tasks;
+}
 
-  if (tasks.length === 0) {
-    onProgress?.({ done: 1, total: 1 });
+export function estimateTiles(routes: MountainRoute[]) {
+  if (routes.some(route => !route.polyline.length)) return null;
+  const urls = new Set(routes.flatMap(route => routeTasks(route).map(task => task.url)));
+  return urls.size ? urls.size - CORE_FONT_RANGES.length * CORE_FONT_STACKS.length : 0;
+}
+
+export function packPercent(pack?: OfflinePackRecord) {
+  if (!pack?.expectedTileCount || pack.tileCount > pack.expectedTileCount) return 0;
+  return Math.floor(pack.tileCount * 100 / pack.expectedTileCount);
+}
+
+async function openPackCaches() {
+  await purgeLegacyOpaqueTileCache();
+  const [topo, vector, metadata] = await Promise.all([
+    caches.open(TILE_CACHE_NAME), caches.open(VECTOR_TILE_CACHE_NAME), caches.open(VECTOR_META_CACHE_NAME)
+  ]);
+  const template = await resolveVectorTileTemplate(metadata);
+  return { topo, vector, template };
+}
+
+function tileUrl({ url }: CacheDownloadTask, template: string | null) {
+  if (!url.startsWith('vector/')) return url;
+  const [, z, x, y] = url.split('/');
+  return template?.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+}
+
+// Cache Storage can be evicted independently of IndexedDB. Reconcile old and
+// current records locally, without fetching tiles or loading their bodies.
+export async function checkedPacks(routes: MountainRoute[]) {
+  const records = await db.offlinePacks.toArray();
+  const packs: Record<string, OfflinePackRecord> = {};
+  if (!records.length) return packs;
+  const [topo, vector, metadata] = await Promise.all([
+    caches.open(TILE_CACHE_NAME), caches.open(VECTOR_TILE_CACHE_NAME), caches.open(VECTOR_META_CACHE_NAME)
+  ]);
+  const template = await readTemplate(await metadata.match(OPENFREEMAP_PLANET_URL));
+  const keys = async (cache: Cache) => new Set((await cache.keys()).map(request => request.url));
+  const urls = { topo: await keys(topo), vector: await keys(vector) };
+  for (const record of records) {
+    const route = routes.find(r => r.id === record.routeId);
+    if (!route?.polyline.length) continue;
+    const tasks = routeTasks(route);
+    const saved = tasks.filter(task => urls[task.kind].has(tileUrl(task, template) ?? ''));
+    packs[route.id] = { ...record, tileCount: saved.length, expectedTileCount: tasks.length };
   }
+  return packs;
+}
 
-  await db.offlinePacks.put({
-    routeId: route.id,
-    tileCount: cachedCount,
-    downloadedAt: Date.now(),
-    zoomLevels: [...new Set([...VECTOR_ZOOMS, ...TOPO_ZOOMS])]
-  });
+async function saveTask(task: CacheDownloadTask, storage: Awaited<ReturnType<typeof openPackCaches>>) {
+  const cache = storage[task.kind];
+  const url = tileUrl(task, storage.template);
+  if (!url) return false;
+  try {
+    if ((await cache.match(url))?.status === 200) return true;
+    const response = await fetchCorsTile(url);
+    if (!response) return false;
+    await cache.put(url, response);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-  return cachedCount;
+// One session per area. Remember failures too so overlapping routes don't retry
+// a missing tile until the user resumes. Persist each route before moving on.
+export function createPackSession() {
+  const results = new Map<string, Promise<boolean>>();
+  let storage: ReturnType<typeof openPackCaches> | undefined;
+  return async (route: MountainRoute, onProgress?: (p: DownloadProgress) => void) => {
+    const tasks = routeTasks(route);
+    const opened = await (storage ??= openPackCaches());
+    let done = 0;
+    for (let i = 0; i < tasks.length; i += 8) {
+      await Promise.all(tasks.slice(i, i + 8).map(async task => {
+        const saved = results.get(task.url) ?? saveTask(task, opened);
+        results.set(task.url, saved);
+        if (await saved) done++;
+      }));
+      onProgress?.({ done, total: tasks.length });
+    }
+    const record: OfflinePackRecord = {
+      routeId: route.id,
+      tileCount: done,
+      expectedTileCount: tasks.length,
+      downloadedAt: Date.now(),
+      zoomLevels: [...new Set([...VECTOR_ZOOMS, ...TOPO_ZOOMS])]
+    };
+    await db.offlinePacks.put(record);
+    return record;
+  };
+}
+
+export async function downloadRouteOfflinePack(route: MountainRoute, onProgress?: (p: DownloadProgress) => void) {
+  return (await createPackSession()(route, onProgress)).tileCount;
 }

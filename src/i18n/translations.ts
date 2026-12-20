@@ -58,7 +58,22 @@ export interface TranslationDict {
     regionPackBtn: string;
     regionPackProgress: string;
     regionPackDone: string;
-    regionPackTooMany: string;
+    readyTitle: string;
+    mapLabel: string;
+    resume: string;
+    gpsOk: string;
+    gpsMissing: string;
+    gpsCheck: string;
+    weatherAge: string;
+    weatherOld: string;
+    refresh: string;
+    refreshFailed: string;
+    timerReady: string;
+    timerMissing: string;
+    contactMissing: string;
+    timerLink: string;
+    areaEstimate: string;
+    packFailed: string;
     regionPackHint: string;
     regionPackCancel: string;
     storySaved: string;
@@ -521,7 +536,22 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       regionPackBtn: 'Баарын жүктөө',
       regionPackProgress: 'Жүктөлүүдө: {i} / {n}…',
       regionPackDone: 'Аймактын бардык маршруттары оффлайн даяр ({n})',
-      regionPackTooMany: 'Бир жолу {max} маршруттан ашпайт — фильтрди тактаңыз (мисалы, түрү же татаалдыгы).',
+      readyTitle: 'Жүрүшкө даярдык',
+      mapLabel: 'Оффлайн карта',
+      resume: 'Улантуу',
+      gpsOk: 'GPS жайгашкан жерди тапты',
+      gpsMissing: 'GPS жайгашкан жерди таба элек',
+      gpsCheck: 'Текшерүү',
+      weatherAge: 'Аба ырайы · {n} мүн мурун',
+      weatherOld: 'Эски маалымат',
+      refresh: 'Жаңылоо',
+      refreshFailed: 'Жаңырган жок',
+      timerReady: 'Таймер коюлду, байланыш бар',
+      timerMissing: 'Таймер коюла элек',
+      contactMissing: 'Таймер коюлду. Байланышты текшериңиз',
+      timerLink: 'Таймер',
+      areaEstimate: 'Бардык маршруттар: {n} · болжол менен {tiles} карта бөлүгү',
+      packFailed: 'Карта толук жүктөлгөн жок.',
       regionPackHint: 'Карталар телефондо орун алат — Wi-Fi аркылуу жүктөңүз.',
       regionPackCancel: 'Токтотуу',
       storySaved: 'Сүрөт сакталды',
@@ -1024,7 +1054,22 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       regionPackBtn: 'Скачать все',
       regionPackProgress: 'Скачиваю {i} из {n}…',
       regionPackDone: 'Все маршруты региона готовы оффлайн ({n})',
-      regionPackTooMany: 'За раз — не больше {max} маршрутов: уточните фильтр (например, тип или сложность).',
+      readyTitle: 'Готовность к походу',
+      mapLabel: 'Офлайн-карта',
+      resume: 'Продолжить',
+      gpsOk: 'GPS определил позицию',
+      gpsMissing: 'Нет свежих координат GPS',
+      gpsCheck: 'Проверить',
+      weatherAge: 'Погода · {n} мин назад',
+      weatherOld: 'Устарела',
+      refresh: 'Обновить',
+      refreshFailed: 'Не удалось обновить',
+      timerReady: 'Таймер включён, контакт подключён',
+      timerMissing: 'Таймер не установлен',
+      contactMissing: 'Таймер включён. Проверьте связь с контактом',
+      timerLink: 'Таймер',
+      areaEstimate: 'Всего маршрутов: {n} · около {tiles} тайлов',
+      packFailed: 'Карта загружена не полностью.',
       regionPackHint: 'Карты займут место на телефоне — лучше качать по Wi-Fi.',
       regionPackCancel: 'Остановить',
       storySaved: 'Картинка сохранена',
@@ -1527,7 +1572,22 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       regionPackBtn: 'Download all',
       regionPackProgress: 'Downloading {i} of {n}…',
       regionPackDone: 'All routes in this region are ready offline ({n})',
-      regionPackTooMany: 'Up to {max} routes at a time — narrow the filter (e.g. type or difficulty).',
+      readyTitle: 'Ready for the hike',
+      mapLabel: 'Offline map',
+      resume: 'Resume',
+      gpsOk: 'GPS fix available',
+      gpsMissing: 'No recent GPS fix',
+      gpsCheck: 'Check',
+      weatherAge: 'Weather · {n} min ago',
+      weatherOld: 'Out of date',
+      refresh: 'Refresh',
+      refreshFailed: 'Refresh failed',
+      timerReady: 'Timer set, contact connected',
+      timerMissing: 'Timer not set',
+      contactMissing: 'Timer set. Check the contact connection',
+      timerLink: 'Timer',
+      areaEstimate: 'Routes: {n} · about {tiles} tiles',
+      packFailed: 'Map download incomplete.',
       regionPackHint: 'Maps take space on your phone — best downloaded over Wi-Fi.',
       regionPackCancel: 'Stop',
       storySaved: 'Image saved',

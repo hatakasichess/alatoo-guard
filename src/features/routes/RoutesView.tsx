@@ -29,9 +29,11 @@ import {
   MapPinPlus
 } from 'lucide-react';
 import { type MountainRoute, type RegionCode, type RouteCategory, withRouteTrack } from '../../data/routes';
-import { db, type OfflinePackRecord } from '../../db/database';
+import { type OfflinePackRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
-import { downloadRouteOfflinePack } from '../../services/offlinePack';
+import type { LiveGpsFix } from '../../types/gps';
+import { Readiness } from './Readiness';
+import { checkedPacks, createPackSession, estimateTiles, packPercent } from '../../services/offlinePack';
 import {
   computeTurnBackTime,
   formatTimeHM,
@@ -68,6 +70,7 @@ const StoryPreviewModal = lazy(() =>
 );
 
 interface RoutesViewProps {
+  gpsFix: LiveGpsFix | null;
   lang: Language;
   t: TranslationDict['routes'];
   tSafety: TranslationDict['safety'];
@@ -179,6 +182,7 @@ export function RoutesView({
   telegramPromo,
   routes,
   selectedRouteId,
+  gpsFix,
   onSelectRouteAndOpenMap,
   onSelectRouteAndStartTimer,
   onImportCustomRoutes,
@@ -255,15 +259,14 @@ export function RoutesView({
   }, [visibleCorridors, selectedVariants, selectedRouteId]);
 
   useEffect(() => {
-    void (async () => {
-      const allPacks = await db.offlinePacks.toArray();
-      const map: Record<string, OfflinePackRecord> = {};
-      for (const p of allPacks) {
-        map[p.routeId] = p;
-      }
-      setPacks(map);
-    })();
-  }, []);
+    let cancelled = false;
+    checkedPacks(routes).then(checked => {
+      if (!cancelled) setPacks(current => ({ ...checked, ...current }));
+    }).catch(() => {
+      // Without access to storage, keep the readiness indicators unchecked.
+    });
+    return () => { cancelled = true; };
+  }, [routes]);
 
   // Lazy-fetch summit weather ONLY for currently visible active corridor routes
   useEffect(() => {
@@ -283,50 +286,37 @@ export function RoutesView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleActiveRoutes]);
 
-  const handleDownload = async (route: MountainRoute) => {
-    if (downloadingId) return;
-    setDownloadingId(route.id);
-    setProgress({ done: 0, total: 1 });
-    try {
-      await downloadRouteOfflinePack(await withRouteTrack(route), (p) => setProgress(p));
-      const updated = await db.offlinePacks.get(route.id);
-      if (updated) {
-        setPacks((prev) => ({ ...prev, [route.id]: updated }));
-      }
-    } finally {
-      setDownloadingId(null);
-      setProgress(null);
-    }
-  };
-
-  // Offline pack for every route of the selected region, one route after another.
-  // Capped per run so we don't bulk-download from the free community tile servers.
-  const REGION_PACK_MAX = 25;
-  const [regionPack, setRegionPack] = useState<{ index: number; total: number } | null>(null);
+  const [regionPack, setRegionPack] = useState<{ index: number; total: number; region: RegionCode | 'all' } | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
   const regionPackCancelRef = useRef(false);
+  useEffect(() => () => { regionPackCancelRef.current = true; }, []);
   const regionRoutes = useMemo(
-    () => (regionFilter === 'all' ? [] : filteredCorridors.flatMap((g) => g.variants)),
-    [regionFilter, filteredCorridors]
+    () => routes.filter(r => r.regionCode === (regionPack?.region ?? regionFilter)),
+    [routes, regionFilter, regionPack?.region]
   );
-  const regionMissing = useMemo(() => regionRoutes.filter((r) => !packs[r.id]), [regionRoutes, packs]);
+  const tileEstimate = useMemo(() => estimateTiles(regionRoutes), [regionRoutes]);
+  const regionMissing = regionRoutes.filter(r => packPercent(packs[r.id]) !== 100);
 
-  const handleRegionPack = async () => {
-    if (downloadingId || regionPack || regionMissing.length === 0 || regionMissing.length > REGION_PACK_MAX) return;
+  const handleDownload = async (single?: MountainRoute) => {
+    if (downloadingId) return;
+    const queue = single ? [single] : regionMissing;
+    const download = createPackSession();
     regionPackCancelRef.current = false;
-    const queue = [...regionMissing];
+    setFailedId(null);
     try {
-      for (let i = 0; i < queue.length; i++) {
+      for (const [i, route] of queue.entries()) {
         if (regionPackCancelRef.current) break;
-        const route = queue[i];
-        setRegionPack({ index: i + 1, total: queue.length });
+        if (!single) setRegionPack({ index: i + 1, total: queue.length, region: regionFilter });
         setDownloadingId(route.id);
-        setProgress({ done: 0, total: 1 });
+        setProgress(null);
         try {
-          await downloadRouteOfflinePack(await withRouteTrack(route), (p) => setProgress(p));
-          const updated = await db.offlinePacks.get(route.id);
-          if (updated) setPacks((prev) => ({ ...prev, [route.id]: updated }));
+          const updated = await download(await withRouteTrack(route), setProgress);
+          setPacks(prev => ({ ...prev, [route.id]: updated }));
+          if (packPercent(updated) < 100) setFailedId(route.id);
+          if (!updated.tileCount || !navigator.onLine) break;
         } catch {
-          // one failed route should not stop the rest
+          setFailedId(route.id);
+          break;
         }
       }
     } finally {
@@ -638,9 +628,10 @@ export function RoutesView({
                     : t.regionPackTitle.replace('{n}', String(regionMissing.length))}
               </div>
               <div className="text-slate-400 mt-0.5">
-                {regionMissing.length > REGION_PACK_MAX && !regionPack
-                  ? t.regionPackTooMany.replace('{max}', String(REGION_PACK_MAX))
-                  : t.regionPackHint}
+                {t.regions[regionPack?.region ?? regionFilter]} · {t.areaEstimate
+                  .replace('{n}', String(regionRoutes.length)).replace('{tiles}', tileEstimate?.toString() ?? '…')}
+                <br />{t.regionPackHint}
+                {regionRoutes.some(r => r.id === failedId) && <div className="text-amber-300">{t.packFailed}</div>}
               </div>
             </div>
           </div>
@@ -658,11 +649,11 @@ export function RoutesView({
             regionMissing.length > 0 && (
               <button
                 type="button"
-                onClick={() => void handleRegionPack()}
-                disabled={Boolean(downloadingId) || regionMissing.length > REGION_PACK_MAX}
+                onClick={() => void handleDownload()}
+                disabled={Boolean(downloadingId) || tileEstimate === null}
                 className="btn-tactile min-h-10 rounded-xl bg-emerald-500/15 ring-1 ring-inset ring-emerald-400/30 px-3 font-semibold text-emerald-200 cursor-pointer disabled:opacity-50 disabled:cursor-default"
               >
-                {t.regionPackBtn}
+                {regionRoutes.some(r => packs[r.id] || failedId === r.id) ? t.resume : t.regionPackBtn}
               </button>
             )
           )}
@@ -707,12 +698,13 @@ export function RoutesView({
       ) : (
         <div className="space-y-3.5">
           {visibleActiveRoutes.map(({ group, activeRoute: route }) => {
-            const pack = packs[route.id];
+            const saved = packs[route.id];
+            const pack = packPercent(saved) === 100 ? saved : undefined;
             const weather = weatherMap[route.id];
             const isDownloading = downloadingId === route.id;
             const downloadPct =
               isDownloading && progress && progress.total > 0
-                ? Math.round((progress.done / progress.total) * 100)
+                ? Math.floor((progress.done / progress.total) * 100)
                 : 0;
             const isSelected = selectedRouteId === route.id;
             const turnBack = weather
@@ -1075,6 +1067,22 @@ export function RoutesView({
                   )}
                 </div>
 
+                <Readiness
+                  key={route.id}
+                  t={t}
+                  route={route}
+                  fix={gpsFix}
+                  weather={weather}
+                  onWeather={result => setWeatherMap(prev => ({ ...prev, [route.id]: result }))}
+                  percent={isDownloading ? downloadPct : packPercent(saved)}
+                  partial={Boolean(saved)}
+                  failed={failedId === route.id}
+                  busy={Boolean(downloadingId)}
+                  downloading={isDownloading}
+                  onDownload={() => void handleDownload(route)}
+                  onTimer={() => onSelectRouteAndStartTimer(route.id)}
+                />
+
                 {/* Route-specific packing list */}
                 <details className="group mt-3 rounded-xl bg-white/[0.03] ring-1 ring-inset ring-white/[0.06]">
                   <summary className="list-none cursor-pointer select-none min-h-11 px-3 flex items-center justify-between gap-2 text-xs font-medium text-slate-200">
@@ -1150,7 +1158,7 @@ export function RoutesView({
                     ) : (
                       <>
                         <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{t.downloadOffline}</span>
+                        <span>{saved ? `${t.resume} · ${packPercent(saved)}%` : t.downloadOffline}</span>
                       </>
                     )}
                   </button>

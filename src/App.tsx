@@ -865,6 +865,7 @@ export function App() {
       <main className="flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         {activeTab === 'routes' && (
           <RoutesView
+            gpsFix={effectiveFix}
             lang={lang}
             t={t.routes}
             tSafety={t.safety}
