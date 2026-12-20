@@ -28,6 +28,7 @@ const MapView = lazy(() =>
 // Loaded on demand to keep the first load small; the service worker precaches them for offline use.
 const TimerView = lazy(() => import('./features/timer/TimerView').then((m) => ({ default: m.TimerView })));
 const GuidesView = lazy(() => import('./features/guides/GuidesView').then((m) => ({ default: m.GuidesView })));
+const GroupView = lazy(() => import('./features/timer/GroupView').then(m => ({ default: m.GroupView })));
 const RescueView = lazy(() => import('./features/timer/RescueView').then((m) => ({ default: m.RescueView })));
 
 function ViewFallback() {
@@ -687,12 +688,22 @@ export function App() {
     setHasActiveTimer(false);
   };
 
+  const groupToken = /^#\/group\/([a-zA-Z0-9_-]{12,64})(?:\?|\|)/.exec(routeDeepLinkUrl)?.[1];
+  if (groupToken) {
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <GroupView key={groupToken} token={groupToken} lang={lang} t={t} routes={allRoutes} />
+      </Suspense>
+    );
+  }
+
   if (rescueToken) {
     return (
       <Suspense fallback={<ViewFallback />}>
         <RescueView
           lang={lang}
           t={t.rescue}
+          groupLabel={t.timer.groupSize}
           routes={routesWithVerified}
           token={rescueToken}
           onBack={() => {

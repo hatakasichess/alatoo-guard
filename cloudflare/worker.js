@@ -27,6 +27,8 @@ import { cleanupRouteProposals, handleCreateRouteProposal, handleGetGuideTracks,
 import {
   HIKER_I18N,
   addWatcher,
+  ensureGroupSize,
+  watcherLimit,
   CONSENT_I18N,
   ensurePeopleTables,
   extendedDeadline,
@@ -324,6 +326,7 @@ export const BOT_I18N = {
     watchConnectedTitle: '✅ <b>Авто-тревога подключена!</b>',
     watchNotFound:
       '⚠️ Ссылка отслеживания не найдена или срок её хранения (7 дней) истёк.\nПопросите туриста создать новый таймер в приложении и прислать свежую ссылку.',
+    groupLabel: 'Человек в группе',
     hikerLabel: '👤 <b>Турист:</b>',
     routeLabel: '🏔 <b>Маршрут:</b>',
     deadlineLabel: '⏰ <b>Контрольное время:</b>',
@@ -429,6 +432,7 @@ export const BOT_I18N = {
     watchConnectedTitle: '✅ <b>Авто-тревога кошулду!</b>',
     watchNotFound:
       '⚠️ Байкоо шилтемеси табылган жок же сактоо мөөнөтү (7 күн) бүттү.\nТуристтен колдонмодо жаңы таймер түзүп, жаңы шилтеме жөнөтүүсүн сураныңыз.',
+    groupLabel: 'Топтогу адамдардын саны',
     hikerLabel: '👤 <b>Турист:</b>',
     routeLabel: '🏔 <b>Маршрут:</b>',
     deadlineLabel: '⏰ <b>Кайтуу мөөнөтү:</b>',
@@ -534,6 +538,7 @@ export const BOT_I18N = {
     watchConnectedTitle: '✅ <b>Rescue Alerts Linked!</b>',
     watchNotFound:
       '⚠️ This tracking link was not found or has expired (7-day retention).\nAsk the hiker to start a new Safety Timer in the app and send a fresh link.',
+    groupLabel: 'People in the group',
     hikerLabel: '👤 <b>Hiker:</b>',
     routeLabel: '🏔 <b>Route:</b>',
     deadlineLabel: '⏰ <b>Check-in Deadline:</b>',
@@ -1173,6 +1178,7 @@ export function buildOverdueTelegramAlert(row, appBaseUrl, lang = 'ru') {
     loc.overdueSubtitle,
     '',
     `${loc.hikerLabel} ${escapeHtml(row.hiker_name)}`,
+    ...(row.group_size > 1 ? [`👥 <b>${loc.groupLabel}:</b> ${row.group_size}`] : []),
     `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
     `${loc.deadlineLabel} ${escapeHtml(formatDeadlineBishkek(row.deadline_at))}`,
     `${loc.clothingLabel} ${escapeHtml(row.clothing_desc || '—')}`,
@@ -1390,6 +1396,10 @@ async function handleCreateSession(request, env, ctx) {
   const editSecret = String(body.editSecret ?? '').trim();
   const rescueToken = String(body.rescueToken ?? '').trim();
   const routeId = String(body.routeId ?? '').trim();
+  const groupSize = body.groupSize ?? 1;
+  if (!Number.isInteger(groupSize) || groupSize < 1 || groupSize > 30) {
+    return jsonResponse(request, { ok: false, error: 'Invalid group size' }, 400);
+  }
   const routeName = String(body.routeName ?? '').trim().slice(0, 160);
   const lang = normalizeLang(body.lang, 'ru');
   const hikerName = String(body.hikerName ?? '').trim().slice(0, 120);
@@ -1439,12 +1449,13 @@ async function handleCreateSession(request, env, ctx) {
   const lastLon = typeof body.lastLon === 'number' && Number.isFinite(body.lastLon) ? body.lastLon : null;
   const lastAlt = typeof body.lastAlt === 'number' && Number.isFinite(body.lastAlt) ? body.lastAlt : null;
 
+  await ensureGroupSize(env.DB);
   await env.DB.prepare(
     `INSERT INTO safety_sessions (
       id, edit_secret_hash, rescue_token, route_id, route_name, lang, hiker_name, contact_name,
       contact_channel, telegram_chat_id, clothing_desc, photo_data_url, status,
-      deadline_at, last_lat, last_lon, last_alt, last_updated_at, expires_at, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?)`
+      deadline_at, last_lat, last_lon, last_alt, last_updated_at, expires_at, created_at, group_size
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       id,
@@ -1465,7 +1476,8 @@ async function handleCreateSession(request, env, ctx) {
       lastAlt,
       now,
       expiresAt,
-      now
+      now,
+      groupSize
     )
     .run();
   await bumpCount(env.DB, 'timer_started', now);
@@ -1664,10 +1676,37 @@ async function handlePatchSession(request, env, ctx, sessionId) {
   return jsonResponse(request, { ok: true });
 }
 
+async function handleGetGroup(request, env, token) {
+  const now = Date.now();
+  const ip = await getClientIpHash(request, 'alatoo-rl-v1');
+  const limit = await consumeRateLimit(env.DB, `group:${ip}`, 60, 60_000, now);
+  if (!limit.allowed) {
+    return jsonResponse(request, { ok: false }, 429, { 'Retry-After': String(limit.retryAfterSec) });
+  }
+  const row = await env.DB.prepare(
+    `SELECT route_id, route_name, hiker_name, deadline_at, status FROM safety_sessions
+     WHERE rescue_token = ? AND expires_at > ?`
+  ).bind(token, now).first();
+  if (!row) return jsonResponse(request, { ok: false }, 404);
+
+  const first = row.hiker_name.trim().split(/\s+/)[0];
+  return jsonResponse(request, {
+    ok: true,
+    session: {
+      routeId: row.route_id,
+      routeName: row.route_name,
+      organizer: /^[\p{L}\p{M}’'-]+$/u.test(first) ? first : '—',
+      deadlineAt: row.deadline_at,
+      status: row.status === 'active' && now > row.deadline_at ? 'overdue' : row.status
+    }
+  }, 200, { 'Cache-Control': 'no-store' });
+}
+
 async function handleGetRescue(request, env, token) {
+  await ensureGroupSize(env.DB);
   const now = Date.now();
   const row = await env.DB.prepare(
-    `SELECT id, rescue_token, route_id, route_name, hiker_name, contact_name, telegram_chat_id,
+    `SELECT id, rescue_token, group_size, route_id, route_name, hiker_name, contact_name, telegram_chat_id,
             clothing_desc, photo_data_url, status, deadline_at, created_at,
             last_lat, last_lon, last_alt, last_updated_at
      FROM safety_sessions
@@ -1689,6 +1728,7 @@ async function handleGetRescue(request, env, token) {
     session: {
       id: row.id,
       token: row.rescue_token,
+      groupSize: row.group_size ?? 1,
       routeId: row.route_id,
       routeName: row.route_name || undefined,
       hikerName: row.hiker_name,
@@ -2437,9 +2477,10 @@ async function handleTelegramWebhook(request, env, ctx) {
     // The contact accepts an invitation (see handleCreateSession).
     if (dataStr.startsWith('watch_ok:')) {
       const token = dataStr.slice('watch_ok:'.length).trim();
+      await ensureGroupSize(env.DB);
       const session = token
         ? await env.DB.prepare(
-            `SELECT id, telegram_chat_id, hiker_name, route_id, route_name, clothing_desc, deadline_at
+            `SELECT id, telegram_chat_id, group_size, hiker_name, route_id, route_name, clothing_desc, deadline_at
              FROM safety_sessions WHERE rescue_token = ? AND expires_at > ? AND status = 'active'`
           )
             .bind(token, now)
@@ -2451,7 +2492,7 @@ async function handleTelegramWebhook(request, env, ctx) {
       }
       const added = await addWatcher(env.DB, session, cbChatId, now);
       if (added === 'full') {
-        ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, HIKER_I18N[userLang].watchFull(3).slice(0, 190)));
+        ctx.waitUntil(answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, HIKER_I18N[userLang].watchFull(watcherLimit(session)).slice(0, 190)));
         return jsonResponse(request, { ok: true });
       }
       const reply = buildWatchConnectedMessage({ lang: userLang, session, token, appBaseUrl, now });
@@ -2648,8 +2689,9 @@ async function handleTelegramWebhook(request, env, ctx) {
 
   if (watchParsed) {
     const { token } = watchParsed;
+    await ensureGroupSize(env.DB);
     const session = await env.DB.prepare(
-      `SELECT id, telegram_chat_id, hiker_name, route_id, route_name, clothing_desc, deadline_at
+      `SELECT id, telegram_chat_id, group_size, hiker_name, route_id, route_name, clothing_desc, deadline_at
        FROM safety_sessions
        WHERE rescue_token = ? AND expires_at > ?`
     )
@@ -2659,7 +2701,7 @@ async function handleTelegramWebhook(request, env, ctx) {
     if (session) {
       const added = await addWatcher(env.DB, session, chatId, now);
       if (added === 'full') {
-        ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, HIKER_I18N[resolvedLang].watchFull(3)));
+        ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, HIKER_I18N[resolvedLang].watchFull(watcherLimit(session))));
         return jsonResponse(request, { ok: true });
       }
 
@@ -2797,26 +2839,28 @@ async function handleTelegramWebhook(request, env, ctx) {
 
 async function sendEmailAlert(resendApiKey, fromEmail, toEmail, row, appBaseUrl) {
   if (!resendApiKey || !toEmail) return false;
+  const loc = BOT_I18N[normalizeLang(row.lang)];
   try {
     const routeLabel = resolveRouteLabel(row.route_id, row.route_name);
     const rescueUrl = `${appBaseUrl}/#/rescue/${row.rescue_token}`;
     const hasCoords = row.last_lat !== null && row.last_lon !== null;
     const coordsText = hasCoords
       ? `${Number(row.last_lat).toFixed(5)}, ${Number(row.last_lon).toFixed(5)} (https://maps.google.com/?q=${row.last_lat},${row.last_lon})`
-      : 'нет: телефон не передал GPS. Начало маршрута — на странице тревоги';
+      : loc.noCoords;
 
     const html = [
-      `<h2>🚨 ALATOO GUARD — ТРЕВОГА!</h2>`,
-      `<p>Человек не отметился в контрольное время (Dead Man's Switch).</p>`,
-      `<ul>`,
-      `<li><strong>Турист:</strong> ${escapeHtml(row.hiker_name)}</li>`,
-      `<li><strong>Маршрут:</strong> ${escapeHtml(routeLabel)}</li>`,
-      `<li><strong>Дедлайн:</strong> ${escapeHtml(formatDeadlineBishkek(row.deadline_at))}</li>`,
-      `<li><strong>Одежда/приметы:</strong> ${escapeHtml(row.clothing_desc || '—')}</li>`,
-      `<li><strong>Последний GPS:</strong> ${escapeHtml(coordsText)}</li>`,
-      `</ul>`,
-      `<p><a href="${rescueUrl}">Открыть карточку спасения</a></p>`,
-      `<p>Попробуйте позвонить/SMS. Если нет ответа — срочно звоните <strong>112 (МЧС КР)</strong>.</p>`
+      `<h2>${loc.overdueTitle}</h2>`,
+      `<p>${loc.overdueSubtitle}</p>`,
+      '<ul>',
+      `<li>${loc.hikerLabel} ${escapeHtml(row.hiker_name)}</li>`,
+      ...(row.group_size > 1 ? [`<li><strong>${loc.groupLabel}:</strong> ${row.group_size}</li>`] : []),
+      `<li>${loc.routeLabel} ${escapeHtml(routeLabel)}</li>`,
+      `<li>${loc.deadlineLabel} ${escapeHtml(formatDeadlineBishkek(row.deadline_at))}</li>`,
+      `<li>${loc.clothingLabel} ${escapeHtml(row.clothing_desc || '—')}</li>`,
+      `<li>${loc.gpsLabel} ${escapeHtml(coordsText)}</li>`,
+      '</ul>',
+      `<p><a href="${rescueUrl}">${loc.btnRescueCard}</a></p>`,
+      `<p>${loc.overdueFooter}</p>`
     ].join('\n');
 
     const res = await fetch('https://api.resend.com/emails', {
@@ -2828,7 +2872,7 @@ async function sendEmailAlert(resendApiKey, fromEmail, toEmail, row, appBaseUrl)
       body: JSON.stringify({
         from: fromEmail,
         to: [toEmail],
-        subject: `🚨 AlaToo Guard: Тревога — ${row.hiker_name}`,
+        subject: `${loc.overdueTitle.replace(/<\/?b>/g, '')} — ${row.hiker_name}`,
         html
       })
     });
@@ -3083,6 +3127,10 @@ export default {
       if (request.method === 'PATCH' && path.startsWith('/api/sessions/')) {
         const sessionId = decodeURIComponent(path.slice('/api/sessions/'.length));
         return await handlePatchSession(request, env, ctx, sessionId);
+      }
+
+      if (request.method === 'GET' && path.startsWith('/api/group/')) {
+        return await handleGetGroup(request, env, path.slice('/api/group/'.length));
       }
 
       if (request.method === 'GET' && path.startsWith('/api/rescue/')) {

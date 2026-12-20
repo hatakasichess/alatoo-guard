@@ -1,3 +1,5 @@
+import { TRANSLATIONS } from '../i18n/translations';
+
 export type Language = 'ky' | 'ru' | 'en';
 
 export interface LatLon {
@@ -151,6 +153,7 @@ export function formatBishkekDateTime(ms: number): string {
 
 export interface EmercomBriefParams {
   hikerName: string;
+  groupSize?: number;
   routeName: string;
   minElevM?: number | null;
   maxElevM?: number | null;
@@ -195,6 +198,7 @@ export function buildEmercomBrief(params: EmercomBriefParams): string {
   return [
     `🚨 СВОДКА ДЛЯ МЧС КР (112) — ALATOO GUARD`,
     `Турист: ${params.hikerName}`,
+    ...(params.groupSize && params.groupSize > 1 ? [`${TRANSLATIONS.ru.timer.groupSize}: ${params.groupSize}`] : []),
     routeLine,
     `Контрольное время (Бишкек): ${formatBishkekDateTime(params.deadlineAt)}`,
     `Одежда / приметы: ${params.clothingDesc || '—'}`,

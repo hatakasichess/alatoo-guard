@@ -32,6 +32,7 @@ import { publicAppOrigin } from '../../utils/publicOrigin';
 import { AlarmStatusCard, HikerReminderCard } from './AlarmStatusCard';
 import { sendTimerChange, TIMERS_CHANGED_EVENT } from '../../services/timerSync';
 import { BackgroundGpsHint } from '../safety/BackgroundGpsHint';
+import { GroupShare } from './GroupShare';
 import { CheckInShare } from '../safety/CheckInShare';
 import { MedicalCardPanel } from '../safety/MedicalCardPanel';
 
@@ -164,6 +165,7 @@ export function TimerView({
   onTimerStateChange
 }: TimerViewProps) {
   const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
+  const [groupSize, setGroupSize] = useState('1');
   const [hikerName, setHikerName] = useState('');
   const [deadlineStr, setDeadlineStr] = useState(defaultDeadlineInput);
   const [contactName, setContactName] = useState('');
@@ -265,6 +267,7 @@ export function TimerView({
       routeId: route.id,
       routeName: route.name[lang],
       hikerName: hikerName.trim(),
+      groupSize: Number(groupSize || 1),
       contactName: contactName.trim(),
       contactPhoneOrTg: contactChannel.trim(),
       clothingDesc: clothingDesc.trim() || '—',
@@ -438,6 +441,9 @@ export function TimerView({
           </div>
 
           <div className="text-center py-2">
+            {(activeTimer.groupSize ?? 1) > 1 && (
+              <div className="mb-2 text-sm text-slate-200">{t.groupSize}: {activeTimer.groupSize}</div>
+            )}
             <div className="text-xs text-slate-400 mb-1">{t.remaining}</div>
             <div
               className={`font-mono tabular-nums text-4xl sm:text-5xl font-bold tracking-tight ${
@@ -500,6 +506,14 @@ export function TimerView({
         />
 
         <MedicalCardPanel t={tMedical} lang={lang} />
+
+        {activeTimer.syncedToCloud && !isOverdue && activeTimer.status === 'active' && (
+          <div className="surface-card p-4">
+            <GroupShare label={t.inviteGroup} copied={t.copied}
+              url={`${publicAppOrigin()}/?ref=group&lang=${lang}#/group/${activeTimer.token}`} />
+            <p className="mt-2 text-xs text-slate-400">{t.groupPrivacy}</p>
+          </div>
+        )}
 
         {/* Share card */}
         <div className="surface-card p-4 space-y-3">
@@ -666,6 +680,23 @@ export function TimerView({
               value={hikerName}
               onChange={(e) => setHikerName(e.target.value)}
               placeholder={t.hikerPlaceholder}
+              className="field-input w-full min-h-11 px-3"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="timer-group-size" className="block text-xs font-medium text-slate-300 mb-1.5">
+              {t.groupSize}
+            </label>
+            <input
+              id="timer-group-size"
+              type="number"
+              min={1}
+              max={30}
+              step={1}
+              inputMode="numeric"
+              value={groupSize}
+              onChange={e => setGroupSize(e.target.value)}
               className="field-input w-full min-h-11 px-3"
             />
           </div>

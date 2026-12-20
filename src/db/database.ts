@@ -20,6 +20,7 @@ export interface SafetyTimerRecord {
   routeId: string;
   routeName?: string;
   hikerName: string;
+  groupSize?: number;
   contactName: string;
   contactPhoneOrTg: string;
   clothingDesc: string;
@@ -37,7 +38,7 @@ export interface SafetyTimerRecord {
   serverRefused?: boolean;
   /** The bot invited the Telegram contact; they are not linked until they accept. */
   telegramInvited?: boolean;
-  /** How many contacts tapped Start in the bot (up to 3). */
+  /** How many contacts tapped Start in the bot. */
   watchers?: number;
   /** The hiker connected the bot for the 30-minute reminder. */
   hikerLinked?: boolean;

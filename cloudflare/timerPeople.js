@@ -1,11 +1,30 @@
 // The people around a running timer, besides the server:
-// - watchers: up to 3 contacts who tapped Start in the bot from the hiker's link. All of them get
+// - watchers: contacts who tapped Start in the bot from the hiker's link. All of them get
 //   the alarm, the "I am back" notice and the extended deadline.
 // - the hiker: can connect the bot too, to get a reminder 30 minutes before the deadline with
 //   "I am back" and "+1 hour" buttons, and a message if the alarm went out.
 // Both are kept in their own tables, so old sessions (one contact in safety_sessions) keep working.
 
-export const MAX_WATCHERS = 3;
+export function watcherLimit(row) {
+  return row.group_size > 1 ? Math.min(15, row.group_size + 2) : 3;
+}
+
+const migrated = new WeakSet();
+
+export async function ensureGroupSize(db) {
+  if (migrated.has(db)) return;
+  const hasColumn = async () => (await db.prepare('PRAGMA table_info(safety_sessions)').all())
+    .results.some((column) => column.name === 'group_size');
+  if (!(await hasColumn())) {
+    try {
+      await db.prepare('ALTER TABLE safety_sessions ADD COLUMN group_size INTEGER').run();
+    } catch (error) {
+      // Another isolate may have migrated the table concurrently.
+      if (!(await hasColumn())) throw error;
+    }
+  }
+  migrated.add(db);
+}
 export const HIKER_REMIND_BEFORE_MS = 30 * 60 * 1000;
 const EXTEND_MS = 60 * 60 * 1000;
 
@@ -45,15 +64,20 @@ export async function listWatchers(db, row) {
 
 /** 'added' | 'already' | 'full' */
 export async function addWatcher(db, row, chatId, nowMs) {
-  const current = await listWatchers(db, row);
-  if (current.includes(String(chatId))) return 'already';
-  if (current.length >= MAX_WATCHERS) return 'full';
-  await db
-    .prepare('INSERT OR IGNORE INTO session_watchers (session_id, chat_id, created_at) VALUES (?, ?, ?)')
-    .bind(row.id, String(chatId), nowMs)
-    .run();
+  await ensurePeopleTables(db);
+  // Count inside the insert so simultaneous joins cannot exceed the cap.
+  const result = await db.prepare(
+    `INSERT OR IGNORE INTO session_watchers (session_id, chat_id, created_at)
+     SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM (
+       SELECT chat_id FROM session_watchers WHERE session_id = ?
+       UNION SELECT telegram_chat_id FROM safety_sessions WHERE id = ? AND telegram_chat_id IS NOT NULL
+     )) < ?`
+  ).bind(row.id, String(chatId), nowMs, row.id, row.id, watcherLimit(row)).run();
+  if (!result.meta.changes) {
+    return (await listWatchers(db, row)).includes(String(chatId)) ? 'already' : 'full';
+  }
   if (!row.telegram_chat_id) {
-    await db.prepare('UPDATE safety_sessions SET telegram_chat_id = ? WHERE id = ?').bind(String(chatId), row.id).run();
+    await db.prepare('UPDATE safety_sessions SET telegram_chat_id = ? WHERE id = ? AND telegram_chat_id IS NULL').bind(String(chatId), row.id).run();
   }
   return 'added';
 }
@@ -133,7 +157,7 @@ export const HIKER_I18N = {
     doneBack: '✅ Отмечено: вы вернулись. Близким отправлено сообщение.',
     doneExtend: (deadline) => `⏱ Срок продлён до ${hhmm(deadline)}. Близким отправлено сообщение.`,
     notActive: 'Этот таймер уже не активен.',
-    watchFull: (n) => `К этому таймеру уже подключены ${n} человека, больше нельзя. Попросите у туриста другую ссылку.`,
+    watchFull: (n) => `К этому таймеру уже подключены ${n} ${n < 5 ? 'человека' : 'человек'}, больше нельзя. Попросите у туриста другую ссылку.`,
     notFound: 'Ссылка устарела или таймер уже закончился.'
   },
   en: {

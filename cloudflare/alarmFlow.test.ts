@@ -276,6 +276,47 @@ async function botTaps(chatId: number, data: string) {
   );
 }
 
+describe('group hikes', () => {
+  it('migrates old sessions, limits the public response and includes the count in both alarms', async () => {
+    env.DB.sqlite.exec('ALTER TABLE safety_sessions DROP COLUMN group_size');
+    Object.assign(env, { RESEND_API_KEY: 'test' });
+    const hike = session({ groupSize: 8, hikerName: 'Айбек Тест', contactChannel: 'test@example.org' });
+    expect((await call('POST', '/api/sessions', hike)).status).toBe(200);
+    const path = '/api/group/rescue-token-1';
+    expect((await call('GET', path)).json).toEqual({ ok: true, session: {
+      organizer: 'Айбек', routeId: hike.routeId, routeName: hike.routeName, deadlineAt: hike.deadlineAt, status: 'active'
+    } });
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ groupSize: 8 });
+    await botReceives(501, 'mom', '/start watch_rescue-token-1_ru');
+    vi.setSystemTime(hike.deadlineAt + 1);
+    expect((await call('GET', path)).json.session).toMatchObject({ status: 'overdue' });
+    calls = [];
+    await runCron();
+    expect(sentTo('501')[0].text).toContain('Человек в группе:</b> 8');
+    expect(calls.find(c => c.method === 'emails')?.body.html).toContain('Человек в группе:</strong> 8');
+    vi.setSystemTime(START + 8 * 86400_000);
+    expect((await call('GET', path)).status).toBe(404);
+  });
+
+  it('rate limits lookups even when the token is unknown', async () => {
+    for (let i = 0; i < 60; i++) {
+      expect((await call('GET', '/api/group/unknown-token-' + i)).status).toBe(404);
+    }
+    expect((await call('GET', '/api/group/unknown-token-60')).status).toBe(429);
+  });
+
+  it.each([0, 1.5, 31])('rejects group size %s', async groupSize => {
+    expect((await call('POST', '/api/sessions', session({ groupSize }))).status).toBe(400);
+  });
+
+  it.each([[2, 4], [30, 15]])('caps watchers for %i hikers at %i', async (groupSize, limit) => {
+    await call('POST', '/api/sessions', session({ groupSize }));
+    for (let i = 1; i <= limit + 1; i++) await botReceives(i, 'contact', '/start watch_rescue-token-1_en');
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ watchers: limit });
+    expect(sentTo(String(limit + 1))[0].text).toContain(String(limit));
+  });
+});
+
 describe('several contacts on one timer', () => {
   it('everyone who tapped Start gets the alarm, at most 3 people', async () => {
     await call('POST', '/api/sessions', session({ contactChannel: '' }));

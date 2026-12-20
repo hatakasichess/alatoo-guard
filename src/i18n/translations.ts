@@ -231,6 +231,13 @@ export interface TranslationDict {
     subtitle: string;
     routeLabel: string;
     hikerName: string;
+    groupSize: string;
+    inviteGroup: string;
+    organizer: string;
+    familyAlarm: string;
+    groupError: string;
+    groupMapMissing: string;
+    groupPrivacy: string;
     hikerPlaceholder: string;
     deadlineLabel: string;
     contactName: string;
@@ -742,6 +749,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       subtitle:
         'Белгиленген убакта белги бербесеңиз, жакындарыңыз маршрутуңузду жана сүрөтүңүздү дароо алат.',
       routeLabel: 'Маршрут',
+      groupSize: 'Топтогу адамдардын саны',
+      inviteGroup: 'Топту чакыруу',
+      organizer: 'Уюштуруучу',
+      familyAlarm: 'Үй-бүлөм да эскертүү алсын',
+      groupError: 'Шилтеме ачылган жок. Интернетти жана шилтемени текшериңиз.',
+      groupMapMissing: 'Бул маршруттун картасы бул түзмөктө жок.',
+      groupPrivacy: 'Ишенген адамдарга гана жөнөтүңүз. Шилтемедеги код менен куткаруу картасын да ачса болот.',
       hikerName: 'Аты-жөнүңүз',
       hikerPlaceholder: 'Мисалы: Айбек Токтосунов',
       deadlineLabel: 'Кайтуу мөөнөтү',
@@ -1264,6 +1278,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       subtitle:
         'Если вы не отметитесь вовремя, близкие получат точный маршрут, фото вашей одежды и инструкцию для 112.',
       routeLabel: 'Маршрут',
+      groupSize: 'Человек в группе',
+      inviteGroup: 'Пригласить группу',
+      organizer: 'Организатор',
+      familyAlarm: 'Пусть мои близкие тоже получат тревогу',
+      groupError: 'Не удалось открыть приглашение. Проверьте интернет и ссылку.',
+      groupMapMissing: 'Карты этого маршрута нет на устройстве.',
+      groupPrivacy: 'Отправляйте только тем, кому доверяете. Код из ссылки открывает и карточку спасения.',
       hikerName: 'Ваше имя',
       hikerPlaceholder: 'Например: Айбек Токтосунов',
       deadlineLabel: 'Контрольное время возврата',
@@ -1786,6 +1807,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       subtitle:
         'If you miss check-in, your emergency contact gets your exact route, clothing photo, and 112 instructions.',
       routeLabel: 'Route',
+      groupSize: 'People in the group',
+      inviteGroup: 'Invite the group',
+      organizer: 'Organizer',
+      familyAlarm: 'Let my family get the alarm too',
+      groupError: 'Could not open this invite. Check your connection and the link.',
+      groupMapMissing: 'This route map is unavailable on this device.',
+      groupPrivacy: 'Share only with people you trust. The code in this link also opens the rescue card.',
       hikerName: 'Your Full Name',
       hikerPlaceholder: 'e.g. Aibek Toktosunov',
       deadlineLabel: 'Expected Return Deadline',

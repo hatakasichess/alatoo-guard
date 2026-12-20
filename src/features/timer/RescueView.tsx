@@ -23,6 +23,7 @@ import {
 import { publicAppOrigin } from '../../utils/publicOrigin';
 
 interface RescueViewProps {
+  groupLabel: string;
   lang: Language;
   t: TranslationDict['rescue'];
   routes: MountainRoute[];
@@ -35,6 +36,7 @@ interface RescueDisplayData {
   routeId: string;
   routeName?: string;
   hikerName: string;
+  groupSize?: number;
   clothingDesc: string;
   photoDataUrl?: string | null;
   status: SafetyTimerStatus;
@@ -46,7 +48,7 @@ interface RescueDisplayData {
   fromCloud: boolean;
 }
 
-export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) {
+export function RescueView({ groupLabel, lang, t, routes, token, onBack }: RescueViewProps) {
   const [record, setRecord] = useState<RescueDisplayData | null | undefined>(undefined);
   /** The last cloud check got no answer (the card shown, if any, may be out of date). */
   const [unreachable, setUnreachable] = useState(false);
@@ -66,6 +68,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
           routeId: remote.routeId,
           routeName: remote.routeName,
           hikerName: remote.hikerName,
+          groupSize: remote.groupSize,
           clothingDesc: remote.clothingDesc,
           photoDataUrl: remote.photoDataUrl,
           status: remote.status,
@@ -89,6 +92,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
           routeId: local.routeId,
           routeName: local.routeName,
           hikerName: local.hikerName,
+          groupSize: local.groupSize,
           clothingDesc: local.clothingDesc,
           photoDataUrl: local.photoDataUrl ?? null,
           status: local.status,
@@ -137,6 +141,7 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
   const emercomBrief = record
     ? buildEmercomBrief({
         hikerName: record.hikerName,
+        groupSize: record.groupSize,
         routeName: resolvedRouteName,
         minElevM: matchedRoute?.minElevationM ?? null,
         maxElevM: matchedRoute?.maxElevationM ?? null,
@@ -243,6 +248,9 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
               <div className="px-4 py-3">
                 <div className="text-xs text-slate-400">{t.hiker}</div>
                 <div className="font-semibold text-white text-base mt-0.5">{record.hikerName}</div>
+                {record.groupSize && record.groupSize > 1 ? (
+                  <div className="mt-1 font-semibold text-white">{groupLabel}: {record.groupSize}</div>
+                ) : null}
               </div>
 
               {resolvedRouteName && (

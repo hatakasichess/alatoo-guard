@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS safety_sessions (
   route_name TEXT NOT NULL DEFAULT '',
   lang TEXT NOT NULL DEFAULT 'ru',
   hiker_name TEXT NOT NULL,
+  group_size INTEGER,
   contact_name TEXT NOT NULL,
   contact_channel TEXT NOT NULL DEFAULT '',
   telegram_chat_id TEXT,
@@ -118,7 +119,7 @@ CREATE TABLE IF NOT EXISTS daily_counts (
   PRIMARY KEY (day, key)
 );
 
--- Contacts watching a timer (up to 3); the first one is also kept in safety_sessions.telegram_chat_id.
+-- Contacts watching a timer (3 for solo hikes, up to 15 for groups); the first one is also kept in safety_sessions.telegram_chat_id.
 CREATE TABLE IF NOT EXISTS session_watchers (
   session_id TEXT NOT NULL,
   chat_id TEXT NOT NULL,

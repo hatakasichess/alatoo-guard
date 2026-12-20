@@ -261,3 +261,9 @@ describe('check-in message', () => {
     expect(text).toContain('https://maps.google.com/?q=42.50000,74.40000');
   });
 });
+
+it('includes the hiking group size in the 112 brief only for groups', () => {
+  const hike = { hikerName: 'Айбек', routeName: 'Ак-Сай', deadlineAt: 0, clothingDesc: '', rescueUrl: '' };
+  expect(buildEmercomBrief({ ...hike, groupSize: 12 })).toContain('Человек в группе: 12');
+  expect(buildEmercomBrief({ ...hike, groupSize: 1 })).not.toContain('Человек в группе');
+});

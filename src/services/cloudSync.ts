@@ -25,6 +25,7 @@ export interface CloudRescueSession {
   routeId: string;
   routeName?: string;
   hikerName: string;
+  groupSize?: number;
   contactName: string;
   clothingDesc: string;
   photoDataUrl: string | null;
@@ -70,6 +71,7 @@ export async function createCloudSession(
         routeName: meta?.routeName ?? timer.routeName ?? undefined,
         lang: meta?.lang ?? undefined,
         hikerName: timer.hikerName,
+        groupSize: timer.groupSize,
         contactName: timer.contactName,
         contactChannel: timer.contactPhoneOrTg,
         clothingDesc: timer.clothingDesc,
