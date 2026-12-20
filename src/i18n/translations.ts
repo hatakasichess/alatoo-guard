@@ -306,6 +306,10 @@ export interface TranslationDict {
     statusOverdue: string;
     statusActive: string;
     statusSafe: string;
+    statusCancelled: string;
+    planOwnHikeTitle: string;
+    planOwnHikeDesc: string;
+    planOwnHikeBtn: string;
     hiker: string;
     route: string;
     deadline: string;
@@ -817,6 +821,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       statusOverdue: 'ШАШЫЛЫШ: ЖҮРГҮНЧҮ БЕЛГИЛЕНГЕН УБАКЫТТА КАЙТКАН ЖОК!',
       statusActive: 'АКТИВДҮҮ МАРШРУТ: УБАКЫТ КҮТҮЛҮҮДӨ',
       statusSafe: 'КООПСУЗ: ЖҮРГҮНЧҮ ТҮШКӨНҮН ТАСТЫКТАДЫ',
+      statusCancelled: 'ТОКТОТУЛДУ: ТУРИСТ ТАЙМЕРДИ ЖАПТЫ',
+      planOwnHikeTitle: 'Өз жүрүшүңүздү пландаңыз',
+      planOwnHikeDesc: 'Оффлайн карталар, тоодогу аба ырайы жана «Мен кайттым» таймери — бекер жана каттоосуз.',
+      planOwnHikeBtn: 'AlaToo Guard ачуу',
       hiker: 'Жүргүнчү',
       route: 'Маршрут',
       deadline: 'Кайтуу мөөнөтү',
@@ -1335,6 +1343,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       statusOverdue: 'ВНИМАНИЕ: ЧЕЛОВЕК НЕ ОТМЕТИЛСЯ ВОВРЕМЯ!',
       statusActive: 'АКТИВНЫЙ ВЫХОД: ОЖИДАНИЕ ОТМЕТКИ',
       statusSafe: 'В БЕЗОПАСНОСТИ: СПУСК ПОДТВЕРЖДЁН',
+      statusCancelled: 'ОТМЕНЁН: ТУРИСТ ЗАКРЫЛ ТАЙМЕР',
+      planOwnHikeTitle: 'Спланируйте свой поход',
+      planOwnHikeDesc: 'Офлайн-карты, погода в горах и таймер «Я вернулся» — бесплатно и без регистрации.',
+      planOwnHikeBtn: 'Открыть AlaToo Guard',
       hiker: 'Турист',
       route: 'Маршрут',
       deadline: 'Контрольное время',
@@ -1853,6 +1865,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       statusOverdue: 'URGENT: HIKER MISSED CHECK-IN DEADLINE!',
       statusActive: 'ACTIVE HIKE: AWAITING CHECK-IN',
       statusSafe: 'SAFE: HIKER CONFIRMED RETURN',
+      statusCancelled: 'CANCELLED: HIKER CLOSED THE TIMER',
+      planOwnHikeTitle: 'Plan your own hike',
+      planOwnHikeDesc: 'Offline maps, mountain weather and the "I am back" timer — free, no account needed.',
+      planOwnHikeBtn: 'Open AlaToo Guard',
       hiker: 'Hiker',
       route: 'Route',
       deadline: 'Return Deadline',

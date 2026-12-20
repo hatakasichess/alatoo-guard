@@ -180,3 +180,17 @@ CREATE TABLE IF NOT EXISTS route_proposals (
   created_at INTEGER NOT NULL,
   decided_at INTEGER
 );
+
+-- Friday weekend weather digest subscriptions (cloudflare/weekendDigest.js).
+-- The worker also creates this table itself on first use.
+CREATE TABLE IF NOT EXISTS weekend_digest_subs (
+  chat_id TEXT PRIMARY KEY,
+  region TEXT NOT NULL,
+  lang TEXT NOT NULL DEFAULT 'ru',
+  last_sent_friday TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_weekend_digest_sent
+  ON weekend_digest_subs (last_sent_friday);

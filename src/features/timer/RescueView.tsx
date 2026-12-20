@@ -131,6 +131,8 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
     record &&
     (record.status === 'overdue' ||
       (record.status === 'active' && Date.now() > record.deadlineAt));
+  const isCalm = record !== null && record !== undefined && (record.status === 'checked_in' || record.status === 'cancelled');
+  const contactInviteUrl = `${publicAppOrigin()}/?ref=contact`;
 
   const emercomBrief = record
     ? buildEmercomBrief({
@@ -205,13 +207,19 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
               className={`surface-card p-4 flex items-center gap-3 ${
                 record.status === 'checked_in'
                   ? 'ring-1 ring-emerald-500/45 bg-emerald-500/[0.06] text-emerald-200'
-                  : isOverdue
-                    ? 'ring-1 ring-[#FF3B30]/70 bg-[#FF3B30]/[0.08] text-red-100'
-                    : 'ring-1 ring-amber-500/45 bg-amber-500/[0.06] text-amber-100'
+                  : record.status === 'cancelled'
+                    ? 'ring-1 ring-white/15 bg-white/[0.04] text-slate-200'
+                    : isOverdue
+                      ? 'ring-1 ring-[#FF3B30]/70 bg-[#FF3B30]/[0.08] text-red-100'
+                      : 'ring-1 ring-amber-500/45 bg-amber-500/[0.06] text-amber-100'
               }`}
             >
-              {record.status === 'checked_in' ? (
-                <ShieldCheck className="w-6 h-6 shrink-0 text-emerald-400" />
+              {record.status === 'checked_in' || record.status === 'cancelled' ? (
+                <ShieldCheck
+                  className={`w-6 h-6 shrink-0 ${
+                    record.status === 'checked_in' ? 'text-emerald-400' : 'text-slate-300'
+                  }`}
+                />
               ) : (
                 <ShieldAlert
                   className={`w-6 h-6 shrink-0 ${
@@ -222,9 +230,11 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
               <div className="text-sm font-semibold">
                 {record.status === 'checked_in'
                   ? t.statusSafe
-                  : isOverdue
-                    ? t.statusOverdue
-                    : t.statusActive}
+                  : record.status === 'cancelled'
+                    ? t.statusCancelled
+                    : isOverdue
+                      ? t.statusOverdue
+                      : t.statusActive}
               </div>
             </div>
 
@@ -354,6 +364,20 @@ export function RescueView({ lang, t, routes, token, onBack }: RescueViewProps) 
                 </a>
               </div>
             </div>
+
+            {isCalm && (
+              <div className="surface-card ring-1 ring-emerald-500/30 bg-emerald-500/[0.05] p-4 sm:p-5 space-y-3">
+                <div className="text-sm font-semibold text-white">{t.planOwnHikeTitle}</div>
+                <p className="text-sm text-slate-300 leading-relaxed">{t.planOwnHikeDesc}</p>
+                <a
+                  href={contactInviteUrl}
+                  className="btn-tactile min-h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2"
+                >
+                  <span>{t.planOwnHikeBtn}</span>
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                </a>
+              </div>
+            )}
 
             <div className="text-xs text-slate-400 text-center">{t.ttlNotice}</div>
           </>

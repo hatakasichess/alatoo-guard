@@ -49,6 +49,18 @@ import {
   sendAlarmRepeats,
   startFollowup
 } from './alarmFollowup.js';
+import {
+  DIGEST_I18N,
+  buildRegionPickerView,
+  buildSubscribedView,
+  buildSubscriptionStatusView,
+  buildUnsubscribedView,
+  fetchWeekendForecast,
+  getDigestSubscription,
+  sendWeekendDigests,
+  subscribeDigest,
+  unsubscribeDigest
+} from './weekendDigest.js';
 
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
@@ -242,6 +254,7 @@ export const BOT_PROFILE_SPECS = {
       { command: 'start', description: 'Main menu & connect alerts / Главное меню' },
       { command: 'status', description: 'Monitored hikes & status / Активные маршруты' },
       { command: 'reminders', description: 'Weather reminders / Напоминания о погоде' },
+      { command: 'weekend', description: 'Friday weekend digest / Прогноз на выходные' },
       { command: 'sos', description: '112 EMERCOM & GPS help / Помощь 112 и GPS' },
       { command: 'lang', description: 'Language: КЫР / РУС / ENG' },
       { command: 'help', description: 'How AlaToo Guard works / Справка' }
@@ -250,6 +263,7 @@ export const BOT_PROFILE_SPECS = {
       { command: 'start', description: 'Главное меню и подключение авто-тревоги' },
       { command: 'status', description: 'Активные походы и статус таймера' },
       { command: 'reminders', description: 'Напоминания о погоде перед походом' },
+      { command: 'weekend', description: 'Прогноз на выходные по пятницам' },
       { command: 'sos', description: 'Экстренная помощь МЧС 112 и GPS' },
       { command: 'lang', description: 'Сменить язык (КЫР / РУС / ENG)' },
       { command: 'help', description: 'Как работает AlaToo Guard' }
@@ -258,6 +272,7 @@ export const BOT_PROFILE_SPECS = {
       { command: 'start', description: 'Башкы меню жана авто-тревоганы кошуу' },
       { command: 'status', description: 'Активдүү маршруттар жана таймер абалы' },
       { command: 'reminders', description: 'Жолго чыгар алдындагы аба ырайы эскертмелери' },
+      { command: 'weekend', description: 'Жума сайын дем алыш аба ырайы' },
       { command: 'sos', description: 'Шашылыш жардам ӨКМ 112 жана GPS' },
       { command: 'lang', description: 'Тилди өзгөртүү (КЫР / РУС / ENG)' },
       { command: 'help', description: 'AlaToo Guard кантип иштейт' }
@@ -266,6 +281,7 @@ export const BOT_PROFILE_SPECS = {
       { command: 'start', description: 'Main menu & connect rescue alerts' },
       { command: 'status', description: 'Monitored hikes & timer status' },
       { command: 'reminders', description: 'Weather reminders before a hike' },
+      { command: 'weekend', description: 'Friday mountain forecast for the weekend' },
       { command: 'sos', description: '112 EMERCOM emergency & GPS guide' },
       { command: 'lang', description: 'Switch language (KY / RU / EN)' },
       { command: 'help', description: 'How AlaToo Guard works' }
@@ -347,7 +363,7 @@ export const BOT_I18N = {
         '• Предупреждение о сходе с тропы и компас до связи/укрытий',
         '• Режим SOS: звуковой свисток 3 кГц, стробоскоп и короткий SMS &lt;160 симв.',
         '',
-        '<b>Команды:</b> /status — активные походы • /reminders — напоминания о погоде • /sos — 112 и GPS • /lang — сменить язык',
+        '<b>Команды:</b> /status — активные походы • /reminders — напоминания о погоде • /weekend — прогноз на выходные • /sos — 112 и GPS • /lang — сменить язык',
         `🌐 Приложение: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
@@ -372,6 +388,7 @@ export const BOT_I18N = {
       `👤 <b>${escapeHtml(name)}</b> подтвердил(а) безопасный спуск с маршрута.\nТаймер безопасности закрыт.`,
     sessionCancelledTitle: '⚪ <b>AlaToo Guard — Таймер отменён</b>',
     sessionCancelledBody: (name) => `👤 <b>${escapeHtml(name)}</b> отменил(а) таймер выхода.`,
+    planOwnHikeInvite: (url) => `🏔 Спланируйте свой поход: ${escapeHtml(url)}`,
     overdueTitle: '🚨 <b>ALATOO GUARD — ТРЕВОГА!</b>',
     overdueSubtitle: 'Человек не отметился в контрольное время (Dead Man’s Switch).',
     overduePhotoCaption: (name) => `📸 Фото одежды / снаряжения: <b>${escapeHtml(name)}</b>`,
@@ -451,7 +468,7 @@ export const BOT_I18N = {
         '• Чыйырдан четтөө эскертүүсү жана байланыш/баш калка компасы',
         '• SOS режими: 3 кГц ышкырык, экран жаркылдагы жана кыска SMS (&lt;160 белги)',
         '',
-        '<b>Буйруктар:</b> /status — маршруттар • /reminders — аба ырайы эскертмелери • /sos — 112 жана GPS • /lang — тилди өзгөртүү',
+        '<b>Буйруктар:</b> /status — маршруттар • /reminders — аба ырайы эскертмелери • /weekend — дем алыш аба ырайы • /sos — 112 жана GPS • /lang — тилди өзгөртүү',
         `🌐 Колдонмо: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
@@ -476,6 +493,7 @@ export const BOT_I18N = {
       `👤 <b>${escapeHtml(name)}</b> тоодон аман-эсен түшкөнүн тастыктады.\nКоопсуздук таймери жабылды.`,
     sessionCancelledTitle: '⚪ <b>AlaToo Guard — Таймер жокко чыгарылды</b>',
     sessionCancelledBody: (name) => `👤 <b>${escapeHtml(name)}</b> чыгуу таймерин токтотту.`,
+    planOwnHikeInvite: (url) => `🏔 Өз жүрүшүңүздү пландаңыз: ${escapeHtml(url)}`,
     overdueTitle: '🚨 <b>ALATOO GUARD — ТРЕВОГА!</b>',
     overdueSubtitle: 'Турист белгиленген убакта кайтканын билдирген жок (Dead Man’s Switch).',
     overduePhotoCaption: (name) => `📸 Кийим / жабдуу сүрөтү: <b>${escapeHtml(name)}</b>`,
@@ -555,7 +573,7 @@ export const BOT_I18N = {
         '• Off-trail deviation alert &amp; offline compass to nearest signal/shelter',
         '• OLED SOS screen: 3 kHz rescue whistle, strobe &amp; &lt;160-char SMS generator',
         '',
-        '<b>Commands:</b> /status — active hikes • /reminders — weather reminders • /sos — 112 &amp; GPS • /lang — change language',
+        '<b>Commands:</b> /status — active hikes • /reminders — weather reminders • /weekend — weekend forecast • /sos — 112 &amp; GPS • /lang — change language',
         `🌐 App: ${escapeHtml(appBaseUrl)}`
       ].join('\n'),
     locationResult: (lat, lon, dms, smsBody, mapsUrl) =>
@@ -580,6 +598,7 @@ export const BOT_I18N = {
       `👤 <b>${escapeHtml(name)}</b> confirmed safe descent from the trail.\nSafety timer closed.`,
     sessionCancelledTitle: '⚪ <b>AlaToo Guard — Timer Cancelled</b>',
     sessionCancelledBody: (name) => `👤 <b>${escapeHtml(name)}</b> cancelled the hike timer.`,
+    planOwnHikeInvite: (url) => `🏔 Plan your own hike: ${escapeHtml(url)}`,
     overdueTitle: '🚨 <b>ALATOO GUARD — EMERGENCY ALERT!</b>',
     overdueSubtitle: 'Hiker missed their scheduled check-in deadline (Dead Man’s Switch).',
     overduePhotoCaption: (name) => `📸 Clothing / gear photo: <b>${escapeHtml(name)}</b>`,
@@ -764,13 +783,13 @@ async function callTelegramApi(botToken, method, body) {
   }
 }
 
-async function sendTelegramMessage(botToken, chatId, htmlText, replyMarkup = undefined) {
-  if (!botToken || !chatId) return false;
+async function sendTelegramMessageResult(botToken, chatId, htmlText, replyMarkup = undefined, disablePreview = false) {
+  if (!botToken || !chatId) return { ok: false, blocked: false };
   const payload = {
     chat_id: chatId,
     text: htmlText,
     parse_mode: 'HTML',
-    disable_web_page_preview: false
+    disable_web_page_preview: disablePreview
   };
   if (replyMarkup) payload.reply_markup = replyMarkup;
   let res = await callTelegramApi(botToken, 'sendMessage', payload);
@@ -778,12 +797,16 @@ async function sendTelegramMessage(botToken, chatId, htmlText, replyMarkup = und
     const fallbackPayload = {
       chat_id: chatId,
       text: stripHtmlForPlainFallback(htmlText),
-      disable_web_page_preview: false
+      disable_web_page_preview: disablePreview
     };
     if (replyMarkup) fallbackPayload.reply_markup = replyMarkup;
     res = await callTelegramApi(botToken, 'sendMessage', fallbackPayload);
   }
-  return Boolean(res?.ok);
+  return { ok: Boolean(res?.ok), blocked: !res?.ok && Number(res?.error_code) === 403 };
+}
+
+async function sendTelegramMessage(botToken, chatId, htmlText, replyMarkup = undefined) {
+  return (await sendTelegramMessageResult(botToken, chatId, htmlText, replyMarkup, false)).ok;
 }
 
 async function sendTelegramLocation(botToken, chatId, lat, lon) {
@@ -1042,6 +1065,7 @@ export function buildLanguageSelectorRow(activeLang = 'ru', screen = 'home') {
 export function buildMainMenuMarkup(lang, appBaseUrl) {
   const l = normalizeLang(lang);
   const loc = BOT_I18N[l];
+  const dloc = DIGEST_I18N[l];
   return {
     inline_keyboard: [
       [
@@ -1052,6 +1076,7 @@ export function buildMainMenuMarkup(lang, appBaseUrl) {
         { text: loc.btnHelp, callback_data: 'menu:help' },
         { text: loc.btnApp, url: appBaseUrl }
       ],
+      [{ text: dloc.btnMenu, callback_data: 'wd:open' }],
       [{ text: loc.btnChannel, url: 'https://t.me/alatooguard' }],
       buildLanguageSelectorRow(l, 'home')
     ]
@@ -1550,15 +1575,28 @@ async function handleHikerLink(request, env, sessionId) {
 async function notifySessionChange(env, ctx, row, nextStatus, nextDeadline) {
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
+  const contactUrl = `${appBaseUrl.replace(/\/+$/, '')}/?ref=contact`;
   const routeLabel = resolveRouteLabel(row.route_id, row.route_name);
   for (const chatId of await listWatchers(env.DB, row)) {
     const recipientLang = await getSubscriberLang(env.DB, chatId, row.lang);
     const loc = BOT_I18N[recipientLang];
     if (nextStatus === 'checked_in' && row.status !== 'checked_in') {
-      const msg = [loc.sessionCheckedInTitle, loc.sessionCheckedInBody(row.hiker_name), `${loc.routeLabel} ${escapeHtml(routeLabel)}`].join('\n');
+      const msg = [
+        loc.sessionCheckedInTitle,
+        loc.sessionCheckedInBody(row.hiker_name),
+        `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
+        '',
+        loc.planOwnHikeInvite(contactUrl)
+      ].join('\n');
       ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, msg));
     } else if (nextStatus === 'cancelled' && row.status !== 'cancelled') {
-      const msg = [loc.sessionCancelledTitle, loc.sessionCancelledBody(row.hiker_name), `${loc.routeLabel} ${escapeHtml(routeLabel)}`].join('\n');
+      const msg = [
+        loc.sessionCancelledTitle,
+        loc.sessionCancelledBody(row.hiker_name),
+        `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
+        '',
+        loc.planOwnHikeInvite(contactUrl)
+      ].join('\n');
       ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, msg));
     } else if (nextStatus === 'active' && nextDeadline > Number(row.deadline_at) + 60000) {
       const msg = [
@@ -2186,6 +2224,58 @@ async function handleTelegramWebhook(request, env, ctx) {
       return jsonResponse(request, { ok: true });
     }
 
+    if (dataStr.startsWith('wd:')) {
+      const cbLang = await getSubscriberLang(env.DB, cbChatId, cb.from?.language_code);
+      const dloc = DIGEST_I18N[cbLang];
+      if (dataStr === 'wd:open') {
+        const sub = await getDigestSubscription(env.DB, cbChatId);
+        const view = sub ? buildSubscriptionStatusView(cbLang, sub.region) : buildRegionPickerView(cbLang, null);
+        ctx.waitUntil(
+          Promise.all([
+            answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
+            editOrSendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, view.text, view.markup)
+          ])
+        );
+        return jsonResponse(request, { ok: true });
+      }
+      if (dataStr === 'wd:pick') {
+        const sub = await getDigestSubscription(env.DB, cbChatId);
+        const view = buildRegionPickerView(cbLang, sub?.region ?? null);
+        ctx.waitUntil(
+          Promise.all([
+            answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, ''),
+            editOrSendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, view.text, view.markup)
+          ])
+        );
+        return jsonResponse(request, { ok: true });
+      }
+      if (dataStr.startsWith('wd:set:')) {
+        const region = dataStr.slice('wd:set:'.length);
+        const saved = await subscribeDigest(env.DB, cbChatId, region, cbLang, now);
+        if (saved) {
+          const view = buildSubscribedView(cbLang, saved.region);
+          ctx.waitUntil(
+            Promise.all([
+              answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, dloc.subscribedToast),
+              editOrSendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, view.text, view.markup)
+            ])
+          );
+          return jsonResponse(request, { ok: true });
+        }
+      }
+      if (dataStr === 'wd:off') {
+        await unsubscribeDigest(env.DB, cbChatId);
+        const view = buildUnsubscribedView(cbLang);
+        ctx.waitUntil(
+          Promise.all([
+            answerTelegramCallback(env.TELEGRAM_BOT_TOKEN, cb.id, dloc.unsubscribedToast),
+            editOrSendTelegramMessage(env.TELEGRAM_BOT_TOKEN, cbChatId, cbMsgId, view.text, view.markup)
+          ])
+        );
+        return jsonResponse(request, { ok: true });
+      }
+    }
+
     if (dataStr.startsWith('wxl:')) {
       await deleteReminder(env.DB, cbChatId, dataStr.slice(4));
       const cbLang = await getSubscriberLang(env.DB, cbChatId, 'ru');
@@ -2522,7 +2612,7 @@ async function handleTelegramWebhook(request, env, ctx) {
         await sendTelegramMessage(
           env.TELEGRAM_BOT_TOKEN,
           chatId,
-          buildForecastMessage(resolvedLang, date, elevationM, day)
+          buildForecastMessage(resolvedLang, date, elevationM, day, appBaseUrl)
         );
       })()
     );
@@ -2645,6 +2735,15 @@ async function handleTelegramWebhook(request, env, ctx) {
   if (command === '/reminders') {
     const list = buildRemindersList(resolvedLang, await listPendingReminders(env.DB, chatId), appBaseUrl);
     ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, list.text, list.markup));
+    return jsonResponse(request, { ok: true });
+  }
+
+  if (command === '/weekend') {
+    const sub = await getDigestSubscription(env.DB, chatId);
+    const view = sub
+      ? buildSubscriptionStatusView(resolvedLang, sub.region)
+      : buildRegionPickerView(resolvedLang, null);
+    ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, view.text, view.markup));
     return jsonResponse(request, { ok: true });
   }
 
@@ -3066,6 +3165,14 @@ export default {
       sendDueReminders(env, Date.now(), {
         fetchDay: (lat, lon, elev, date) => fetchForecastDay(lat, lon, elev, date),
         send: (chatId, html) => sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)
+      }).catch(() => 0)
+    );
+    ctx.waitUntil(
+      sendWeekendDigests(env, Date.now(), {
+        fetchWeekend: (route, satDate, sunDate) => fetchWeekendForecast(route, satDate, sunDate),
+        getLang: (chatId, fallback) => getSubscriberLang(env.DB, chatId, fallback),
+        send: (chatId, html, markup) =>
+          sendTelegramMessageResult(env.TELEGRAM_BOT_TOKEN, chatId, html, markup, true)
       }).catch(() => 0)
     );
     ctx.waitUntil(

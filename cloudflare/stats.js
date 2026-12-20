@@ -16,6 +16,8 @@ export const COUNT_KEYS = [
   'alarm_sent_late',
   'weather_reminder_set',
   'weather_forecast_sent',
+  'digest_subscribed',
+  'digest_sent',
   'report_submitted',
   'app_error',
   'open_web',
@@ -108,6 +110,7 @@ export function buildWeeklySummary(fromDate, toDate, counts, snapshot, title = '
       (failed ? ` (нет получателя ${c('alarm_no_recipient')}, ошибка Telegram ${c('alarm_telegram_failed')})` : '') +
       (c('alarm_sent_late') ? `, доставлено повторной попыткой ${c('alarm_sent_late')}` : ''),
     `🌦 Напоминания о погоде: поставлено ${c('weather_reminder_set')}, прогнозов отправлено ${c('weather_forecast_sent')}`,
+    `🗓 Дайджест на выходные: подписок ${c('digest_subscribed')}, отправлено ${c('digest_sent')}`,
     `📍 Точки сообщества: новых ${c('report_submitted')}, ждут проверки сейчас ${snapshot.pendingReports}`,
     `🧭 Гиды: проверок маршрутов ${c('route_check_submitted')}, новых маршрутов ${c('route_proposal_submitted')}`,
     `📱 Открывали приложение (устройств за день, сумма): Android ${c('open_android')}, сайт ${c('open_web')}` +

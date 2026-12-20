@@ -77,3 +77,41 @@ test('rescue page: with no GPS from the phone it shows the route start, labelled
   await expect(page.getByText('Телефон не передал координаты GPS. Начало маршрута:')).toBeVisible();
   await expect(page.getByText('Последние координаты')).toHaveCount(0);
 });
+
+test('rescue page: invites contact to plan their own hike ONLY when checked_in or cancelled', async ({ page }) => {
+  for (const status of ['checked_in', 'cancelled'] as const) {
+    const token = `${TOKEN}-${status}`;
+    await openApp(page, `/#/rescue/${token}`, async () => {
+      await page.route(`**/api/rescue/${token}`, (route) =>
+        route.fulfill({ json: { ok: true, session: { ...session, token, status } } })
+      );
+    });
+    await expect(page.getByText('Спланируйте свой поход')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Открыть AlaToo Guard' })).toHaveAttribute(
+      'href',
+      /\/\?ref=contact$/
+    );
+  }
+
+  for (const status of ['overdue', 'active'] as const) {
+    const token = `${TOKEN}-${status}`;
+    await openApp(page, `/#/rescue/${token}`, async () => {
+      await page.route(`**/api/rescue/${token}`, (route) =>
+        route.fulfill({
+          json: {
+            ok: true,
+            session: {
+              ...session,
+              token,
+              status,
+              deadlineAt: status === 'active' ? Date.now() + 3600_000 : Date.now() - 3600_000
+            }
+          }
+        })
+      );
+    });
+    await expect(page.getByText('Айбек Тестов')).toBeVisible();
+    await expect(page.getByText('Спланируйте свой поход')).toHaveCount(0);
+    await expect(page.locator('a[href*="ref=contact"]')).toHaveCount(0);
+  }
+});

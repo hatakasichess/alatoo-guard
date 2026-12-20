@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOD_ALERT_AT, buildWeeklySummary, bumpCount, lastSummaryTime, maybeSendFloodAlert, maybeSendWeeklySummary } from './stats.js';
+import { COUNT_KEYS, FLOOD_ALERT_AT, buildWeeklySummary, bumpCount, lastSummaryTime, maybeSendFloodAlert, maybeSendWeeklySummary } from './stats.js';
 import { fakeD1 } from './testD1';
 
 const MON_0900 = Date.UTC(2026, 11, 14, 3); // Monday 14.12, 09:00 Bishkek
@@ -41,9 +41,17 @@ describe('weekly summary', () => {
   it('does nothing without an admin chat, and the text is valid Telegram HTML', async () => {
     const db = fakeD1({ schema: true });
     expect(await maybeSendWeeklySummary({ DB: db, TELEGRAM_BOT_TOKEN: 't' }, MON_0900, async () => true)).toBe(false);
-    const text = buildWeeklySummary('2026-12-07', '2026-12-13', {}, { pendingReports: 0, botUsers: 2, activeTimers: 0 });
+    expect(COUNT_KEYS).toContain('digest_subscribed');
+    expect(COUNT_KEYS).toContain('digest_sent');
+    const text = buildWeeklySummary(
+      '2026-12-07',
+      '2026-12-13',
+      { digest_subscribed: 4, digest_sent: 12 },
+      { pendingReports: 0, botUsers: 2, activeTimers: 0 }
+    );
     expect(text.replace(/<\/?b>/g, '')).not.toMatch(/[<>&]/);
     expect(text).toContain('не доставлено 0');
+    expect(text).toContain('Дайджест на выходные: подписок 4, отправлено 12');
   });
 });
 

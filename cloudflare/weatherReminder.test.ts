@@ -78,13 +78,16 @@ describe('weather reminder message', () => {
       expect(calm).toContain('15.12');
       expect(calm).toContain('3386');
       expect(calm).toContain(FORECAST_I18N[lang].ok);
+      expect(calm).toContain('https://alatoo-guard.pages.dev/?ref=contact');
       const rough = buildForecastMessage(lang, '2026-12-15', 3386, summarizeForecastDay(forecast({ code: 95, wind: 60, min: -4 }), '2026-12-15'));
       expect(rough).toContain('14:00');
       expect(rough).toContain(FORECAST_I18N[lang].windy);
       expect(rough).toContain(FORECAST_I18N[lang].frost);
       expect(rough).not.toContain(FORECAST_I18N[lang].ok);
       expect(rough.replace(/<\/?b>/g, '')).not.toMatch(/[<>&]/);
-      expect(buildForecastMessage(lang, '2026-12-15', 3386, null)).toContain('15.12');
+      const unavailable = buildForecastMessage(lang, '2026-12-15', 3386, null);
+      expect(unavailable).toContain('15.12');
+      expect(unavailable).toContain('https://alatoo-guard.pages.dev/?ref=contact');
     }
   });
 
@@ -117,6 +120,7 @@ describe('weather reminder storage and sending', () => {
     expect(await sendDueReminders(env, Date.UTC(2026, 11, 15, 11, 58), deps)).toBe(0);
     expect(await sendDueReminders(env, Date.UTC(2026, 11, 15, 12, 0), deps)).toBe(1);
     expect(sent[0]).toContain('Forecast for 16.12');
+    expect(sent[0]).toContain('https://alatoo-guard.pages.dev/?ref=contact');
     expect(await sendDueReminders(env, Date.UTC(2026, 11, 15, 12, 2), deps)).toBe(0);
 
     await sendDueReminders(env, Date.UTC(2026, 11, 18, 12), deps);
