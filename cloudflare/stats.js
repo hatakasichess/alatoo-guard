@@ -24,6 +24,10 @@ export const COUNT_KEYS = [
   'open_lang_ky',
   'open_lang_ru',
   'open_lang_en',
+  'track_started',
+  'open_ref_contact',
+  'open_ref_digest',
+  'open_ref_page',
   'route_check_submitted',
   'route_proposal_submitted',
   'rate_limited'
@@ -109,6 +113,8 @@ export function buildWeeklySummary(fromDate, toDate, counts, snapshot, title = '
     `📱 Открывали приложение (устройств за день, сумма): Android ${c('open_android')}, сайт ${c('open_web')}` +
       (c('open_ios') ? `, iPhone ${c('open_ios')}` : '') +
       ` · языки: кырг. ${c('open_lang_ky')}, рус. ${c('open_lang_ru')}, англ. ${c('open_lang_en')}`,
+    `🥾 Походы: записывали трек (устройств за день, сумма) ${c('track_started')}, запускали таймер ${c('timer_started')}`,
+    `🔗 Пришли по ссылке: от бота близким ${c('open_ref_contact')}, из пятничной сводки ${c('open_ref_digest')}, со страниц маршрутов ${c('open_ref_page')}`,
     `🐞 Сбои в приложении: ${c('app_error')}`,
     ...(c('rate_limited') ? [`🛡 Упёрлись в лимит частоты (адресов за день, сумма): ${c('rate_limited')}`] : []),
     `👥 Писали боту за всё время: ${snapshot.botUsers}, активных таймеров сейчас: ${snapshot.activeTimers}`

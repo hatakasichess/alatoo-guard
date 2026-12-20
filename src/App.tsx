@@ -47,6 +47,7 @@ import {
   submitCommunityReport
 } from './services/cloudSync';
 import { flushPendingTimerChanges, sendTimerChange } from './services/timerSync';
+import { sendAppEvent } from './services/dailyPing';
 import {
   isNativeApp,
   startNativeBackgroundGps,
@@ -913,6 +914,7 @@ export function App() {
                   lastLoggedAtRef.current = 0;
                   // off-trail / turn-back alerts must reach the user with the screen off
                   void requestAlertPermission();
+                  sendAppEvent({ event: 'track_started' });
                 }
                 setIsTracking((prev) => !prev);
               }}

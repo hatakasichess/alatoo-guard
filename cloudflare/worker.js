@@ -1815,6 +1815,8 @@ function routeCheckDeps() {
 
 const PING_PLATFORMS = ['web', 'android', 'ios'];
 const PING_LANGS = ['ky', 'ru', 'en'];
+/** Where an opening came from (?ref= on the link): the bot to a contact, the weekend digest, a route page. */
+export const PING_REFS = ['contact', 'digest', 'page'];
 
 /**
  * POST /api/ping: the app says once a day that it was opened, with its platform and language.
@@ -1833,12 +1835,22 @@ async function handlePing(request, env) {
     return jsonResponse(request, { ok: false, error: 'Invalid ping' }, 400);
   }
   const lang = PING_LANGS.includes(body?.lang) ? body.lang : null;
+  // Optional event instead of the daily opening, also at most once a day per device:
+  // a GPS track started (a hike), or the app opened from a link with ?ref=.
+  let event = null;
+  if (body?.event === 'track_started') event = 'track_started';
+  else if (body?.event === 'ref' && PING_REFS.includes(body?.ref)) event = `open_ref_${body.ref}`;
+  else if (body?.event !== undefined) return jsonResponse(request, { ok: false, error: 'Invalid ping' }, 400);
   const now = Date.now();
   const ipHash = await getClientIpHash(request, 'alatoo-ping-v1');
   const perIp = await consumeRateLimit(env.DB, `ping-ip:${ipHash}`, 200, 24 * 3600 * 1000, now);
   if (perIp.allowed) {
-    await bumpCount(env.DB, `open_${platform}`, now);
-    if (lang) await bumpCount(env.DB, `open_lang_${lang}`, now);
+    if (event) {
+      await bumpCount(env.DB, event, now);
+    } else {
+      await bumpCount(env.DB, `open_${platform}`, now);
+      if (lang) await bumpCount(env.DB, `open_lang_${lang}`, now);
+    }
   }
   return jsonResponse(request, { ok: true });
 }
