@@ -38,6 +38,8 @@ import {
   hikerLinkCode,
   linkHiker,
   listWatchers,
+  listWatcherEntries,
+  firstName,
   parseHikerStart,
   sendHikerReminders,
   watchedSessionsWhere
@@ -337,6 +339,9 @@ export const BOT_I18N = {
     noCoords: 'нет: телефон не передал GPS. Начало маршрута — на странице тревоги',
     watchConnectedDesc:
       'Если турист не отметится до этого времени, бот автоматически пришлёт вам тревогу, фото и последние координаты (даже если телефон в горах сядет).',
+    organizerLabel: '👥 <b>Организатор группы:</b>',
+    groupWatchConnectedDesc:
+      'Если группа не вернётся к этому времени, бот пришлёт вам тревогу с последними координатами и страницей для спасателей. До тревоги подробности похода видят только организатор и его близкие.',
     statusEmpty:
       '📭 У вас пока нет активных или недавних маршрутов для отслеживания.\n\nЧтобы отслеживать выход: попросите туриста нажать «Подключить авто-тревогу» в приложении и прислать ссылку вам.',
     statusHeader: '📊 <b>Отслеживаемые маршруты</b>',
@@ -443,6 +448,9 @@ export const BOT_I18N = {
     noCoords: 'жок: телефон GPS жөнөткөн жок. Маршруттун башталышы — тревога баракчасында',
     watchConnectedDesc:
       'Эгер турист белгиленген убакытка чейин белги бербесе, бот сизге авто-тревога, сүрөт жана акыркы координаттарды жөнөтөт (телефону өчүп калса да).',
+    organizerLabel: '👥 <b>Топтун уюштуруучусу:</b>',
+    groupWatchConnectedDesc:
+      'Топ ушул убакытка чейин кайтпаса, бот сизге акыркы координаттар жана куткаруучулар үчүн баракча менен тревога жөнөтөт. Тревогага чейин жүрүштүн толук маалыматын уюштуруучу жана анын жакындары гана көрөт.',
     statusEmpty:
       '📭 Азырынча сиз байкап жаткан активдүү же жакынкы маршруттар жок.\n\nКөзөмөлдү кошуу үчүн турист колдонмодогу Telegram шилтемесин сизге жөнөтсүн.',
     statusHeader: '📊 <b>Байкалып жаткан маршруттар</b>',
@@ -549,6 +557,9 @@ export const BOT_I18N = {
     noCoords: 'none: the phone sent no GPS. The start of the route is on the alarm page',
     watchConnectedDesc:
       'If the hiker does not check in before the deadline, this bot will automatically send you an overdue alert, gear notes, and last GPS location (even if their phone runs out of battery).',
+    organizerLabel: '👥 <b>Group organizer:</b>',
+    groupWatchConnectedDesc:
+      'If the group is not back by then, the bot will send you the alarm with the last position and the page for rescuers. Until an alarm only the organizer and their own contacts see the hike details.',
     statusEmpty:
       '📭 No active or recent hikes linked to your account yet.\n\nTo monitor a hike: ask the hiker to tap “Connect Auto-Alert” in AlaToo Guard and send you the bot link.',
     statusHeader: '📊 <b>Monitored Hikes</b>',
@@ -1103,13 +1114,14 @@ export function buildSubScreenMarkup(lang, screen, appBaseUrl) {
   };
 }
 
-export function buildWatchKeyboard(lang, token, appBaseUrl, includeMenuButton = false) {
+/** limited: the token is the group's code, which opens no rescue page. */
+export function buildWatchKeyboard(lang, token, appBaseUrl, includeMenuButton = false, limited = false) {
   const l = normalizeLang(lang);
   const loc = BOT_I18N[l];
   const langScreen = token && token.length <= 50 ? `w:${token}` : 'status';
   const rows = [
     [
-      { text: loc.btnRescueCard, url: `${appBaseUrl}/#/rescue/${token}` },
+      ...(limited ? [] : [{ text: loc.btnRescueCard, url: `${appBaseUrl}/#/rescue/${token}` }]),
       { text: loc.btnRefresh, callback_data: `watch_chk:${token}` }
     ],
     buildLanguageSelectorRow(l, langScreen)
@@ -1139,7 +1151,7 @@ export function buildWelcomeMessage({ lang, usernameLower, chatId }) {
   ].join('\n');
 }
 
-export function buildWatchConnectedMessage({ lang, session, token, appBaseUrl, now = Date.now() }) {
+export function buildWatchConnectedMessage({ lang, session, token, appBaseUrl, now = Date.now(), viaGroup = false }) {
   const l = normalizeLang(lang);
   const loc = BOT_I18N[l];
   const routeLabel = resolveRouteLabel(session.route_id, session.route_name);
@@ -1148,6 +1160,19 @@ export function buildWatchConnectedMessage({ lang, session, token, appBaseUrl, n
     remainingMs >= 0
       ? `${loc.remainingLabel} ${escapeHtml(formatDurationShort(remainingMs, l))}`
       : `${loc.overdueByLabel} ${escapeHtml(formatDurationShort(remainingMs, l))}`;
+
+  if (viaGroup) {
+    return [
+      loc.watchConnectedTitle,
+      '',
+      `${loc.organizerLabel} ${escapeHtml(firstName(session.hiker_name))}`,
+      `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
+      `${loc.deadlineLabel} ${escapeHtml(formatDeadlineBishkek(session.deadline_at))}`,
+      timeRow,
+      '',
+      loc.groupWatchConnectedDesc
+    ].join('\n');
+  }
 
   return [
     loc.watchConnectedTitle,
@@ -1255,6 +1280,17 @@ export function buildStatusSummary(rows, lang, appBaseUrl, now = Date.now(), wat
     const statusBadge = loc.statusLabels[effectiveStatus] ?? effectiveStatus;
     const routeLabel = resolveRouteLabel(row.route_id, row.route_name);
     const remainingMs = Number(row.deadline_at) - now;
+    // Watching with the group's code: details only once the alarm is due.
+    if (row.via_group && effectiveStatus !== 'overdue') {
+      lines.push(
+        `${statusBadge} — ${loc.organizerLabel} <b>${escapeHtml(firstName(row.hiker_name))}</b>`,
+        `🏔 ${escapeHtml(routeLabel)}`,
+        `⏰ ${escapeHtml(formatDeadlineBishkek(row.deadline_at))}` +
+          (effectiveStatus === 'active' ? ` (${escapeHtml(formatDurationShort(remainingMs, l))})` : ''),
+        ''
+      );
+      continue;
+    }
     const gpsText =
       row.last_lat !== null && row.last_lon !== null
         ? `<a href="https://maps.google.com/?q=${row.last_lat},${row.last_lon}">${Number(row.last_lat).toFixed(5)}, ${Number(row.last_lon).toFixed(5)}</a>`
@@ -1276,8 +1312,10 @@ export function buildStatusSummary(rows, lang, appBaseUrl, now = Date.now(), wat
   lines.push(refreshedLine);
 
   const primary = rows[0];
+  const primaryOverdue = primary.status === 'overdue' || (primary.status === 'active' && now > Number(primary.deadline_at));
+  const primaryLimited = Boolean(primary.via_group) && !primaryOverdue;
   buttons.push([
-    { text: loc.btnRescueCard, url: `${appBaseUrl}/#/rescue/${primary.rescue_token}` },
+    ...(primaryLimited ? [] : [{ text: loc.btnRescueCard, url: `${appBaseUrl}/#/rescue/${primary.rescue_token}` }]),
     { text: loc.btnRefresh, callback_data: watchToken ? `watch_chk:${watchToken}` : 'menu:status' }
   ]);
   buttons.push([{ text: loc.btnBackMenu, callback_data: 'menu:home' }]);
@@ -1317,18 +1355,20 @@ async function renderBotScreen({
   }
 
   if (screen === 'w' && extraToken) {
+    await ensureGroupSize(db);
     const session = await db
       .prepare(
         `SELECT rescue_token, route_id, route_name, hiker_name, clothing_desc, status,
                 deadline_at, last_lat, last_lon
          FROM safety_sessions
-         WHERE rescue_token = ? AND expires_at > ?`
+         WHERE (rescue_token = ? OR group_token = ?) AND expires_at > ?`
       )
-      .bind(extraToken, now)
+      .bind(extraToken, extraToken, now)
       .first();
 
     if (session) {
-      return buildStatusSummary([session], l, appBaseUrl, now, extraToken);
+      const viaGroup = session.rescue_token !== extraToken;
+      return buildStatusSummary([{ ...session, via_group: viaGroup ? 1 : 0 }], l, appBaseUrl, now, extraToken);
     }
     return {
       text: loc.watchNotFound,
@@ -1396,6 +1436,11 @@ async function handleCreateSession(request, env, ctx) {
   const editSecret = String(body.editSecret ?? '').trim();
   const rescueToken = String(body.rescueToken ?? '').trim();
   const routeId = String(body.routeId ?? '').trim();
+  // The group's invite code: opens the limited group view, never the rescue page.
+  const groupToken = body.groupToken == null ? null : String(body.groupToken).trim();
+  if (groupToken !== null && (!/^[A-Za-z0-9_-]{12,64}$/.test(groupToken) || groupToken === rescueToken)) {
+    return jsonResponse(request, { ok: false, error: 'Invalid group token' }, 400);
+  }
   const groupSize = body.groupSize ?? 1;
   if (!Number.isInteger(groupSize) || groupSize < 1 || groupSize > 30) {
     return jsonResponse(request, { ok: false, error: 'Invalid group size' }, 400);
@@ -1454,8 +1499,8 @@ async function handleCreateSession(request, env, ctx) {
     `INSERT INTO safety_sessions (
       id, edit_secret_hash, rescue_token, route_id, route_name, lang, hiker_name, contact_name,
       contact_channel, telegram_chat_id, clothing_desc, photo_data_url, status,
-      deadline_at, last_lat, last_lon, last_alt, last_updated_at, expires_at, created_at, group_size
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)`
+      deadline_at, last_lat, last_lon, last_alt, last_updated_at, expires_at, created_at, group_size, group_token
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       id,
@@ -1477,7 +1522,8 @@ async function handleCreateSession(request, env, ctx) {
       now,
       expiresAt,
       now,
-      groupSize
+      groupSize,
+      groupToken
     )
     .run();
   await bumpCount(env.DB, 'timer_started', now);
@@ -1544,7 +1590,7 @@ async function handleTestAlert(request, env, sessionId) {
   if (!(await timingSafeEqualStr(await sha256Hex(providedSecret), row.edit_secret_hash))) {
     return jsonResponse(request, { ok: false, error: 'Unauthorized' }, 401);
   }
-  const watchers = await listWatchers(env.DB, row);
+  const watchers = await listWatcherEntries(env.DB, row);
   if (watchers.length === 0 || !env.TELEGRAM_BOT_TOKEN) {
     return jsonResponse(request, { ok: false, error: 'not_linked' }, 409);
   }
@@ -1554,10 +1600,10 @@ async function handleTestAlert(request, env, sessionId) {
     return jsonResponse(request, { ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(rl.retryAfterSec) });
   }
   let reached = 0;
-  for (const chatId of watchers) {
+  for (const { chatId, viaGroup } of watchers) {
     const lang = await getSubscriberLang(env.DB, chatId, row.lang);
     const text = TEST_ALERT_I18N[lang](
-      escapeHtml(row.hiker_name),
+      escapeHtml(viaGroup ? firstName(row.hiker_name) : row.hiker_name),
       escapeHtml(resolveRouteLabel(row.route_id, row.route_name)),
       escapeHtml(formatDeadlineBishkek(row.deadline_at))
     );
@@ -1589,13 +1635,15 @@ async function notifySessionChange(env, ctx, row, nextStatus, nextDeadline) {
   const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
   const contactUrl = `${appBaseUrl.replace(/\/+$/, '')}/?ref=contact`;
   const routeLabel = resolveRouteLabel(row.route_id, row.route_name);
-  for (const chatId of await listWatchers(env.DB, row)) {
+  for (const { chatId, viaGroup } of await listWatcherEntries(env.DB, row)) {
     const recipientLang = await getSubscriberLang(env.DB, chatId, row.lang);
     const loc = BOT_I18N[recipientLang];
+    // A group member's relatives know the organizer by first name only and get no rescue page.
+    const name = viaGroup ? firstName(row.hiker_name) : row.hiker_name;
     if (nextStatus === 'checked_in' && row.status !== 'checked_in') {
       const msg = [
         loc.sessionCheckedInTitle,
-        loc.sessionCheckedInBody(row.hiker_name),
+        loc.sessionCheckedInBody(name),
         `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
         '',
         loc.planOwnHikeInvite(contactUrl)
@@ -1604,7 +1652,7 @@ async function notifySessionChange(env, ctx, row, nextStatus, nextDeadline) {
     } else if (nextStatus === 'cancelled' && row.status !== 'cancelled') {
       const msg = [
         loc.sessionCancelledTitle,
-        loc.sessionCancelledBody(row.hiker_name),
+        loc.sessionCancelledBody(name),
         `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
         '',
         loc.planOwnHikeInvite(contactUrl)
@@ -1613,14 +1661,21 @@ async function notifySessionChange(env, ctx, row, nextStatus, nextDeadline) {
     } else if (nextStatus === 'active' && nextDeadline > Number(row.deadline_at) + 60000) {
       const msg = [
         loc.sessionExtendedTitle,
-        `${loc.hikerLabel} ${escapeHtml(row.hiker_name)}`,
+        `${viaGroup ? loc.organizerLabel : loc.hikerLabel} ${escapeHtml(name)}`,
         `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
         `${loc.deadlineLabel} ${escapeHtml(formatDeadlineBishkek(nextDeadline))}`,
         '',
         loc.sessionExtendedDesc
       ].join('\n');
       ctx.waitUntil(
-        sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, msg, buildWatchKeyboard(recipientLang, row.rescue_token, appBaseUrl, false))
+        sendTelegramMessage(
+          env.TELEGRAM_BOT_TOKEN,
+          chatId,
+          msg,
+          viaGroup
+            ? row.group_token ? buildWatchKeyboard(recipientLang, row.group_token, appBaseUrl, false, true) : undefined
+            : buildWatchKeyboard(recipientLang, row.rescue_token, appBaseUrl, false)
+        )
       );
     }
   }
@@ -1683,19 +1738,20 @@ async function handleGetGroup(request, env, token) {
   if (!limit.allowed) {
     return jsonResponse(request, { ok: false }, 429, { 'Retry-After': String(limit.retryAfterSec) });
   }
+  await ensureGroupSize(env.DB);
+  // Invites sent before the group had its own code carried the rescue token.
   const row = await env.DB.prepare(
     `SELECT route_id, route_name, hiker_name, deadline_at, status FROM safety_sessions
-     WHERE rescue_token = ? AND expires_at > ?`
-  ).bind(token, now).first();
+     WHERE (group_token = ? OR (group_token IS NULL AND rescue_token = ?)) AND expires_at > ?`
+  ).bind(token, token, now).first();
   if (!row) return jsonResponse(request, { ok: false }, 404);
 
-  const first = row.hiker_name.trim().split(/\s+/)[0];
   return jsonResponse(request, {
     ok: true,
     session: {
       routeId: row.route_id,
       routeName: row.route_name,
-      organizer: /^[\p{L}\p{M}’'-]+$/u.test(first) ? first : '—',
+      organizer: firstName(row.hiker_name),
       deadlineAt: row.deadline_at,
       status: row.status === 'active' && now > row.deadline_at ? 'overdue' : row.status
     }
@@ -2172,13 +2228,16 @@ async function fetchLinkedSessions(db, chatId, now) {
   const { results } = await db
     .prepare(
       `SELECT rescue_token, route_id, route_name, hiker_name, clothing_desc, status,
-              deadline_at, last_lat, last_lon
+              deadline_at, last_lat, last_lon,
+              CASE WHEN telegram_chat_id = ? THEN 0 ELSE COALESCE(
+                (SELECT MIN(via_group) FROM session_watchers w WHERE w.session_id = safety_sessions.id AND w.chat_id = ?), 0
+              ) END AS via_group
        FROM safety_sessions
        WHERE ${watchedSessionsWhere()} AND expires_at > ?
        ORDER BY created_at DESC
        LIMIT 5`
     )
-    .bind(String(chatId), String(chatId), now)
+    .bind(String(chatId), String(chatId), String(chatId), String(chatId), now)
     .all();
   return results || [];
 }
@@ -2691,15 +2750,16 @@ async function handleTelegramWebhook(request, env, ctx) {
     const { token } = watchParsed;
     await ensureGroupSize(env.DB);
     const session = await env.DB.prepare(
-      `SELECT id, telegram_chat_id, group_size, hiker_name, route_id, route_name, clothing_desc, deadline_at
+      `SELECT id, telegram_chat_id, group_size, hiker_name, route_id, route_name, clothing_desc, deadline_at, rescue_token
        FROM safety_sessions
-       WHERE rescue_token = ? AND expires_at > ?`
+       WHERE (rescue_token = ? OR group_token = ?) AND expires_at > ?`
     )
-      .bind(token, now)
+      .bind(token, token, now)
       .first();
 
     if (session) {
-      const added = await addWatcher(env.DB, session, chatId, now);
+      const viaGroup = session.rescue_token !== token;
+      const added = await addWatcher(env.DB, session, chatId, now, viaGroup);
       if (added === 'full') {
         ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, HIKER_I18N[resolvedLang].watchFull(watcherLimit(session))));
         return jsonResponse(request, { ok: true });
@@ -2710,14 +2770,15 @@ async function handleTelegramWebhook(request, env, ctx) {
         session,
         token,
         appBaseUrl,
-        now
+        now,
+        viaGroup
       });
       ctx.waitUntil(
         sendTelegramMessage(
           env.TELEGRAM_BOT_TOKEN,
           chatId,
           reply,
-          buildWatchKeyboard(resolvedLang, token, appBaseUrl, true)
+          buildWatchKeyboard(resolvedLang, token, appBaseUrl, true, viaGroup)
         )
       );
       return jsonResponse(request, { ok: true });

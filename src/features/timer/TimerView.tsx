@@ -264,6 +264,7 @@ export function TimerView({
       id: crypto.randomUUID(),
       editSecret: `${crypto.randomUUID()}-${crypto.randomUUID()}`,
       token: crypto.randomUUID().replace(/-/g, '').slice(0, 16),
+      groupToken: crypto.randomUUID().replace(/-/g, '').slice(0, 16),
       routeId: route.id,
       routeName: route.name[lang],
       hikerName: hikerName.trim(),
@@ -507,10 +508,10 @@ export function TimerView({
 
         <MedicalCardPanel t={tMedical} lang={lang} />
 
-        {activeTimer.syncedToCloud && !isOverdue && activeTimer.status === 'active' && (
+        {activeTimer.syncedToCloud && activeTimer.groupToken && !isOverdue && activeTimer.status === 'active' && (
           <div className="surface-card p-4">
             <GroupShare label={t.inviteGroup} copied={t.copied}
-              url={`${publicAppOrigin()}/?ref=group&lang=${lang}#/group/${activeTimer.token}`} />
+              url={`${publicAppOrigin()}/?ref=group&lang=${lang}#/group/${activeTimer.groupToken}`} />
             <p className="mt-2 text-xs text-slate-400">{t.groupPrivacy}</p>
           </div>
         )}

@@ -11,34 +11,54 @@ export function watcherLimit(row) {
 
 const migrated = new WeakSet();
 
+async function ensureColumn(db, table, column, type) {
+  const hasColumn = async () => (await db.prepare(`PRAGMA table_info(${table})`).all())
+    .results.some((c) => c.name === column);
+  if (await hasColumn()) return;
+  try {
+    await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`).run();
+  } catch (error) {
+    // Another isolate may have migrated the table concurrently.
+    if (!(await hasColumn())) throw error;
+  }
+}
+
+/** Columns added to safety_sessions after launch: group size and the group's own invite code. */
 export async function ensureGroupSize(db) {
   if (migrated.has(db)) return;
-  const hasColumn = async () => (await db.prepare('PRAGMA table_info(safety_sessions)').all())
-    .results.some((column) => column.name === 'group_size');
-  if (!(await hasColumn())) {
-    try {
-      await db.prepare('ALTER TABLE safety_sessions ADD COLUMN group_size INTEGER').run();
-    } catch (error) {
-      // Another isolate may have migrated the table concurrently.
-      if (!(await hasColumn())) throw error;
-    }
-  }
+  await ensureColumn(db, 'safety_sessions', 'group_size', 'INTEGER');
+  await ensureColumn(db, 'safety_sessions', 'group_token', 'TEXT');
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_sessions_group_token ON safety_sessions (group_token)').run();
   migrated.add(db);
 }
+
+/** "Aibek Toktosunov" -> "Aibek": all that people with the group link see before an alarm. */
+export function firstName(name) {
+  const first = String(name ?? '').trim().split(/\s+/)[0];
+  return /^[\p{L}\p{M}’'-]+$/u.test(first) ? first : '—';
+}
+
 export const HIKER_REMIND_BEFORE_MS = 30 * 60 * 1000;
 const EXTEND_MS = 60 * 60 * 1000;
 
+const peopleMigrated = new WeakSet();
+
 export async function ensurePeopleTables(db) {
+  if (peopleMigrated.has(db)) return;
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS session_watchers (
         session_id TEXT NOT NULL,
         chat_id TEXT NOT NULL,
         created_at INTEGER NOT NULL,
+        via_group INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (session_id, chat_id)
       )`
     )
     .run();
+  // Joined with the group's code (a member's family): until the alarm they see only the organizer's
+  // first name, the route and the deadline, not the clothes, the position or the rescue page.
+  await ensureColumn(db, 'session_watchers', 'via_group', 'INTEGER NOT NULL DEFAULT 0');
   await db
     .prepare(
       `CREATE TABLE IF NOT EXISTS session_hikers (
@@ -49,34 +69,51 @@ export async function ensurePeopleTables(db) {
       )`
     )
     .run();
+  peopleMigrated.add(db);
+}
+
+/** Everyone who gets the alarm, the first contact first; viaGroup: joined only with the group's code. */
+export async function listWatcherEntries(db, row) {
+  await ensurePeopleTables(db);
+  const { results } = await db
+    .prepare('SELECT chat_id, via_group FROM session_watchers WHERE session_id = ? ORDER BY created_at')
+    .bind(row.id)
+    .all();
+  const entries = new Map();
+  if (row.telegram_chat_id) entries.set(String(row.telegram_chat_id), false);
+  for (const r of results ?? []) {
+    const id = String(r.chat_id);
+    entries.set(id, entries.has(id) ? entries.get(id) && Boolean(r.via_group) : Boolean(r.via_group));
+  }
+  return [...entries].map(([chatId, viaGroup]) => ({ chatId, viaGroup }));
 }
 
 /** Chat ids that get the alarm: the first contact (kept in safety_sessions) and the others. */
 export async function listWatchers(db, row) {
-  await ensurePeopleTables(db);
-  const { results } = await db
-    .prepare('SELECT chat_id FROM session_watchers WHERE session_id = ? ORDER BY created_at')
-    .bind(row.id)
-    .all();
-  const ids = [row.telegram_chat_id, ...(results ?? []).map((r) => r.chat_id)].filter(Boolean).map(String);
-  return [...new Set(ids)];
+  return (await listWatcherEntries(db, row)).map((e) => e.chatId);
 }
 
 /** 'added' | 'already' | 'full' */
-export async function addWatcher(db, row, chatId, nowMs) {
+export async function addWatcher(db, row, chatId, nowMs, viaGroup = false) {
   await ensurePeopleTables(db);
   // Count inside the insert so simultaneous joins cannot exceed the cap.
   const result = await db.prepare(
-    `INSERT OR IGNORE INTO session_watchers (session_id, chat_id, created_at)
-     SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM (
+    `INSERT OR IGNORE INTO session_watchers (session_id, chat_id, created_at, via_group)
+     SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM (
        SELECT chat_id FROM session_watchers WHERE session_id = ?
        UNION SELECT telegram_chat_id FROM safety_sessions WHERE id = ? AND telegram_chat_id IS NOT NULL
      )) < ?`
-  ).bind(row.id, String(chatId), nowMs, row.id, row.id, watcherLimit(row)).run();
+  ).bind(row.id, String(chatId), nowMs, viaGroup ? 1 : 0, row.id, row.id, watcherLimit(row)).run();
   if (!result.meta.changes) {
-    return (await listWatchers(db, row)).includes(String(chatId)) ? 'already' : 'full';
+    const already = (await listWatchers(db, row)).includes(String(chatId));
+    // A group member's relative who later gets the organizer's own link sees everything.
+    if (already && !viaGroup) {
+      await db.prepare('UPDATE session_watchers SET via_group = 0 WHERE session_id = ? AND chat_id = ?').bind(row.id, String(chatId)).run();
+    }
+    return already ? 'already' : 'full';
   }
-  if (!row.telegram_chat_id) {
+  // safety_sessions.telegram_chat_id is the organizer's own contact: never someone from the group link.
+  if (!row.telegram_chat_id && !viaGroup) {
     await db.prepare('UPDATE safety_sessions SET telegram_chat_id = ? WHERE id = ? AND telegram_chat_id IS NULL').bind(String(chatId), row.id).run();
   }
   return 'added';

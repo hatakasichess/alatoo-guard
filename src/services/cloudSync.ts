@@ -67,6 +67,7 @@ export async function createCloudSession(
         id: timer.id,
         editSecret: timer.editSecret,
         rescueToken: timer.token,
+        groupToken: timer.groupToken,
         routeId: timer.routeId,
         routeName: meta?.routeName ?? timer.routeName ?? undefined,
         lang: meta?.lang ?? undefined,

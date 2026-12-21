@@ -298,6 +298,66 @@ describe('group hikes', () => {
     expect((await call('GET', path)).status).toBe(404);
   });
 
+  it('the group code opens only the group view; its watchers see details once the alarm is due', async () => {
+    // A database from before the group code: the columns are added on first use.
+    env.DB.sqlite.exec('DROP INDEX idx_sessions_group_token; ALTER TABLE safety_sessions DROP COLUMN group_token; ALTER TABLE session_watchers DROP COLUMN via_group');
+    const hike = session({ groupSize: 4, groupToken: 'group-token-1', hikerName: 'Айбек Тестов', contactChannel: '' });
+    expect((await call('POST', '/api/sessions', hike)).status).toBe(200);
+    expect((await call('GET', '/api/group/group-token-1')).json.session).toMatchObject({ organizer: 'Айбек', status: 'active' });
+    expect((await call('GET', '/api/group/rescue-token-1')).status).toBe(404);
+    expect((await call('GET', '/api/rescue/group-token-1')).status).toBe(404);
+
+    const secret = /Тестов|Красная куртка|42\.556|rescue-token-1|#\/rescue/;
+    const lastTo = (chatId: string) => {
+      const msg = calls.filter(c => c.chatId === chatId && /sendMessage|editMessageText/.test(c.method)).at(-1)!;
+      return msg.text + JSON.stringify(msg.body.reply_markup ?? '');
+    };
+    // A member's mother connects with the group code.
+    await botReceives(601, 'aunt', '/start watch_group-token-1_ru');
+    expect(lastTo('601')).toContain('Организатор группы:</b> Айбек');
+    expect(lastTo('601')).not.toMatch(secret);
+    const linked = env.DB.sqlite.prepare('SELECT telegram_chat_id FROM safety_sessions WHERE id = ?').get('sess-1') as { telegram_chat_id: string | null };
+    expect(linked.telegram_chat_id).toBeNull();
+    expect((await call('GET', '/api/rescue/rescue-token-1')).json.session).toMatchObject({ watchers: 1 });
+
+    await botReceives(601, 'aunt', '/status');
+    expect(lastTo('601')).toContain('Айбек');
+    expect(lastTo('601')).not.toMatch(secret);
+    await botTaps(601, 'watch_chk:group-token-1');
+    expect(lastTo('601')).toContain('Айбек');
+    expect(lastTo('601')).not.toMatch(secret);
+
+    // The organizer extends the deadline and checks the connection: first name only, no rescue page.
+    const extended = START + 2 * 3600_000;
+    await call('PATCH', '/api/sessions/sess-1', { deadlineAt: extended }, { 'X-Edit-Secret': 'secret-1' });
+    expect(lastTo('601')).toContain('продлено');
+    expect(lastTo('601')).toContain('Айбек');
+    expect(lastTo('601')).not.toMatch(secret);
+    await call('POST', '/api/sessions/sess-1/test-alert', {}, { 'X-Edit-Secret': 'secret-1' });
+    expect(lastTo('601')).toContain('ПРОВЕРКА');
+    expect(lastTo('601')).not.toMatch(secret);
+
+    // Someone with the organizer's own link sees everything, even if they joined with the group code first.
+    await botReceives(602, 'brother', '/start watch_group-token-1_ru');
+    await botReceives(602, 'brother', '/start watch_rescue-token-1_ru');
+    await botReceives(602, 'brother', '/status');
+    expect(lastTo('602')).toContain('Красная куртка');
+
+    // The group is late: the alarm reaches the group watcher with everything rescuers need.
+    vi.setSystemTime(extended + 2 * 60_000);
+    calls = [];
+    await runCron();
+    const alarm = sentTo('601')[0];
+    expect(alarm.text).toContain('Красная куртка');
+    expect(alarm.text + JSON.stringify(alarm.body.reply_markup)).toContain('/#/rescue/rescue-token-1');
+    await botReceives(601, 'aunt', '/status');
+    expect(lastTo('601')).toContain('Тестов');
+  });
+
+  it.each(['short', 'rescue-token-1', 'with spaces in it'])('rejects group code %s', async groupToken => {
+    expect((await call('POST', '/api/sessions', session({ groupToken }))).status).toBe(400);
+  });
+
   it('rate limits lookups even when the token is unknown', async () => {
     for (let i = 0; i < 60; i++) {
       expect((await call('GET', '/api/group/unknown-token-' + i)).status).toBe(404);

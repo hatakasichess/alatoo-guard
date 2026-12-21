@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS safety_sessions (
   lang TEXT NOT NULL DEFAULT 'ru',
   hiker_name TEXT NOT NULL,
   group_size INTEGER,
+  -- The group's invite code (/#/group/<code>): opens the limited group view, never the rescue page.
+  group_token TEXT,
   contact_name TEXT NOT NULL,
   contact_channel TEXT NOT NULL DEFAULT '',
   telegram_chat_id TEXT,
@@ -33,6 +35,9 @@ CREATE INDEX IF NOT EXISTS idx_sessions_overdue
 
 CREATE INDEX IF NOT EXISTS idx_sessions_token
   ON safety_sessions (rescue_token);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_group_token
+  ON safety_sessions (group_token);
 
 CREATE TABLE IF NOT EXISTS telegram_subscribers (
   chat_id TEXT PRIMARY KEY,
@@ -124,6 +129,8 @@ CREATE TABLE IF NOT EXISTS session_watchers (
   session_id TEXT NOT NULL,
   chat_id TEXT NOT NULL,
   created_at INTEGER NOT NULL,
+  -- 1: joined with the group's code; sees only the organizer's first name, route and deadline until an alarm.
+  via_group INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (session_id, chat_id)
 );
 

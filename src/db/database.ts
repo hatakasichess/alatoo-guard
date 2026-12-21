@@ -17,6 +17,8 @@ export interface SafetyTimerRecord {
   id: string;
   editSecret?: string;
   token: string;
+  /** The group's invite code: opens only the limited group view, never the rescue page. */
+  groupToken?: string;
   routeId: string;
   routeName?: string;
   hikerName: string;

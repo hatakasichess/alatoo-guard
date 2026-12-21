@@ -5,6 +5,7 @@ test.use({ serviceWorkers: 'block' });
 
 test('organizer shares a limited group view and a participant shares the watch link', async ({ page }) => {
   let token = '';
+  let rescueToken = '';
   let size = 0;
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', {
@@ -17,7 +18,8 @@ test('organizer shares a limited group view and a participant shares the watch l
     } }));
     await page.route('**/api/sessions', r => {
       const body = r.request().postDataJSON();
-      token = body.rescueToken;
+      token = body.groupToken;
+      rescueToken = body.rescueToken;
       size = body.groupSize;
       return r.fulfill({ json: { ok: true, telegramLinked: false } });
     });
@@ -34,7 +36,10 @@ test('organizer shares a limited group view and a participant shares the watch l
   expect(size).toBe(7);
   const shared = () => page.evaluate(() => sessionStorage.getItem('shared'));
   const invite = await shared();
+  expect(token).toMatch(/^[0-9a-f]{16}$/);
+  expect(token).not.toBe(rescueToken);
   expect(invite).toContain(`/?ref=group&lang=ru#/group/${token}`);
+  expect(invite).not.toContain(rescueToken);
 
   let rescueRequests = 0;
   await page.route('**/api/rescue/**', r => {
