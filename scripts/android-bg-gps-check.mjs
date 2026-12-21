@@ -6,6 +6,8 @@
 //   2. Doze: unplugged and forced into deep idle, as a phone lying still in a backpack;
 //   3. Google Play services killed and restarted (they update themselves now and then), which
 //      also restarts the fused location the GPS plugin relies on.
+// Then the app itself is killed, as Android does to save memory or battery, and opened again a
+// few minutes later: the same track must go on and the app must say how long it was not written.
 //
 //   node scripts/android-bg-gps-check.mjs path/to/app-debug.apk
 //
@@ -18,6 +20,7 @@ import { _android } from '@playwright/test';
 const PKG = 'kg.alatooguard.app';
 const apk = process.argv[2];
 const PHASE_MS = 180_000; // each phase lasts 3 minutes
+const KILLED_MS = 150_000; // the app stays dead longer than the 2 min break worth a notice (trackResume.ts)
 const ECO_TRACK_MS = 30_000; // App.tsx: a track point every 30 s in battery saver
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
@@ -81,15 +84,15 @@ await page.getByText('GPS не чаще раза в 10 с').waitFor({ timeout: 3
 await page.getByRole('button', { name: 'Писать трек' }).click();
 await sleep(20_000);
 
-const readTrack = () =>
-  page.evaluate(
+const readTrack = (p = page) =>
+  p.evaluate(
     () =>
       new Promise((resolve, reject) => {
         const open = indexedDB.open('alatoo-guard-db');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const req = open.result.transaction('breadcrumbs', 'readonly').objectStore('breadcrumbs').getAll();
-          req.onsuccess = () => resolve(req.result.map((b) => ({ t: b.timestamp, lat: b.lat })));
+          req.onsuccess = () => resolve(req.result.map((b) => ({ t: b.timestamp, lat: b.lat, s: b.sessionId })));
           req.onerror = () => reject(req.error);
         };
       })
@@ -139,7 +142,6 @@ await phase('Play services restarted', async () => {
 shell('input', 'keyevent', 'KEYCODE_WAKEUP');
 shell('wm', 'dismiss-keyguard');
 await sleep(5_000);
-clearInterval(walk);
 
 const pidAfter = appPid();
 if (pidAfter !== pidBefore) {
@@ -178,12 +180,47 @@ for (const ph of phases) {
 const first = phases[0];
 if (!first.screenOff) failures.push('the screen did not turn off');
 if (!first.foregroundService) failures.push('no foreground location service while the screen was off');
+
+// Killed by the system mid-recording, opened again by the hiker.
+const trackId = await page.evaluate(() => JSON.parse(localStorage.getItem('alatoo_guard_tracking') ?? 'null')?.sessionId);
+shell('kill', '-9', pidAfter);
+const killedAt = deviceNow();
+await sleep(KILLED_MS);
+shell('am', 'start', '-n', `${PKG}/.MainActivity`);
+const relaunchedAt = deviceNow();
+let page2 = null;
+for (let i = 0; i < 60 && !page2; i++) {
+  const pid = appPid();
+  const view = pid && (await device.webViews()).find((v) => v.pkg() === PKG && String(v.pid()) === pid);
+  if (view) page2 = await view.page();
+  else await sleep(1_000);
+}
+const restart = { trackIdKept: false, pointsAfterReopen: 0, notice: '', foregroundService: false };
+if (!page2) {
+  failures.push('the app did not open again after it was killed');
+} else {
+  await sleep(60_000);
+  restart.trackIdKept =
+    (await page2.evaluate(() => JSON.parse(localStorage.getItem('alatoo_guard_tracking') ?? 'null')?.sessionId)) === trackId;
+  const track = await readTrack(page2);
+  restart.pointsWhileKilled = track.filter((p) => p.t > killedAt && p.t <= relaunchedAt).length;
+  restart.pointsAfterReopen = track.filter((p) => p.t > relaunchedAt && p.s === trackId).length;
+  const notice = page2.getByRole('alert').filter({ hasText: 'Запись трека продолжена' });
+  restart.notice = (await notice.count()) ? (await notice.innerText()).replace(/\s+/g, ' ') : '';
+  restart.foregroundService = /isForeground=true/.test(shell('dumpsys', 'activity', 'services', PKG));
+  if (!trackId || !restart.trackIdKept) failures.push('after the app was killed the track was not resumed');
+  if (restart.pointsAfterReopen < 1) failures.push('no track points after the app was opened again');
+  if (!restart.notice) failures.push('no notice about the break in the track');
+  if (!restart.foregroundService) failures.push('no foreground location service after the app was opened again');
+}
+report.killedAndReopened = restart;
+clearInterval(walk);
 console.log(JSON.stringify(report, null, 2));
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### Background GPS, screen off: 3 phases of ${PHASE_MS / 60_000} min\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n\n` +
+    `### Background GPS, screen off: 3 phases of ${PHASE_MS / 60_000} min, then the app killed and reopened\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n\n` +
       (failures.length ? `**Failed:** ${failures.join('; ')}\n` : 'Passed.\n')
   );
 }
