@@ -16,7 +16,20 @@ const ECO_TRACK_MS = 30_000; // App.tsx: a track point every 30 s in battery sav
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const appPid = () => {
+  try {
+    return adb('shell', 'pidof', PKG);
+  } catch {
+    return '';
+  }
+};
 const deviceNow = () => Number(adb('shell', 'date', '+%s%3N'));
+
+// A fresh emulator updates Google Play services a minute after boot and restarts them; Android
+// then kills every app using them (the GPS plugin uses fused location). Let that pass first.
+const SETTLE_MS = Number(process.env.SETTLE_MS ?? 150_000);
+console.log(`Waiting ${SETTLE_MS / 1000} s for Google Play services to settle`);
+await sleep(SETTLE_MS);
 
 if (apk) adb('install', '-r', '-g', apk);
 for (const perm of [
@@ -75,6 +88,7 @@ const readTrack = () =>
   );
 
 const before = await readTrack();
+const pidBefore = appPid();
 const offAt = deviceNow();
 adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP');
 await sleep(5_000);
@@ -87,6 +101,15 @@ adb('shell', 'wm', 'dismiss-keyguard');
 await sleep(5_000);
 clearInterval(walk);
 
+const pidAfter = appPid();
+if (pidAfter !== pidBefore) {
+  const why = adb('logcat', '-d')
+    .split('\n')
+    .filter((l) => l.includes(PKG) && /Killing|has died|FATAL|ANR/.test(l))
+    .join('\n');
+  console.error(`FAILED: the app process was killed while the screen was off (pid ${pidBefore} -> ${pidAfter || 'none'})\n${why}`);
+  process.exit(1);
+}
 const after = await readTrack();
 const dark = after.filter((p) => p.t > offAt && p.t <= onAt).sort((a, b) => a.t - b.t);
 const gaps = dark.slice(1).map((p, i) => p.t - dark[i].t);
