@@ -270,17 +270,20 @@ export function RescueView({ groupLabel, lang, t, routes, token, onBack }: Rescu
                 </div>
               </div>
 
-              <div className="px-4 py-3">
-                <div className="text-xs text-slate-400">{t.clothing}</div>
-                <div className="text-slate-200 mt-0.5">{record.clothingDesc}</div>
-                {record.photoDataUrl && (
-                  <img
-                    src={record.photoDataUrl}
-                    alt="Hiker clothing"
-                    className="mt-2.5 h-40 w-40 rounded-xl object-cover ring-1 ring-white/15"
-                  />
-                )}
-              </div>
+              {/* The server leaves clothes, photo and position out once the hiker is back */}
+              {(record.clothingDesc || record.photoDataUrl) && (
+                <div className="px-4 py-3">
+                  <div className="text-xs text-slate-400">{t.clothing}</div>
+                  <div className="text-slate-200 mt-0.5">{record.clothingDesc}</div>
+                  {record.photoDataUrl && (
+                    <img
+                      src={record.photoDataUrl}
+                      alt="Hiker clothing"
+                      className="mt-2.5 h-40 w-40 rounded-xl object-cover ring-1 ring-white/15"
+                    />
+                  )}
+                </div>
+              )}
 
               {record.lastLat !== undefined &&
               record.lastLat !== null &&

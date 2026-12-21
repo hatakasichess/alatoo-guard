@@ -879,3 +879,76 @@ describe('new routes from guides and the guide-tracks feed', () => {
     expect(checks[0].track).toHaveLength(30);
   });
 });
+
+describe('the rescue link and what it keeps to itself', () => {
+  it('shows clothes, photo and position while the hiker is out, and none of them once they are back', async () => {
+    await call('POST', '/api/sessions', session());
+    const out = await call('GET', '/api/rescue/rescue-token-1');
+    expect(out.json.session).toMatchObject({
+      clothingDesc: 'Красная куртка, синий рюкзак',
+      photoDataUrl: PHOTO,
+      lastLat: 42.556,
+      contactName: 'Азамат'
+    });
+
+    await call('PATCH', '/api/sessions/sess-1', { status: 'checked_in' }, { 'X-Edit-Secret': 'secret-1' });
+    const res = await worker.fetch(new Request(`${API}/api/rescue/rescue-token-1`, { headers: { 'CF-Connecting-IP': '203.0.113.7' } }), env, ctx);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const back = ((await res.json()) as { session: Record<string, unknown> }).session;
+    expect(back).toMatchObject({
+      status: 'checked_in',
+      hikerName: 'Айбек',
+      clothingDesc: '',
+      photoDataUrl: null,
+      lastLat: null,
+      lastLon: null,
+      lastAlt: null,
+      lastUpdatedAt: null,
+      contactName: ''
+    });
+  });
+
+  it('answers one address 120 times a minute, then asks it to wait', async () => {
+    await call('POST', '/api/sessions', session());
+    for (let i = 0; i < 120; i++) expect((await call('GET', '/api/rescue/rescue-token-1')).status).toBe(200);
+    const limited = await call('GET', '/api/rescue/guessed-token-x');
+    expect(limited.status).toBe(429);
+    // Another address is not affected, and the next minute the first one is back
+    expect((await call('GET', '/api/rescue/rescue-token-1', undefined, { 'CF-Connecting-IP': '198.51.100.9' })).status).toBe(200);
+    vi.setSystemTime(START + 61_000);
+    expect((await call('GET', '/api/rescue/rescue-token-1')).status).toBe(200);
+  });
+
+  it('keeps starting timers past the daily photo cap, without the photo', async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await call('POST', '/api/sessions', session({ id: `s-${i}`, rescueToken: `rescue-token-${i}x`, contactChannel: '' }));
+      expect(res.json).toEqual({ ok: true, telegramLinked: false, invited: false });
+    }
+    const over = await call('POST', '/api/sessions', session({ id: 's-10', rescueToken: 'rescue-token-10x', contactChannel: '' }));
+    expect(over).toEqual({ status: 200, json: { ok: true, telegramLinked: false, invited: false, photoStored: false } });
+    expect((await call('GET', '/api/rescue/rescue-token-10x')).json.session).toMatchObject({
+      photoDataUrl: null,
+      clothingDesc: 'Красная куртка, синий рюкзак'
+    });
+    // A timer without a photo does not count against the cap
+    expect((await call('POST', '/api/sessions', session({ id: 's-11', rescueToken: 'rescue-token-11x', contactChannel: '', photoDataUrl: undefined }))).json).toEqual({
+      ok: true,
+      telegramLinked: false,
+      invited: false
+    });
+    // The cap for everyone: other addresses run into it too
+    for (let i = 0; i < 90; i++) {
+      await call('POST', '/api/sessions', session({ id: `o-${i}`, rescueToken: `other-token-${i}x`, contactChannel: '' }), {
+        'CF-Connecting-IP': `198.51.${Math.floor(i / 9)}.${i % 9}`
+      });
+    }
+    const crowd = await call('POST', '/api/sessions', session({ id: 'o-last', rescueToken: 'other-token-lastx', contactChannel: '' }), {
+      'CF-Connecting-IP': '192.0.2.200'
+    });
+    expect(crowd.json).toMatchObject({ ok: true, photoStored: false });
+    // A day later photos are kept again
+    vi.setSystemTime(START + 24 * 3600_000 + 1);
+    const nextDay = await call('POST', '/api/sessions', session({ id: 's-next', rescueToken: 'rescue-token-nextx', contactChannel: '', deadlineAt: START + 25 * 3600_000 }));
+    expect(nextDay.json).toEqual({ ok: true, telegramLinked: false, invited: false });
+  });
+});

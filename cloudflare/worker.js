@@ -66,6 +66,12 @@ import {
   unsubscribeDigest
 } from './weekendDigest.js';
 
+const DAY_MS = 24 * 3600 * 1000;
+// Clothing photos kept with timers, a day. A week of timers is kept, so at most 100 × 7 photos of
+// up to 350 KB (about 250 MB) even under a flood; a real photo from the app is about 70 KB.
+const PHOTOS_PER_IP_PER_DAY = 10;
+const PHOTOS_PER_DAY = 100;
+
 const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
   'ala-archa-ratsek': 'Ала-Арча — Хижина Рацека (3386 м)',
@@ -1483,6 +1489,16 @@ async function handleCreateSession(request, env, ctx) {
     );
   }
 
+  // Photos are most of the database's size. The app sends about 70 KB; the cap keeps a flood of
+  // 350 KB ones from filling the database, which would stop every new timer. Over the cap the timer
+  // still starts, without the photo (the hiker's phone keeps it).
+  let storedPhoto = photoDataUrl;
+  if (storedPhoto) {
+    const perIp = await consumeRateLimit(env.DB, `photo:${ipHash}`, PHOTOS_PER_IP_PER_DAY, DAY_MS, now);
+    const overall = perIp.allowed ? await consumeRateLimit(env.DB, 'photo:all', PHOTOS_PER_DAY, DAY_MS, now) : perIp;
+    if (!overall.allowed) storedPhoto = null;
+  }
+
   const expiresAt = now + 7 * 24 * 3600 * 1000;
   const editSecretHash = await sha256Hex(editSecret);
   // A contact named by @username or chat id is only invited: they become a recipient once they
@@ -1514,7 +1530,7 @@ async function handleCreateSession(request, env, ctx) {
       contactChannel,
       telegramChatId,
       clothingDesc,
-      photoDataUrl,
+      storedPhoto,
       deadlineAt,
       lastLat,
       lastLon,
@@ -1552,7 +1568,8 @@ async function handleCreateSession(request, env, ctx) {
   return jsonResponse(request, {
     ok: true,
     telegramLinked: Boolean(telegramChatId),
-    invited
+    invited,
+    ...(photoDataUrl && !storedPhoto ? { photoStored: false } : {})
   });
 }
 
@@ -1759,8 +1776,14 @@ async function handleGetGroup(request, env, token) {
 }
 
 async function handleGetRescue(request, env, token) {
-  await ensureGroupSize(env.DB);
   const now = Date.now();
+  // The page polls every 15 s; several rescuers behind one mobile operator's address still fit.
+  const ip = await getClientIpHash(request, 'alatoo-rl-v1');
+  const limit = await consumeRateLimit(env.DB, `rescue:${ip}`, 120, 60_000, now);
+  if (!limit.allowed) {
+    return jsonResponse(request, { ok: false }, 429, { 'Retry-After': String(limit.retryAfterSec) });
+  }
+  await ensureGroupSize(env.DB);
   const row = await env.DB.prepare(
     `SELECT id, rescue_token, group_size, route_id, route_name, hiker_name, contact_name, telegram_chat_id,
             clothing_desc, photo_data_url, status, deadline_at, created_at,
@@ -1778,31 +1801,39 @@ async function handleGetRescue(request, env, token) {
   const effectiveStatus = row.status === 'active' && now > row.deadline_at ? 'overdue' : row.status;
   const watchers = await listWatchers(env.DB, row);
   const hiker = await getHiker(env.DB, row.id);
+  // Back home (or called off): the link stays valid for the week, but no longer shows where the
+  // hiker was, what they wear or their photo. Nobody needs them to find a person who is safe.
+  const finished = effectiveStatus === 'checked_in' || effectiveStatus === 'cancelled';
 
-  return jsonResponse(request, {
-    ok: true,
-    session: {
-      id: row.id,
-      token: row.rescue_token,
-      groupSize: row.group_size ?? 1,
-      routeId: row.route_id,
-      routeName: row.route_name || undefined,
-      hikerName: row.hiker_name,
-      contactName: row.contact_name,
-      clothingDesc: row.clothing_desc,
-      photoDataUrl: row.photo_data_url,
-      status: effectiveStatus,
-      deadlineAt: row.deadline_at,
-      createdAt: row.created_at,
-      lastLat: row.last_lat,
-      lastLon: row.last_lon,
-      lastAlt: row.last_alt,
-      lastUpdatedAt: row.last_updated_at,
-      telegramLinked: watchers.length > 0,
-      watchers: watchers.length,
-      hikerLinked: Boolean(hiker?.chat_id)
-    }
-  });
+  return jsonResponse(
+    request,
+    {
+      ok: true,
+      session: {
+        id: row.id,
+        token: row.rescue_token,
+        groupSize: row.group_size ?? 1,
+        routeId: row.route_id,
+        routeName: row.route_name || undefined,
+        hikerName: row.hiker_name,
+        contactName: finished ? '' : row.contact_name,
+        clothingDesc: finished ? '' : row.clothing_desc,
+        photoDataUrl: finished ? null : row.photo_data_url,
+        status: effectiveStatus,
+        deadlineAt: row.deadline_at,
+        createdAt: row.created_at,
+        lastLat: finished ? null : row.last_lat,
+        lastLon: finished ? null : row.last_lon,
+        lastAlt: finished ? null : row.last_alt,
+        lastUpdatedAt: finished ? null : row.last_updated_at,
+        telegramLinked: watchers.length > 0,
+        watchers: watchers.length,
+        hikerLinked: Boolean(hiker?.chat_id)
+      }
+    },
+    200,
+    { 'Cache-Control': 'no-store' }
+  );
 }
 
 async function handleRegisterTelegramWebhook(request, env) {
