@@ -1176,14 +1176,6 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
   }
 ];
 
-const ATLAS_ROUTES = (atlasRoutesRaw as unknown as MountainRoute[]).map((r) => {
-  const override = ATLAS_NAME_OVERRIDES[r.id];
-  return {
-    ...r,
-    name: override ? { ky: override[0], ru: override[1], en: override[2] } : r.name,
-    summary: isPlaceholderSummary(r.summary) ? describeAtlasRoute(r) : r.summary
-  };
-});
 const SEEN_ROUTE_IDS = new Set<string>(FLAGSHIP_ROUTES.map((r) => r.id));
 
 const GUIDE_TRACKS = guideTracksRaw as unknown as Record<string, GuideTrackEntry>;
@@ -1211,27 +1203,67 @@ function withGuideTrack(r: MountainRoute): MountainRoute {
   };
 }
 
+/** Atlas routes as shown in the app: better names, real summaries, hidden ones left out. */
+function prepareAtlasRoutes(raw: MountainRoute[]): MountainRoute[] {
+  return raw
+    .map((r) => {
+      const override = ATLAS_NAME_OVERRIDES[r.id];
+      return {
+        ...r,
+        name: override ? { ky: override[0], ru: override[1], en: override[2] } : r.name,
+        summary: isPlaceholderSummary(r.summary) ? describeAtlasRoute(r) : r.summary
+      };
+    })
+    .filter((r) => !SEEN_ROUTE_IDS.has(r.id) && (!(r.id in HIDDEN_ROUTE_REASONS) || r.id in GUIDE_TRACKS))
+    .map(withGuideTrack);
+}
+
 // A hidden route comes back once a guide's track replaces the line that got it hidden.
+// In a production build atlasRoutes.json is empty here and the atlas joins in loadAtlasRoutes.
 export const MOUNTAIN_ROUTES: MountainRoute[] = [
-  ...FLAGSHIP_ROUTES,
-  ...ATLAS_ROUTES.filter(
-    (r) => !SEEN_ROUTE_IDS.has(r.id) && (!(r.id in HIDDEN_ROUTE_REASONS) || r.id in GUIDE_TRACKS)
-  ),
-  ...GUIDE_ROUTES
-].map(withGuideTrack);
+  ...FLAGSHIP_ROUTES.map(withGuideTrack),
+  ...prepareAtlasRoutes(atlasRoutesRaw as unknown as MountainRoute[]),
+  ...GUIDE_ROUTES.map(withGuideTrack)
+];
 
 let routesSnapshot: MountainRoute[] | null = null;
+let atlasPromise: Promise<void> | null = null;
 let tracksPromise: Promise<void> | null = null;
 const tracksListeners = new Set<() => void>();
 
+function publishRoutes() {
+  routesSnapshot = [...MOUNTAIN_ROUTES];
+  tracksListeners.forEach((listener) => listener());
+}
+
+/**
+ * Loads the atlas routes, which a production build keeps out of the first load: the SOS screen
+ * and the flagship routes show up without them. Puts them between the flagship and the guide
+ * routes, the order of the full list, and notifies subscribers. Safe to call many times;
+ * resolves at once in dev and tests.
+ */
+export function loadAtlasRoutes(): Promise<void> {
+  if (!atlasPromise) {
+    atlasPromise = import('virtual:atlas-routes').then(({ default: raw }) => {
+      if (!raw) return;
+      MOUNTAIN_ROUTES.splice(FLAGSHIP_ROUTES.length, 0, ...prepareAtlasRoutes(raw as MountainRoute[]));
+      publishRoutes();
+    });
+    atlasPromise.catch(() => {
+      atlasPromise = null;
+    });
+  }
+  return atlasPromise;
+}
+
 /**
  * Loads the atlas tracks, which a production build keeps in their own file so the first screen
- * appears sooner. Replaces each route in MOUNTAIN_ROUTES with a copy that has its track and
- * notifies subscribers. Safe to call many times; resolves at once in dev and tests.
+ * appears sooner, after the atlas routes. Replaces each route in MOUNTAIN_ROUTES with a copy that
+ * has its track and notifies subscribers. Safe to call many times; resolves at once in dev and tests.
  */
 export function loadRouteTracks(): Promise<void> {
   if (!tracksPromise) {
-    tracksPromise = import('virtual:atlas-tracks').then(async ({ default: tracks }) => {
+    tracksPromise = loadAtlasRoutes().then(() => import('virtual:atlas-tracks')).then(async ({ default: tracks }) => {
       if (!tracks) return;
       const { decodePolyline } = await import('../utils/polylineCodec');
       for (let i = 0; i < MOUNTAIN_ROUTES.length; i++) {
@@ -1241,8 +1273,7 @@ export function loadRouteTracks(): Promise<void> {
           MOUNTAIN_ROUTES[i] = { ...r, polyline: decodePolyline(encoded) };
         }
       }
-      routesSnapshot = [...MOUNTAIN_ROUTES];
-      tracksListeners.forEach((listener) => listener());
+      publishRoutes();
     });
     tracksPromise.catch(() => {
       tracksPromise = null;
@@ -1256,7 +1287,7 @@ export function subscribeRouteTracks(listener: () => void): () => void {
   return () => tracksListeners.delete(listener);
 }
 
-/** MOUNTAIN_ROUTES as a new array once the tracks have loaded (for useSyncExternalStore). */
+/** MOUNTAIN_ROUTES as a new array each time the atlas or its tracks load (for useSyncExternalStore). */
 export function getMountainRoutesSnapshot(): MountainRoute[] {
   return routesSnapshot ?? MOUNTAIN_ROUTES;
 }

@@ -54,3 +54,17 @@ test.describe('static route pages', () => {
     await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Маршруттар' })).toBeVisible();
   });
 });
+
+test('the atlas, kept out of the first load, still opens by link with its map styled', async ({ page }) => {
+  // Before the app's script runs, the page already shows 112
+  const html = await (await page.request.get('/')).text();
+  expect(html).toContain('href="tel:112"');
+
+  await openApp(page, '/#/route/kegeti-waterfall-easy');
+  // The route arrives with the atlas, after the first screen; the map waits for it
+  await expect(page.locator('select:has(option[value="kegeti-waterfall-easy"])').first()).toHaveValue('kegeti-waterfall-easy');
+  const zoom = page.locator('.maplibregl-ctrl-group').first();
+  await expect(zoom).toBeVisible();
+  // The app's dark controls win over MapLibre's own styles, now loaded with the map
+  await expect(zoom).toHaveCSS('background-color', 'rgba(16, 21, 28, 0.9)');
+});

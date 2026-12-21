@@ -5,6 +5,7 @@ import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
 import {
   getMountainRoutesSnapshot,
+  loadAtlasRoutes,
   loadRouteTracks,
   MOUNTAIN_ROUTES,
   subscribeRouteTracks,
@@ -22,8 +23,9 @@ import { TRANSLATIONS } from './i18n/translations';
 import { fillTemplate, formatBishkekHM, useTrailSafety } from './features/safety/useTrailSafety';
 import { requestAlertPermission, sendSafetyAlert } from './services/alerts';
 
+// The map names places from the whole atlas (its gazetteer), so it waits for the atlas routes too.
 const MapView = lazy(() =>
-  import('./features/map/MapView').then((m) => ({ default: m.MapView }))
+  Promise.all([import('./features/map/MapView'), loadAtlasRoutes()]).then(([m]) => ({ default: m.MapView }))
 );
 // Loaded on demand to keep the first load small; the service worker precaches them for offline use.
 const TimerView = lazy(() => import('./features/timer/TimerView').then((m) => ({ default: m.TimerView })));

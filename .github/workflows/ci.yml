@@ -46,6 +46,9 @@ jobs:
       - name: Build website
         run: npm run build
 
+      - name: First load within budget
+        run: node scripts/check-first-load.mjs
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 

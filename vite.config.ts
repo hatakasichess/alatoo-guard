@@ -24,13 +24,16 @@ import { buildOgSvg, ogImagePath } from './src/seo/ogImage';
 const POLYLINE_CODEC = fileURLToPath(new URL('./src/utils/polylineCodec.ts', import.meta.url));
 const ATLAS_ROUTES_JSON = fileURLToPath(new URL('./src/data/atlasRoutes.json', import.meta.url));
 const ATLAS_TRACKS_ID = 'virtual:atlas-tracks';
+const ATLAS_ROUTES_ID = 'virtual:atlas-routes';
 
 /**
  * atlasRoutes.json stays plain JSON for the data scripts. In the app bundle its track coordinates
- * ship as encoded-polyline strings (about 4x less to download), and in a production build they
- * move to their own file, `virtual:atlas-tracks`, which the app loads right after the first screen
- * (see loadRouteTracks). The route list keeps each track's point count and ends meanwhile.
- * In dev and tests the tracks stay inline and the virtual module is empty.
+ * ship as encoded-polyline strings (about 4x less to download). In a production build the atlas
+ * leaves the first load altogether: the routes, without their tracks, go to `virtual:atlas-routes`
+ * and the tracks to `virtual:atlas-tracks`, which the app loads one after the other right after
+ * the first screen (see loadAtlasRoutes and loadRouteTracks). The SOS screen and the flagship
+ * routes do not need them. The route list keeps each track's point count and ends meanwhile.
+ * In dev and tests the atlas stays inline and both virtual modules are empty.
  */
 function compactAtlasTracks(): Plugin {
   let lazyTracks = false;
@@ -42,18 +45,13 @@ function compactAtlasTracks(): Plugin {
       lazyTracks = config.command === 'build';
     },
     resolveId(id) {
-      return id === ATLAS_TRACKS_ID ? `\0${ATLAS_TRACKS_ID}` : null;
+      return id === ATLAS_TRACKS_ID || id === ATLAS_ROUTES_ID ? `\0${id}` : null;
     },
     load(id) {
-      if (id !== `\0${ATLAS_TRACKS_ID}`) return null;
+      if (id !== `\0${ATLAS_TRACKS_ID}` && id !== `\0${ATLAS_ROUTES_ID}`) return null;
       if (!lazyTracks) return 'export default null;';
-      const tracks = Object.fromEntries(readRoutes().map((r) => [r.id, encodePolyline(r.polyline ?? [])]));
-      return `export default JSON.parse(${JSON.stringify(JSON.stringify(tracks))});`;
-    },
-    transform(_code, id) {
-      if (!/[\\/]src[\\/]data[\\/]atlasRoutes\.json$/.test(id)) return null;
       const routes = readRoutes();
-      if (lazyTracks) {
+      if (id === `\0${ATLAS_ROUTES_ID}`) {
         const light = routes.map((r) => {
           const line = r.polyline ?? [];
           return {
@@ -63,8 +61,16 @@ function compactAtlasTracks(): Plugin {
             trackEnds: line.length > 0 ? [line[0], line[line.length - 1]] : undefined
           };
         });
-        return { code: `export default JSON.parse(${JSON.stringify(JSON.stringify(light))});`, map: null };
+        return `export default JSON.parse(${JSON.stringify(JSON.stringify(light))});`;
       }
+      const tracks = Object.fromEntries(routes.map((r) => [r.id, encodePolyline(r.polyline ?? [])]));
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(tracks))});`;
+    },
+    transform(_code, id) {
+      if (!/[\\/]src[\\/]data[\\/]atlasRoutes\.json$/.test(id)) return null;
+      // Production build: the atlas comes from virtual:atlas-routes after the first screen.
+      if (lazyTracks) return { code: 'export default [];', map: null };
+      const routes = readRoutes();
       const compact = routes.map((r) => ({ ...r, polyline: encodePolyline(r.polyline ?? []) }));
       return {
         code: [
@@ -199,7 +205,7 @@ export default defineConfig({
         manualChunks: {
           maplibre: ['maplibre-gl'],
           vendor: ['react', 'react-dom', 'dexie', 'lucide-react'],
-          'trail-atlas': ['./src/data/atlasRoutes.json', './src/data/trailGeometries.json']
+          'trail-geometries': ['./src/data/trailGeometries.json']
         }
       }
     }
