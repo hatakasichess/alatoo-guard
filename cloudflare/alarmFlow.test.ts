@@ -690,6 +690,7 @@ describe('app opens and the owner\'s /stats', () => {
 
   it('counts hikes and where openings came from, without counting them as openings', async () => {
     await call('POST', '/api/ping', { platform: 'android', event: 'track_started' });
+    await call('POST', '/api/ping', { platform: 'android', event: 'track_resumed' });
     await call('POST', '/api/ping', { platform: 'web', event: 'ref', ref: 'contact' });
     await call('POST', '/api/ping', { platform: 'web', event: 'ref', ref: 'page' });
     expect((await call('POST', '/api/ping', { platform: 'web', event: 'ref', ref: 'evil' })).status).toBe(400);
@@ -697,6 +698,7 @@ describe('app opens and the owner\'s /stats', () => {
     expect(env.DB.sqlite.prepare('SELECT key, n FROM daily_counts ORDER BY key').all()).toEqual([
       { key: 'open_ref_contact', n: 1 },
       { key: 'open_ref_page', n: 1 },
+      { key: 'track_resumed', n: 1 },
       { key: 'track_started', n: 1 }
     ]);
 
@@ -704,6 +706,7 @@ describe('app opens and the owner\'s /stats', () => {
     await botReceives(900, 'owner', '/stats');
     const stats = sentTo('900').at(-1)!.text;
     expect(stats).toContain('записывали трек (устройств за день, сумма) 1');
+    expect(stats).toContain('трек продолжен после закрытия приложения: 1');
     expect(stats).toContain('от бота близким 1, из пятничной сводки 0, со страниц маршрутов 1');
   });
 });

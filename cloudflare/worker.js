@@ -2001,9 +2001,10 @@ async function handlePing(request, env) {
   }
   const lang = PING_LANGS.includes(body?.lang) ? body.lang : null;
   // Optional event instead of the daily opening, also at most once a day per device:
-  // a GPS track started (a hike), or the app opened from a link with ?ref=.
+  // a GPS track started (a hike), a track resumed after the app was closed mid-recording, or the
+  // app opened from a link with ?ref=.
   let event = null;
-  if (body?.event === 'track_started') event = 'track_started';
+  if (body?.event === 'track_started' || body?.event === 'track_resumed') event = body.event;
   else if (body?.event === 'ref' && PING_REFS.includes(body?.ref)) event = `open_ref_${body.ref}`;
   else if (body?.event !== undefined) return jsonResponse(request, { ok: false, error: 'Invalid ping' }, 400);
   const now = Date.now();

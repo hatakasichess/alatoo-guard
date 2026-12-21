@@ -456,6 +456,9 @@ export interface TranslationDict {
     afterSunsetBody: string;
     lowBatteryTitle: string;
     lowBatteryBody: string;
+    trackResumedTitle: string;
+    trackResumedBody: string;
+    trackResumedBatteryHint: string;
     checkInTitle: string;
     checkInHint: string;
     checkInNeedsGps: string;
@@ -987,6 +990,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       afterSunsetBody: 'Күн батып кетти. Мындан ары өйдө барбаңыз; жол көрүнбөсө — ордуңузда калып, жылуу кийинип, 112ге чалыңыз.',
       lowBatteryTitle: 'Заряд {pct}%',
       lowBatteryBody: 'Жакыныңызга азыр жайгашкан жериңизди жөнөтүңүз («Мен бул жердемин»), эко-режимди күйгүзүңүз жана текшерүүлөрдүн ортосунда учак режимин колдонуңуз.',
+      trackResumedTitle: 'Тректи жазуу улантылды',
+      trackResumedBody: '{from} – {to} аралыгында колдонмо жабык болуп, трек жазылган жок.',
+      trackResumedBatteryHint: 'Жолдо телефон аны жаппашы үчүн AlaToo Guard үчүн батареяны үнөмдөөнү өчүрүңүз.',
       checkInTitle: 'Мен бул жердемин, баары жакшы',
       checkInHint: 'Жакыныңызга координаттарды SMS же Telegram аркылуу жөнөтүңүз — SOS режимисиз.',
       checkInNeedsGps: 'GPS жайгашкан жериңизди тапканда баскычтар иштейт.',
@@ -1517,6 +1523,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       afterSunsetBody: 'Солнце уже село. Не идите дальше вверх; если тропу не видно — оставайтесь на месте, утеплитесь и звоните 112.',
       lowBatteryTitle: 'Заряд {pct}%',
       lowBatteryBody: 'Отправьте близкому свою точку сейчас («Я тут, всё в порядке»), включите эко-режим и между проверками держите телефон в авиарежиме.',
+      trackResumedTitle: 'Запись трека продолжена',
+      trackResumedBody: 'С {from} до {to} приложение было закрыто, и трек в это время не писался.',
+      trackResumedBatteryHint: 'Чтобы телефон не закрывал его в походе, отключите для AlaToo Guard экономию батареи.',
       checkInTitle: 'Я тут, всё в порядке',
       checkInHint: 'Отправьте близкому свои координаты по SMS или в Telegram — без режима SOS.',
       checkInNeedsGps: 'Кнопки заработают, когда GPS определит ваше место.',
@@ -2047,6 +2056,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       afterSunsetBody: "The sun has set. Don't go any higher; if you can't see the trail, stay where you are, keep warm and call 112.",
       lowBatteryTitle: 'Battery {pct}%',
       lowBatteryBody: "Send your location to someone now (\"I'm here, all OK\"), turn on eco mode and keep the phone in airplane mode between checks.",
+      trackResumedTitle: 'Track recording resumed',
+      trackResumedBody: 'The app was closed from {from} to {to}, and no track was written then.',
+      trackResumedBatteryHint: 'To keep the phone from closing it on a hike, turn off battery optimisation for AlaToo Guard.',
       checkInTitle: "I'm here, all OK",
       checkInHint: 'Send your coordinates to someone by SMS or Telegram — without SOS mode.',
       checkInNeedsGps: 'The buttons work once GPS finds your position.',

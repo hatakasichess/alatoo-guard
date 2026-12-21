@@ -44,7 +44,10 @@ export function sendDailyPing(nowMs = Date.now()): void {
   }
 }
 
-export type AppEvent = { event: 'track_started' } | { event: 'ref'; ref: 'contact' | 'digest' | 'page' };
+export type AppEvent =
+  | { event: 'track_started' }
+  | { event: 'track_resumed' }
+  | { event: 'ref'; ref: 'contact' | 'digest' | 'page' };
 const REFS = ['contact', 'digest', 'page'] as const;
 
 /**

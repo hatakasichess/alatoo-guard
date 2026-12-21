@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BatteryLow, BookOpen, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
+import { BatteryLow, BookOpen, Footprints, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { DisclaimerModal } from './components/DisclaimerModal';
 import { HoldSosButton } from './components/HoldSosButton';
@@ -49,6 +49,13 @@ import {
 } from './services/cloudSync';
 import { flushPendingTimerChanges, sendTimerChange } from './services/timerSync';
 import { sendAppEvent } from './services/dailyPing';
+import {
+  clearTrackingState,
+  decideResume,
+  readTrackingState,
+  saveTrackingState,
+  type TrackGap
+} from './services/trackResume';
 import {
   isNativeApp,
   startNativeBackgroundGps,
@@ -150,6 +157,37 @@ export function App() {
   const trackingSessionRef = useRef<string>(crypto.randomUUID());
   const lastLoggedAtRef = useRef<number>(0);
   const lastCloudHeartbeatRef = useRef<number>(0);
+  // A track that was being recorded when the app was closed (killed by Android, page reloaded)
+  // goes on with the same track on the next start; the break is shown once.
+  const [trackGap, setTrackGap] = useState<TrackGap | null>(null);
+  useEffect(() => {
+    const saved = readTrackingState();
+    if (!saved) return;
+    let cancelled = false;
+    void (async () => {
+      let lastPointAt: number | null = null;
+      try {
+        const last = await db.breadcrumbs.where('sessionId').equals(saved.sessionId).last();
+        lastPointAt = last?.timestamp ?? null;
+      } catch {
+        // no database: decide from the start time
+      }
+      if (cancelled) return;
+      const decision = decideResume(saved, lastPointAt, Date.now());
+      if (!decision.resume) {
+        clearTrackingState();
+        return;
+      }
+      trackingSessionRef.current = decision.sessionId;
+      lastLoggedAtRef.current = 0;
+      setTrackGap(decision.gap);
+      setIsTracking(true);
+      if (decision.gap) sendAppEvent({ event: 'track_resumed' });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const effectiveFix = simFix ?? realFix;
   const t = TRANSLATIONS[lang];
@@ -219,8 +257,21 @@ export function App() {
         body: t.safety.lowBatteryBody
       };
     }
+    if (trackGap && isTracking) {
+      const gapText = fillTemplate(t.safety.trackResumedBody, {
+        from: formatBishkekHM(trackGap.from),
+        to: formatBishkekHM(trackGap.to)
+      });
+      return {
+        key: `track-resumed-${trackGap.from}`,
+        tone: 'amber' as const,
+        icon: <Footprints className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />,
+        title: t.safety.trackResumedTitle,
+        body: isNativeApp() ? `${gapText} ${t.safety.trackResumedBatteryHint}` : gapText
+      };
+    }
     return null;
-  }, [activeTab, offTrail, turnBack, lowBattery, t, lang]);
+  }, [activeTab, offTrail, turnBack, lowBattery, trackGap, isTracking, t, lang]);
 
   // Merge ONLY verified community reports into routes for RescueView & SOSView compass safety
   const routesWithVerified = useMemo(() => {
@@ -924,11 +975,15 @@ export function App() {
                 if (!isTracking) {
                   trackingSessionRef.current = crypto.randomUUID();
                   lastLoggedAtRef.current = 0;
+                  saveTrackingState({ sessionId: trackingSessionRef.current, startedAt: Date.now() });
                   // off-trail / turn-back alerts must reach the user with the screen off
                   void requestAlertPermission();
                   sendAppEvent({ event: 'track_started' });
+                } else {
+                  clearTrackingState();
+                  setTrackGap(null);
                 }
-                setIsTracking((prev) => !prev);
+                setIsTracking(!isTracking);
               }}
               ecoMode={ecoMode}
               onToggleEcoMode={() => setEcoMode((prev) => !prev)}
