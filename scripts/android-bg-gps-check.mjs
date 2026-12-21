@@ -1,17 +1,23 @@
 // Background GPS on a real Android system (the emulator in .github/workflows/android-gps-check.yml):
 // start "Record trail" in the debug APK, turn the screen off, move the emulator's GPS along a line
-// and check that the track kept growing while the screen was off, at the battery saver's pace.
+// and check the track keeps growing at the battery saver's pace through three phases, the screen
+// staying off all along:
+//   1. screen off;
+//   2. Doze: unplugged and forced into deep idle, as a phone lying still in a backpack;
+//   3. Google Play services killed and restarted (they update themselves now and then), which
+//      also restarts the fused location the GPS plugin relies on.
 //
 //   node scripts/android-bg-gps-check.mjs path/to/app-debug.apk
 //
-// Needs adb on PATH and one running emulator or device. Exits 1 if the track stalls.
+// Needs adb on PATH and one running emulator (rootable: a google_apis image). Exits 1 if the
+// track stalls or the app is killed.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { _android } from '@playwright/test';
 
 const PKG = 'kg.alatooguard.app';
 const apk = process.argv[2];
-const OFF_MS = 180_000; // screen off for 3 minutes
+const PHASE_MS = 180_000; // each phase lasts 3 minutes
 const ECO_TRACK_MS = 30_000; // App.tsx: a track point every 30 s in battery saver
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
@@ -28,6 +34,8 @@ const deviceNow = () => Number(adb('shell', 'date', '+%s%3N'));
 // A fresh emulator updates Google Play services a minute after boot and restarts them; Android
 // then kills every app using them (the GPS plugin uses fused location). Let that pass first.
 const SETTLE_MS = Number(process.env.SETTLE_MS ?? 150_000);
+adb('root');
+adb('wait-for-device');
 console.log(`Waiting ${SETTLE_MS / 1000} s for Google Play services to settle`);
 await sleep(SETTLE_MS);
 
@@ -89,15 +97,47 @@ const readTrack = () =>
 
 const before = await readTrack();
 const pidBefore = appPid();
-const offAt = deviceNow();
-adb('shell', 'input', 'keyevent', 'KEYCODE_SLEEP');
-await sleep(5_000);
-const screenOff = /mWakefulness=Asleep|Display Power: state=OFF/.test(adb('shell', 'dumpsys', 'power'));
-const foreground = /isForeground=true/.test(adb('shell', 'dumpsys', 'activity', 'services', PKG));
-await sleep(OFF_MS - 5_000);
-const onAt = deviceNow();
-adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
-adb('shell', 'wm', 'dismiss-keyguard');
+const shell = (...args) => adb('shell', ...args);
+const phases = [];
+const phase = async (name, start) => {
+  const from = deviceNow();
+  const notes = (await start?.()) ?? {};
+  await sleep(PHASE_MS);
+  phases.push({ name, from, to: deviceNow(), ...notes });
+};
+
+shell('input', 'keyevent', 'KEYCODE_SLEEP');
+await phase('screen off', async () => {
+  await sleep(5_000);
+  return {
+    screenOff: /mWakefulness=Asleep|Display Power: state=OFF/.test(shell('dumpsys', 'power')),
+    foregroundService: /isForeground=true/.test(shell('dumpsys', 'activity', 'services', PKG))
+  };
+});
+await phase('Doze', async () => {
+  shell('dumpsys', 'battery', 'unplug');
+  shell('dumpsys', 'deviceidle', 'force-idle');
+  return { deepIdle: shell('dumpsys', 'deviceidle', 'get', 'deep') };
+});
+shell('dumpsys', 'deviceidle', 'unforce');
+shell('dumpsys', 'battery', 'reset');
+await phase('Play services restarted', async () => {
+  const killed = [];
+  for (const proc of ['com.google.android.gms.persistent', 'com.google.android.gms']) {
+    let pid = '';
+    try {
+      pid = shell('pidof', proc);
+    } catch {
+      continue;
+    }
+    shell('kill', '-9', ...pid.split(/\s+/));
+    killed.push(proc);
+  }
+  return { killed: killed.join(', ') || 'none found' };
+});
+
+shell('input', 'keyevent', 'KEYCODE_WAKEUP');
+shell('wm', 'dismiss-keyguard');
 await sleep(5_000);
 clearInterval(walk);
 
@@ -107,36 +147,43 @@ if (pidAfter !== pidBefore) {
     .split('\n')
     .filter((l) => l.includes(PKG) && /Killing|has died|FATAL|ANR/.test(l))
     .join('\n');
-  console.error(`FAILED: the app process was killed while the screen was off (pid ${pidBefore} -> ${pidAfter || 'none'})\n${why}`);
+  const msg = `the app process was killed while the screen was off (pid ${pidBefore} -> ${pidAfter || 'none'})`;
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `**Failed:** ${msg}\n\n\`\`\`\n${why}\n\`\`\`\n`);
+  console.error(`FAILED: ${msg}\n${why}`);
   process.exit(1);
 }
-const after = await readTrack();
-const dark = after.filter((p) => p.t > offAt && p.t <= onAt).sort((a, b) => a.t - b.t);
-const gaps = dark.slice(1).map((p, i) => p.t - dark[i].t);
-const result = {
-  pointsBeforeScreenOff: before.length,
-  pointsWhileScreenOff: dark.length,
-  expectedAbout: Math.floor(OFF_MS / ECO_TRACK_MS),
-  smallestGapS: gaps.length ? Math.round(Math.min(...gaps) / 1000) : null,
-  largestGapS: gaps.length ? Math.round(Math.max(...gaps) / 1000) : null,
-  movedNorthM: dark.length > 1 ? Math.round((dark.at(-1).lat - dark[0].lat) * 111_000) : 0,
-  screenOff,
-  foregroundService: foreground
-};
-console.log(JSON.stringify(result, null, 2));
 
+const after = (await readTrack()).sort((a, b) => a.t - b.t);
 const failures = [];
-if (!screenOff) failures.push('the screen did not turn off');
-if (!foreground) failures.push('no foreground location service while the screen was off');
-if (dark.length < 4) failures.push(`only ${dark.length} track points in 3 minutes with the screen off`);
-if (gaps.length && Math.min(...gaps) < ECO_TRACK_MS - 2_000) failures.push('track points closer than the battery saver allows');
-if (gaps.length && Math.max(...gaps) > 75_000) failures.push('a gap of more than 75 s in the track');
-if (result.movedNorthM < 300) failures.push('the track did not follow the movement');
+const report = { pointsBeforeScreenOff: before.length, phases: [] };
+for (const ph of phases) {
+  const pts = after.filter((p) => p.t > ph.from && p.t <= ph.to);
+  const gaps = pts.slice(1).map((p, i) => p.t - pts[i].t);
+  const row = {
+    ...ph,
+    points: pts.length,
+    expectedAbout: Math.floor(PHASE_MS / ECO_TRACK_MS),
+    smallestGapS: gaps.length ? Math.round(Math.min(...gaps) / 1000) : null,
+    largestGapS: gaps.length ? Math.round(Math.max(...gaps) / 1000) : null,
+    movedNorthM: pts.length > 1 ? Math.round((pts.at(-1).lat - pts[0].lat) * 111_000) : 0
+  };
+  delete row.from;
+  delete row.to;
+  report.phases.push(row);
+  if (pts.length < 4) failures.push(`${ph.name}: only ${pts.length} track points in 3 minutes`);
+  if (gaps.length && Math.min(...gaps) < ECO_TRACK_MS - 2_000) failures.push(`${ph.name}: points closer than the battery saver allows`);
+  if (gaps.length && Math.max(...gaps) > 75_000) failures.push(`${ph.name}: a gap of ${row.largestGapS} s in the track`);
+  if (row.movedNorthM < 300) failures.push(`${ph.name}: the track did not follow the movement`);
+}
+const first = phases[0];
+if (!first.screenOff) failures.push('the screen did not turn off');
+if (!first.foregroundService) failures.push('no foreground location service while the screen was off');
+console.log(JSON.stringify(report, null, 2));
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### Background GPS, screen off for ${OFF_MS / 60_000} min\n\n\`\`\`json\n${JSON.stringify(result, null, 2)}\n\`\`\`\n\n` +
+    `### Background GPS, screen off: 3 phases of ${PHASE_MS / 60_000} min\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n\n` +
       (failures.length ? `**Failed:** ${failures.join('; ')}\n` : 'Passed.\n')
   );
 }

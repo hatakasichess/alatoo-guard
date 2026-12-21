@@ -1,9 +1,10 @@
 name: Android background GPS
 
-# Runs the debug APK on an Android emulator, starts "Record trail", turns the screen off for
-# 3 minutes while the emulator's GPS moves, and checks the track kept growing at the battery
-# saver's pace (scripts/android-bg-gps-check.mjs). Not a substitute for a hike with a real phone:
-# the emulator is always charging, so Doze and vendor battery killers never kick in.
+# Runs the debug APK on an Android emulator, starts "Record trail", keeps the screen off for
+# 9 minutes while the emulator's GPS moves (plain screen off, then Doze, then a Play services
+# restart), and checks the track kept growing at the battery saver's pace
+# (scripts/android-bg-gps-check.mjs). Not a substitute for a hike with a real phone:
+# Doze is forced by hand, but vendor battery killers (Xiaomi, Huawei, ...) never kick in.
 on:
   pull_request:
     paths:
@@ -13,6 +14,9 @@ on:
       - 'scripts/android-bg-gps-check.mjs'
       - '.github/workflows/android-gps-check.yml'
   workflow_dispatch:
+  # Weekly as well: WebView and Play services updates can break background GPS without a change here.
+  schedule:
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: read
