@@ -1454,7 +1454,7 @@ export function MapView({
             <BatteryCharging className="w-4 h-4 text-emerald-400 shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-medium text-white">{t.ecoMode}</div>
-              <div className="text-xs text-slate-400">{t.ecoDesc}</div>
+              <div className="text-xs text-slate-400">{isNativeApp() ? t.ecoDescNative : t.ecoDesc}</div>
             </div>
           </div>
           <span

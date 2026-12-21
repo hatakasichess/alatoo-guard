@@ -160,6 +160,7 @@ export interface TranslationDict {
     shareTrack: string;
     ecoMode: string;
     ecoDesc: string;
+    ecoDescNative: string;
     layers: {
       signal: string;
       shelter: string;
@@ -675,8 +676,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       exportGpx: '.GPX экспорт',
       gpxSaved: 'Сакталды',
       shareTrack: 'Трек менен бөлүшүү',
-      ecoMode: 'Эко батарея (30 сек)',
-      ecoDesc: 'Суукта батареяны үнөмдөйт',
+      ecoMode: 'Эко батарея',
+      ecoDesc: 'Трек чекити 5 сек ордуна 30 сек сайын жазылат. Суукта батареяны үнөмдөйт',
+      ecoDescNative: 'Трек чекити 30 сек сайын, GPS 10 секундда бир жолудан көп эмес. Суукта батареяны үнөмдөйт',
       layers: {
         signal: 'Байланыш',
         shelter: 'Баш калка',
@@ -1204,8 +1206,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       exportGpx: 'Экспорт .GPX',
       gpxSaved: 'Сохранено',
       shareTrack: 'Поделиться треком',
-      ecoMode: 'Эко батарея (30с)',
-      ecoDesc: 'Сберегает заряд на холоде',
+      ecoMode: 'Эко батарея',
+      ecoDesc: 'Точка трека раз в 30 с вместо 5 с. Сберегает заряд на холоде',
+      ecoDescNative: 'Точка трека раз в 30 с, GPS не чаще раза в 10 с. Сберегает заряд на холоде',
       layers: {
         signal: 'Связь',
         shelter: 'Укрытия',
@@ -1733,8 +1736,9 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       exportGpx: 'Export .GPX',
       gpxSaved: 'Saved',
       shareTrack: 'Share track',
-      ecoMode: 'Eco Battery (30s)',
-      ecoDesc: 'Saves battery in freezing cold',
+      ecoMode: 'Eco battery',
+      ecoDesc: 'A track point every 30 s instead of 5 s. Saves battery in the cold',
+      ecoDescNative: 'A track point every 30 s, GPS at most every 10 s. Saves battery in the cold',
       layers: {
         signal: 'Signal',
         shelter: 'Shelters',
