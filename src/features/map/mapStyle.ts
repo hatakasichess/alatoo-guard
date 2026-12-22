@@ -1,4 +1,4 @@
-import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
+import type { Feature, FeatureCollection, MultiLineString, Point } from 'geojson';
 import type maplibregl from 'maplibre-gl';
 import type {
   ExpressionSpecification,
@@ -6,6 +6,7 @@ import type {
   StyleSpecification
 } from 'maplibre-gl';
 import type { Language } from '../../utils/geo';
+import { splitByTrail, type NoTrailRanges } from '../../utils/noTrail';
 
 export const OPENFREEMAP_PLANET_URL = 'https://tiles.openfreemap.org/planet';
 export const OPENFREEMAP_GLYPHS_URL = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
@@ -134,14 +135,16 @@ export function buildGazetteerLabelExpression(
   ];
 }
 
-function buildRouteGeoJSON(polyline: Array<[number, number]>): Feature<LineString> {
+/** The route line without its no-trail stretches, or only those (drawn dashed). */
+export function buildRouteGeoJSON(
+  polyline: Array<[number, number]>,
+  noTrail: NoTrailRanges | undefined,
+  part: 'trail' | 'noTrail'
+): Feature<MultiLineString> {
   return {
     type: 'Feature',
     properties: {},
-    geometry: {
-      type: 'LineString',
-      coordinates: polyline
-    }
+    geometry: { type: 'MultiLineString', coordinates: splitByTrail(polyline, noTrail)[part] }
   };
 }
 
@@ -150,6 +153,7 @@ export interface BuildMapStyleOptions {
   initialBasemap: BasemapMode;
   initialGrid: FeatureCollection;
   initialRoutePolyline: Array<[number, number]>;
+  initialNoTrail?: NoTrailRanges;
   initialArrowsCoordinates: Array<Array<[number, number]>>;
   gazetteerData: FeatureCollection<Point>;
 }
@@ -167,6 +171,7 @@ export function buildMapStyle(options: BuildMapStyleOptions): StyleSpecification
     initialBasemap,
     initialGrid,
     initialRoutePolyline,
+    initialNoTrail,
     initialArrowsCoordinates,
     gazetteerData
   } = options;
@@ -980,6 +985,29 @@ export function buildMapStyle(options: BuildMapStyleOptions): StyleSpecification
         'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.5, 14, 3.8, 17, 5]
       }
     },
+    // No trail on the map here: dashed, so it does not look like a path to follow
+    {
+      id: 'route-no-trail-casing',
+      type: 'line',
+      source: 'route-no-trail-source',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#060B11',
+        'line-opacity': 0.75,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 7, 17, 9]
+      }
+    },
+    {
+      id: 'route-no-trail-line',
+      type: 'line',
+      source: 'route-no-trail-source',
+      layout: { 'line-cap': 'butt', 'line-join': 'round' },
+      paint: {
+        'line-color': '#FFB020',
+        'line-dasharray': [1.6, 1.4],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.8, 14, 4, 17, 5.5]
+      }
+    },
     {
       id: 'route-casing',
       type: 'line',
@@ -1144,7 +1172,11 @@ export function buildMapStyle(options: BuildMapStyleOptions): StyleSpecification
       },
       'route-source': {
         type: 'geojson',
-        data: buildRouteGeoJSON(initialRoutePolyline)
+        data: buildRouteGeoJSON(initialRoutePolyline, initialNoTrail, 'trail')
+      },
+      'route-no-trail-source': {
+        type: 'geojson',
+        data: buildRouteGeoJSON(initialRoutePolyline, initialNoTrail, 'noTrail')
       },
       'route-arrows-source': {
         type: 'geojson',

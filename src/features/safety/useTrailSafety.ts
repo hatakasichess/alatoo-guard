@@ -6,10 +6,10 @@ import type { LiveGpsFix } from '../../types/gps';
 import {
   bearingToCardinal,
   calculateBearing,
-  distanceToPolylineMeters,
   formatDistance,
   type Language
 } from '../../utils/geo';
+import { trailPosition } from '../../utils/noTrail';
 import {
   computeSunsetMs,
   estimateReturnHours,
@@ -73,18 +73,22 @@ export function useTrailSafety({
   active: boolean;
   lang: Language;
   t: TranslationDict['safety'];
-}): { offTrail: OffTrailInfo | null; turnBack: TurnBackInfo | null; lowBattery: number | null } {
+}): { offTrail: OffTrailInfo | null; noTrailHere: boolean; turnBack: TurnBackInfo | null; lowBattery: number | null } {
   const [offTrail, setOffTrail] = useState<OffTrailInfo | null>(null);
+  const [noTrailHere, setNoTrailHere] = useState(false);
   const [lowBattery, setLowBattery] = useState<number | null>(null);
   const [turnBack, setTurnBack] = useState<TurnBackInfo | null>(null);
   const offStateRef = useRef<OffTrailState>(INITIAL_OFF_TRAIL_STATE);
+  const noTrailAlertedRef = useRef(false);
   const turnBackAlertedRef = useRef<Record<string, true>>({});
   const lastFixRef = useRef<LiveGpsFix | null>(null);
 
   // Reset when the route changes or monitoring stops.
   useEffect(() => {
     offStateRef.current = INITIAL_OFF_TRAIL_STATE;
+    noTrailAlertedRef.current = false;
     setOffTrail(null);
+    setNoTrailHere(false);
     setTurnBack(null);
   }, [route.id, active]);
 
@@ -92,7 +96,21 @@ export function useTrailSafety({
   useEffect(() => {
     if (!active || !fix || route.polyline.length < 2) return;
     lastFixRef.current = fix;
-    const { distanceMeters, nearestPoint } = distanceToPolylineMeters({ lat: fix.lat, lon: fix.lon }, route.polyline);
+    const { distanceMeters, nearestPoint, noTrailHere: noTrail } = trailPosition(
+      { lat: fix.lat, lon: fix.lon },
+      route.polyline,
+      route.noTrail
+    );
+    setNoTrailHere(noTrail);
+    if (noTrail) {
+      offStateRef.current = INITIAL_OFF_TRAIL_STATE;
+      setOffTrail(null);
+      if (!noTrailAlertedRef.current) {
+        noTrailAlertedRef.current = true; // once a hike: the map card stays up all along the stretch
+        void sendSafetyAlert({ tag: 'alatoo-no-trail', title: t.noTrailTitle, body: t.noTrailBody });
+      }
+      return;
+    }
     const { state, alert } = nextOffTrailState(offStateRef.current, distanceMeters, fix.accuracyM, Date.now());
     offStateRef.current = state;
     if (!state.off) {
@@ -111,7 +129,7 @@ export function useTrailSafety({
         })
       });
     }
-  }, [active, fix, route.polyline, lang, t]);
+  }, [active, fix, route.polyline, route.noTrail, lang, t]);
 
   // Turn-back: time passes even without new fixes, so check every minute too.
   useEffect(() => {
@@ -201,7 +219,7 @@ export function useTrailSafety({
     };
   }, [active, t]);
 
-  return { offTrail, turnBack, lowBattery };
+  return { offTrail, noTrailHere, turnBack, lowBattery };
 }
 
 export { formatBishkekHM };

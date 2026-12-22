@@ -208,7 +208,7 @@ export function App() {
     () => allRoutes.find((r) => r.id === selectedRouteId) ?? allRoutes[0],
     [allRoutes, selectedRouteId]
   );
-  const { offTrail, turnBack, lowBattery } = useTrailSafety({
+  const { offTrail, noTrailHere, turnBack, lowBattery } = useTrailSafety({
     route: safetyRoute,
     fix: effectiveFix,
     active: isTracking || hasActiveTimer,
@@ -259,6 +259,16 @@ export function App() {
         body: t.safety.lowBatteryBody
       };
     }
+    // The map tab has its own card for this.
+    if (noTrailHere && activeTab !== 'map') {
+      return {
+        key: 'no-trail',
+        tone: 'amber' as const,
+        icon: <Footprints className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />,
+        title: t.safety.noTrailTitle,
+        body: t.safety.noTrailBody
+      };
+    }
     if (trackGap && isTracking) {
       const gapText = fillTemplate(t.safety.trackResumedBody, {
         from: formatBishkekHM(trackGap.from),
@@ -273,7 +283,7 @@ export function App() {
       };
     }
     return null;
-  }, [activeTab, offTrail, turnBack, lowBattery, trackGap, isTracking, t, lang]);
+  }, [activeTab, offTrail, noTrailHere, turnBack, lowBattery, trackGap, isTracking, t, lang]);
 
   // Merge ONLY verified community reports into routes for RescueView & SOSView compass safety
   const routesWithVerified = useMemo(() => {

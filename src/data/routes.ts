@@ -63,6 +63,8 @@ export interface MountainRoute {
   bbox: [number, number, number, number];
   /** [lon, lat] GeoJSON LineString order. Empty for atlas routes until loadRouteTracks() finishes. */
   polyline: Array<[number, number]>;
+  /** Stretches without a trail in OpenStreetMap, as [from, to] indexes of polyline points (src/utils/noTrail.ts). */
+  noTrail?: Array<[number, number]>;
   /** Set by the production build while the track itself is still loading. */
   trackPointCount?: number;
   trackEnds?: [[number, number], [number, number]];
@@ -82,6 +84,7 @@ interface TrailGeometryEntry {
   bbox: [number, number, number, number];
   elevationProfile: number[];
   polyline: Array<[number, number]>;
+  noTrail?: Array<[number, number]>;
 }
 
 const GEO = trailGeometriesRaw as unknown as Record<string, TrailGeometryEntry>;
@@ -1197,6 +1200,7 @@ function withGuideTrack(r: MountainRoute): MountainRoute {
     bbox: g.bbox,
     elevationProfile: g.elevationProfile,
     polyline: g.polyline,
+    noTrail: undefined,
     trackPointCount: undefined,
     trackEnds: undefined,
     guideTrack: { guideName: g.guideName, guideOrg: g.guideOrg, walkedOn: g.walkedOn, checkId: g.checkId }

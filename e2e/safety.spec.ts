@@ -57,6 +57,27 @@ test('off-trail alert shows on any tab while the timer runs and clears back on t
   await expect(banner).toBeHidden();
 });
 
+test('no trail on the map: the app says so and does not call the hiker back to the dashed line', async ({ page, context }) => {
+  // Kel-Suu: past 40.7010 the line runs straight over the lake. This is ~250 m beside it.
+  const beside = { latitude: 40.68, longitude: 76.392, accuracy: 10 };
+  await grantGps(context, beside);
+  await openApp(page, '/#/route/naryn-kelsuu');
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Маршруты' }).click();
+  await expect(page.getByText(/Пунктир: на \d+\.\d км тропы на карте нет/)).toBeVisible();
+
+  await startTimer(page, undefined, 'naryn-kelsuu');
+  await context.setGeolocation({ ...beside, latitude: beside.latitude + 0.0002 });
+  await expect(page.getByText('Здесь на карте нет тропы')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await context.setGeolocation({ ...beside, latitude: beside.latitude + 0.0004 });
+  await page.waitForTimeout(1000);
+  await expect(page.getByText('сошли с тропы')).toHaveCount(0);
+
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Карта' }).click();
+  await expect(page.getByText('Здесь на карте нет тропы')).toHaveCount(1);
+  await expect(page.getByText('сошли с тропы')).toHaveCount(0);
+});
+
 test('medical card: filled in on the timer tab, kept after reload, shown in SOS and tagged in the SMS', async ({ page, context }) => {
   await grantGps(context);
   await openApp(page);
