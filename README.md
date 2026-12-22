@@ -20,7 +20,7 @@
 
 Тоого чыккан ар бир адам үчүн акысыз тиркеме. Интернетсиз да иштейт: GPS спутниктен келет, SIM-карта жана мобилдик интернет керек эмес.
 
-- **197 маршрут, 7 облус.** Бийиктик, аралык, убакыт, бийиктик профили. Картаны алдын ала жүктөп алсаңыз, интернетсиз көрүнөт.
+- **175 маршрут, 7 облус.** Бийиктик, аралык, убакыт, бийиктик профили. Картаны алдын ала жүктөп алсаңыз, интернетсиз көрүнөт.
 - **Тоодогу аба ырайы** маршруттун эң бийик чекити үчүн: чагылган, шамал, суук, жаңы кар, күн батышы жана «артка кайтуу убактысы».
 - **Telegram'да эскертүү:** «Эртеңкиге план» бөлүмүндө баскычты басыңыз, бот бир күн мурун саат 18:00дө тоодогу аба ырайын жөнөтөт.
 - **SOS (2 секунд кармаңыз):** 112ге чалуу, координаттар менен SOS SMS, жакынкы белги, фонарь жана ышкырык (SOS Морзе), батареянын заряды канча убакытка жетери жана зарядды үнөмдөө.
@@ -35,7 +35,7 @@
 
 Бесплатное приложение для всех, кто идёт в горы. Работает без интернета: GPS ловит спутники, SIM-карта и мобильный интернет не нужны.
 
-- **197 маршрутов в 7 областях.** Высота, расстояние, время, профиль высот. Карту можно скачать заранее и смотреть офлайн.
+- **175 маршрутов в 7 областях.** Высота, расстояние, время, профиль высот. Карту можно скачать заранее и смотреть офлайн.
 - **Погода в горах** для высшей точки маршрута: грозы, ветер, мороз, свежий снег, закат и время, когда пора повернуть назад.
 - **Напоминание в Telegram:** нажмите кнопку в «Плане на завтра», и бот накануне в 18:00 пришлёт прогноз погоды в горах.
 - **SOS (удерживать 2 секунды):** звонок 112, SOS-SMS с координатами, ближайший ориентир, фонарик и свисток (SOS азбукой Морзе), сколько хватит заряда и экономия батареи.
@@ -50,7 +50,7 @@
 
 A free app for everyone heading into the mountains. It works offline: GPS comes from satellites, so no SIM card or mobile data is needed.
 
-- **197 routes in all 7 regions.** Elevation, distance, time and an elevation profile. Download the map in advance and use it offline.
+- **175 routes in all 7 regions.** Elevation, distance, time and an elevation profile. Download the map in advance and use it offline.
 - **Mountain weather** at the route's high point: thunderstorms, wind, frost, fresh snow, sunset and a turn-back time.
 - **Telegram reminder:** tap the button in "Plan for tomorrow" and the bot sends the mountain forecast at 18:00 the day before.
 - **SOS (hold for 2 seconds):** call 112, an SOS text with your coordinates, the nearest landmark, a flashlight and whistle (SOS in Morse code), how long the battery will last, and a battery saver.

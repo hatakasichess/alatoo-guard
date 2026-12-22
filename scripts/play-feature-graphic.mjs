@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 const root = process.cwd().replace(/\\/g, '/');
 const icon = 'data:image/png;base64,' + readFileSync(`${root}/public/pwa-512x512.png`).toString('base64');
 const texts = {
-  ru: ['Горы Кыргызстана без интернета', 'Офлайн-карты 230 маршрутов, SOS и таймер «Я вернулся»'],
-  ky: ['Кыргыз тоолору интернетсиз', '230 маршруттун оффлайн картасы, SOS жана «Мен кайттым» таймери'],
-  en: ['Kyrgyz mountains, offline', 'Offline maps of 230 routes, SOS and an "I am back" timer']
+  ru: ['Горы Кыргызстана без интернета', 'Офлайн-карты 175 маршрутов, SOS и таймер «Я вернулся»'],
+  ky: ['Кыргыз тоолору интернетсиз', '175 маршруттун оффлайн картасы, SOS жана «Мен кайттым» таймери'],
+  en: ['Kyrgyz mountains, offline', 'Offline maps of 175 routes, SOS and an "I am back" timer']
 };
 const b = await chromium.launch({ channel: 'chrome' });
 const page = await b.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });

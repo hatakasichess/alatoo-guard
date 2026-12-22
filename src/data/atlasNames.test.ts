@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MOUNTAIN_ROUTES } from './routes';
 import { ATLAS_NAME_OVERRIDES } from './atlasNameOverrides';
@@ -43,5 +44,25 @@ describe('atlas route descriptions', () => {
       expect(r.summary.ru).toContain(`${r.distanceKm >= 10 ? Math.round(r.distanceKm) : r.distanceKm} км`);
       expect(r.summary.en).not.toMatch(/[А-Яа-я]/);
     }
+  });
+});
+
+describe('route count in texts', () => {
+  const read = (path: string) => readFileSync(path, 'utf8');
+
+  // A guide's track can bring a hidden route back, so the texts may lag behind, but never promise more.
+  it('README and the store listing do not promise more routes than the app shows', () => {
+    const readme = [...read('README.md').matchAll(/\*\*(\d+) (?:маршрут|routes)/g)].map((m) => Number(m[1]));
+    expect(readme).toHaveLength(3);
+    expect(Math.max(...readme)).toBeLessThanOrEqual(MOUNTAIN_ROUTES.length);
+    const listing = [...read('docs/play/listing.md').matchAll(/(\d{3}) (?:маршрут|(?:mountain )?routes)/g)].map((m) => Number(m[1]));
+    expect(listing.length).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...listing)).toBeLessThanOrEqual(MOUNTAIN_ROUTES.length);
+  });
+
+  it('the bot does not promise more routes than the app shows', () => {
+    const promised = [...read('cloudflare/worker.js').matchAll(/(\d+)\+ (?:оффлайн маршрут|маршрут|trails)/g)].map((m) => Number(m[1]));
+    expect(promised.length).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...promised)).toBeLessThanOrEqual(MOUNTAIN_ROUTES.length);
   });
 });
