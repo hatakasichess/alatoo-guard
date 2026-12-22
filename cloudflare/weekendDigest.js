@@ -168,36 +168,36 @@ export const DIGEST_ROUTES = {
       }
     },
     {
-      id: 'kol-ukok-upper-koltor',
-      maxElevationM: 2754,
-      lat: 42.028,
-      lon: 75.635,
+      id: 'osm-trail-5--',
+      maxElevationM: 2540,
+      lat: 41.2515,
+      lon: 76.14551,
       name: {
-        ky: 'Көл-Үкөк — Жогорку Көл-Төр көлү (3480 м)',
-        ru: 'Кёль-Укёк — Верхнее озеро Кёль-Тор',
-        en: 'Kol-Ukok → Upper Kol-Tor Crater Lake'
+        ky: 'Боксо жолу',
+        ru: 'Тропа Боксо',
+        en: 'Bokso Trail'
       }
     },
     {
-      id: 'ak-sai-canyons-kochkor',
-      maxElevationM: 2643,
-      lat: 42.168,
-      lon: 75.995,
+      id: 'osm-trail-17-ak-kol-loop',
+      maxElevationM: 2589,
+      lat: 41.65014,
+      lon: 74.28011,
       name: {
-        ky: 'Кочкор — Ак-Сай (Кызыл-Сай) каньондору',
-        ru: 'Кочкор — Каньоны Ак-Сай',
-        en: 'Kochkor — Ak-Sai Red Canyons'
+        ky: 'Ак-Көл айланма жолу',
+        ru: 'Петля Ак-Куль',
+        en: 'Ak-Kol Loop'
       }
     },
     {
-      id: 'naryn-ala-myshyk-ridge',
-      maxElevationM: 2959,
-      lat: 41.36518,
-      lon: 75.93254,
+      id: 'osm-rel-19848264',
+      maxElevationM: 2129,
+      lat: 41.68253,
+      lon: 74.39245,
       name: {
-        ky: 'Нарын — Ала-Мышык тоо кыры',
-        ru: 'Нарын — Хребет Ала-Мышык',
-        en: 'Naryn — Ala-Myshyk Ridge Panorama'
+        ky: 'Аты жок ашуу (2150 м)',
+        ru: 'Безымянный перевал (2150 м)',
+        en: 'Unnamed Pass (2150 m)'
       }
     }
   ],
@@ -352,14 +352,14 @@ export const DIGEST_ROUTES = {
       }
     },
     {
-      id: 'batken-karavshin-uzgersh',
-      maxElevationM: 3927,
-      lat: 39.535,
-      lon: 70.485,
+      id: 'osm-rel-19851782',
+      maxElevationM: 3677,
+      lat: 39.68725,
+      lon: 72.07618,
       name: {
-        ky: 'Өзгөрүш — Каравшин («Азия Патагониясы»)',
-        ru: 'Узгуруш — Ущелье Каравшин (Азиатская Патагония)',
-        en: 'Uzgersh → Karavshin Gorge ("Asian Patagonia")'
+        ky: 'Артала ашуусу',
+        ru: 'Перевал Артала',
+        en: 'Artala Pass'
       }
     },
     {

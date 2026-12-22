@@ -238,7 +238,7 @@ export const BOT_PROFILE_SPECS = {
       '🏔 AlaToo Guard — помощник безопасности в горах Кыргызстана',
       '',
       '• Для близких: нажмите «Start», чтобы автоматически получить тревогу, маршрут и последний GPS, если турист не вернётся вовремя.',
-      '• Для туристов: отправьте геометку 📎 в чат, чтобы мгновенно получить координаты (DMS) и шаблон SMS для 112, или откройте офлайн-карту 230+ троп.',
+      '• Для туристов: отправьте геометку 📎 в чат, чтобы мгновенно получить координаты (DMS) и шаблон SMS для 112, или откройте офлайн-карту 170+ троп.',
       '',
       '🌐 Приложение: https://alatoo-guard.pages.dev'
     ].join('\n'),
@@ -248,13 +248,13 @@ export const BOT_PROFILE_SPECS = {
       '• Жакындар үчүн: «Start» басыңыз — турист өз убагында кайтпаса, бот авто-тревога, маршрут жана акыркы GPS координаттарын жөнөтөт.',
       '• Туристтер үчүн: чатка геолокация 📎 жөнөтүп, 112 үчүн так координаттарды (DMS) жана SMS текстин заматта алыңыз.',
       '',
-      '🌐 230+ оффлайн маршрут: https://alatoo-guard.pages.dev'
+      '🌐 170+ оффлайн маршрут: https://alatoo-guard.pages.dev'
     ].join('\n'),
     en: [
       '🏔 AlaToo Guard — Kyrgyzstan Mountain Safety Companion',
       '',
       '• For family & contacts: tap Start to receive automatic overdue alerts, clothing notes, and last GPS location even if the hiker’s phone dies.',
-      '• For hikers: drop a Location pin 📎 here to get decimal & DMS coordinates + a 112 EMERCOM SMS template, or launch offline maps of 230+ trails.',
+      '• For hikers: drop a Location pin 📎 here to get decimal & DMS coordinates + a 112 EMERCOM SMS template, or launch offline maps of 170+ trails.',
       '',
       '🌐 App: https://alatoo-guard.pages.dev'
     ].join('\n')
@@ -373,7 +373,7 @@ export const BOT_I18N = {
         'Турист перед выходом запускает таймер и делится ссылкой на бота. Если он не нажмёт «Я спустился» вовремя — сервер Cloudflare разбудит бота и пришлёт тревогу с маршрутом, одеждой, фото и последним GPS.',
         '',
         '<b>2. Для туристов и гидов:</b>',
-        '• Оффлайн-карта с 230+ маршрутами по 7 областям КР',
+        '• Оффлайн-карта с 170+ маршрутами по 7 областям КР',
         '• Предупреждение о сходе с тропы и компас до связи/укрытий',
         '• Режим SOS: звуковой свисток 3 кГц, стробоскоп и короткий SMS &lt;160 симв.',
         '',
@@ -482,7 +482,7 @@ export const BOT_I18N = {
         'Турист тоого чыгарда таймерди күйгүзүп, бот шилтемесин жөнөтөт. Өз убагында «Мен түштүм» басылбаса — сервер бот аркылуу авто-тревога, кийим сүрөтүн жана акыркы GPS жөнөтөт.',
         '',
         '<b>2. Туристтер жана гиддер үчүн:</b>',
-        '• КРнын 7 облусу боюнча 230+ маршруттун оффлайн картасы',
+        '• КРнын 7 облусу боюнча 170+ маршруттун оффлайн картасы',
         '• Чыйырдан четтөө эскертүүсү жана байланыш/баш калка компасы',
         '• SOS режими: 3 кГц ышкырык, экран жаркылдагы жана кыска SMS (&lt;160 белги)',
         '',
@@ -591,7 +591,7 @@ export const BOT_I18N = {
         'Before hiking, the traveler starts a safety timer and shares this bot link. If they miss their check-in deadline, Cloudflare triggers an automatic alert with route, clothing, photo, and last GPS.',
         '',
         '<b>2. For Hikers &amp; Guides:</b>',
-        '• Offline maps covering 230+ trails across all 7 regions of Kyrgyzstan',
+        '• Offline maps covering 170+ trails across all 7 regions of Kyrgyzstan',
         '• Off-trail deviation alert &amp; offline compass to nearest signal/shelter',
         '• OLED SOS screen: 3 kHz rescue whistle, strobe &amp; &lt;160-char SMS generator',
         '',

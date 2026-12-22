@@ -1,10 +1,11 @@
 /**
  * Atlas routes kept out of the app after the December 2026 route audit
- * (docs/route-audit-2026-12.md). Each one stays in atlasRoutes.json and the seed list, so a
+ * (docs/route-audit-2026-12.md, docs/route-review-62-2026-12.md). Each one stays in atlasRoutes.json and the seed list, so a
  * route can come back once someone draws it along the real trail. Keyed by route id: why it is hidden.
  */
 const OFF_TARGET = 'track does not reach the place in its name and could not be re-drawn along OSM paths';
 const STRAIGHT = 'track is mostly straight lines between hand-placed points, not a trail';
+const PARTLY = 'a large part of the track is a straight line across the mountains, not a trail';
 const CLIMB = 'high-altitude climb that needs mountaineering skills, not a hiking route';
 
 export const HIDDEN_ROUTE_REASONS: Record<string, string> = {
@@ -35,6 +36,29 @@ export const HIDDEN_ROUTE_REASONS: Record<string, string> = {
   'talas-beshtash-pass-3574': STRAIGHT,
   'talas-manas-peak-shilbili': STRAIGHT,
   'talas-kenkol-gorge': STRAIGHT,
+  // Hand-placed routes hidden after the second look at the doubtful ones
+  'alamedin-to-ala-archa-traverse': PARTLY,
+  'alamedin-to-issyk-ata-pass': PARTLY,
+  'chunkurchak-skybridge-bozpeldek': PARTLY,
+  'chon-kemin-jashyl-kol': PARTLY,
+  'chon-kemin-kok-airyk-to-grigorievka': PARTLY,
+  'altyn-arashan-kashka-suu-lake': PARTLY,
+  'jyrgalan-to-altyn-arashan-traverse': PARTLY,
+  'tosor-mars-canyon-shatyly': PARTLY,
+  'sonkul-via-kol-ukok': PARTLY,
+  'sonkul-batai-aral-tulpar-tash': PARTLY,
+  'kol-ukok-upper-koltor': PARTLY,
+  'kelsuu-canyon-overlook-west': PARTLY,
+  'naryn-ala-myshyk-ridge': PARTLY,
+  'ak-sai-canyons-kochkor': PARTLY,
+  'tulparkol-camp1-lenin': CLIMB,
+  'alay-sarymogol-pass-stage': PARTLY,
+  'alay-jiptik-pass-kozhokelen': PARTLY,
+  'kara-shoro-uzgen-park': PARTLY,
+  'sary-chelek-seven-lakes-circuit': PARTLY,
+  'arslanbob-kol-mazar-holy-lakes': PARTLY,
+  'batken-karavshin-uzgersh': PARTLY,
+  'batken-karavshin-aksuu-wall': PARTLY,
   // OpenStreetMap routes
   'osm-trail-1--': CLIMB,
   'osm-trail-2--': CLIMB,
