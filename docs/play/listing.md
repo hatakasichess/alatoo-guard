@@ -19,7 +19,7 @@ https://alatoo-guard.pages.dev/privacy.html.
 
 **Название:** AlaToo Guard: горы Кыргызстана
 
-**Краткое описание:** Офлайн-карты 175 маршрутов, SOS и таймер «Я вернулся» с тревогой близким
+**Краткое описание:** Офлайн-карты 173 маршрутов, SOS и таймер «Я вернулся» с тревогой близким
 
 **Полное описание:**
 
@@ -27,7 +27,7 @@ https://alatoo-guard.pages.dev/privacy.html.
 AlaToo Guard — бесплатное приложение для походов в горы Кыргызстана. Главное работает без интернета: GPS ловит спутники, SIM-карта и мобильная сеть не нужны.
 
 МАРШРУТЫ И КАРТЫ
-• 175 маршрутов в 7 областях: высота, расстояние, время, профиль высот.
+• 173 маршрута в 7 областях: высота, расстояние, время, профиль высот.
 • Карту маршрута можно скачать заранее и смотреть офлайн.
 • Предупреждение, если вы сошли с тропы, и подсказка, когда пора поворачивать назад.
 • Запись трека, в том числе при выключенном экране, и отправка трека файлом GPX.
@@ -65,7 +65,7 @@ SOS (УДЕРЖИВАТЬ 2 СЕКУНДЫ)
 
 **Аталышы:** AlaToo Guard — Кыргыз тоолору
 
-**Кыскача сүрөттөмө:** 175 маршруттун оффлайн картасы, SOS жана жакындарга тревога жөнөтүүчү таймер
+**Кыскача сүрөттөмө:** 173 маршруттун оффлайн картасы, SOS жана жакындарга тревога жөнөтүүчү таймер
 
 **Толук сүрөттөмө:**
 
@@ -73,7 +73,7 @@ SOS (УДЕРЖИВАТЬ 2 СЕКУНДЫ)
 AlaToo Guard — Кыргызстандын тоолоруна чыккандар үчүн акысыз тиркеме. Негизги мүмкүнчүлүктөр интернетсиз иштейт: GPS спутниктен келет, SIM-карта жана мобилдик байланыш керек эмес.
 
 МАРШРУТТАР ЖАНА КАРТАЛАР
-• 7 облустагы 175 маршрут: бийиктик, аралык, убакыт, бийиктик профили.
+• 7 облустагы 173 маршрут: бийиктик, аралык, убакыт, бийиктик профили.
 • Маршруттун картасын алдын ала жүктөп алып, интернетсиз көрсөңүз болот.
 • Жолдон чыгып кетсеңиз эскертет жана артка кайтуу убактысын айтат.
 • Трек жазуу, экран өчүп турганда да, жана тректи GPX файл катары жөнөтүү.
@@ -111,7 +111,7 @@ SOS (2 СЕКУНД КАРМАҢЫЗ)
 
 **Title:** AlaToo Guard: Kyrgyz mountains
 
-**Short description:** Offline maps of 175 mountain routes, SOS and an alarm timer for your family
+**Short description:** Offline maps of 173 mountain routes, SOS and an alarm timer for your family
 
 **Full description:**
 
@@ -119,7 +119,7 @@ SOS (2 СЕКУНД КАРМАҢЫЗ)
 AlaToo Guard is a free app for hiking in the mountains of Kyrgyzstan. The essentials work offline: GPS comes from satellites, so no SIM card or mobile signal is needed.
 
 ROUTES AND MAPS
-• 175 routes in all 7 regions: elevation, distance, time and an elevation profile.
+• 173 routes in all 7 regions: elevation, distance, time and an elevation profile.
 • Download a route's map in advance and use it offline.
 • An alert when you leave the trail, and a hint when it is time to turn back.
 • Track recording, also with the screen off, and sharing the track as a GPX file.

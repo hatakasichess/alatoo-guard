@@ -5,6 +5,7 @@
  */
 const OFF_TARGET = 'track does not reach the place in its name and could not be re-drawn along OSM paths';
 const STRAIGHT = 'track is mostly straight lines between hand-placed points, not a trail';
+const NO_TRAIL = 'OpenStreetMap has only the highway there, so the track could not be re-drawn along a trail';
 const PARTLY = 'a large part of the track is a straight line across the mountains, not a trail';
 const CLIMB = 'high-altitude climb that needs mountaineering skills, not a hiking route';
 
@@ -58,6 +59,8 @@ export const HIDDEN_ROUTE_REASONS: Record<string, string> = {
   'sary-chelek-seven-lakes-circuit': PARTLY,
   'arslanbob-kol-mazar-holy-lakes': PARTLY,
   'batken-karavshin-uzgersh': PARTLY,
+  'kok-moinok-canyons': NO_TRAIL,
+  'talas-otmok-pass-ridge': NO_TRAIL,
   'batken-karavshin-aksuu-wall': PARTLY,
   // OpenStreetMap routes
   'osm-trail-1--': CLIMB,
