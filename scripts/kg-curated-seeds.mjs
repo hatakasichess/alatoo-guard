@@ -35,10 +35,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'moderate',
     ['day_hike', 'waterfall', 'canyon_gorge'],
-    [[42.56187, 74.48292], [42.5535, 74.4962], [42.54648, 74.51726], [42.5582, 74.5041], [42.56187, 74.48292]],
-    { ky: 'Ала-Арча — Ак-Сай тегерек жолу', ru: 'Ала-Арча — Круговой через Ак-Сай', en: 'Ala-Archa — Ak-Sai Ridge Loop' },
-    { ky: 'Тегерек (Кыр аркылуу)', ru: 'Круговой через гребень', en: 'Upper Ridge Loop' },
-    { ky: 'Шаркыратмадан оң кыр аркылуу түшүүчү панорамалуу тегерек жол.', ru: 'Панорамный спуск через правый гребень выше поляны «Разбитое сердце».', en: 'Scenic ridge descent back to Alplager with panoramic views of Ala-Archa gorge.' }
+    [[42.5619, 74.483], [42.5558, 74.4926], [42.5465, 74.5173], [42.5561, 74.5011], [42.5547, 74.499], [42.5545, 74.4912], [42.556, 74.4825], [42.5619, 74.483]],
+    { ky: 'Ала-Арча — Ак-Сай тегерек жолу', ru: 'Ала-Арча — Круговой через Ак-Сай', en: 'Ala-Archa — Ak-Sai Waterfall Loop' },
+    { ky: 'Тегерек', ru: 'Круговой', en: 'Loop' },
+    { ky: 'Шаркыратмага чыйыр менен чыгып, ылдыйкы бөлүгүндө унаа жолу менен түшөсүз.', ru: 'К водопаду по тропе, обратно в нижней части — по дороге.', en: 'Up to the waterfall by the trail; the lower part of the way back follows the road.' }
   ),
   r(
     'ala-archa-aksai-glacier-moraine',
@@ -111,8 +111,8 @@ export const CURATED_TRAIL_SEEDS = [
     'ala-archa-adygene',
     'chuy',
     'hard',
-    ['day_hike', 'lake', 'summit_pass'],
-    [[42.56187, 74.48292], [42.56568, 74.46984], [42.5495, 74.465], [42.56187, 74.48292]],
+    ['day_hike'],
+    [[42.5619, 74.483], [42.5695, 74.4758], [42.5553, 74.4553], [42.5625, 74.4562], [42.5683, 74.4722], [42.5619, 74.483]],
     { ky: 'Ала-Арча — Адыгене кичи тегерек', ru: 'Ала-Арча — Петля Адыгене', en: 'Ala-Archa — Adygene Forest Loop' },
     { ky: 'Петля (Кыска)', ru: 'Короткая петля', en: 'Lower Loop' },
     { ky: 'Альплагерден Адыгене капчыгайынын ылдыйкы бөлүгү боюнча акклиматизациялык жол.', ru: 'Акклиматизационная лесная петля на западном склоне Ала-Арчи.', en: 'Acclimatization forest & moraine loop on western slope of Ala-Archa.' }
@@ -134,10 +134,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'easy',
     ['day_hike', 'canyon_gorge'],
-    [[42.596, 74.482], [42.578, 74.484], [42.56187, 74.48292]],
-    { ky: 'Ала-Арча — Бөйрөк кайың токою', ru: 'Ала-Арча — Берёзовая роща Бойрок', en: 'Ala-Archa — Boyrok Birch Grove Trail' },
+    [[42.59604, 74.48343], [42.5619, 74.483]],
+    { ky: 'Ала-Арча — Альплагерге сейил', ru: 'Ала-Арча — Прогулка к Альплагерю', en: 'Ala-Archa — Walk to Alplager' },
     { ky: 'Дарыя бойлоп жеңил', ru: 'Вдоль реки (Лёгкий)', en: 'Riverside Easy' },
-    { ky: 'Үй-бүлөлүк жеңил сейилдөө, кайың токою жана дарыя жээги.', ru: 'Лёгкий прогулочный маршрут вдоль реки Ала-Арча среди берёзовых рощ.', en: 'Gentle river walk through birch groves to Ala-Archa Alplager.' }
+    { ky: 'Ала-Арча дарыясын бойлоп, жол менен Альплагерге чейинки жеңил сейил.', ru: 'Лёгкая прогулка по дороге вдоль реки Ала-Арча до Альплагеря.', en: 'Easy walk along the road by the Ala-Archa river to Alplager.' }
   ),
   r(
     'ala-archa-old-road-ski-path',
@@ -167,10 +167,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'moderate',
     ['day_hike', 'waterfall', 'canyon_gorge'],
-    [[42.6345, 74.6612], [42.604, 74.666], [42.5842, 74.6586]],
+    [[42.6306, 74.66976], [42.5643, 74.6545]],
     { ky: 'Аламүдүн — Теке-Төр шаркыратмасы', ru: 'Аламедин — Водопад Теке-Тор', en: 'Alamedin — Teke-Tor Waterfall' },
     { ky: 'Теке-Төр тармагы', ru: 'В ущелье Теке-Тор', en: 'Via Teke-Tor Fork' },
-    { ky: 'Аламүдүн капчыгайынын батыш тармагындагы бийик шаркыратма.', ru: 'Живописный боковой каньон и водопад; крутой травяной подъём.', en: 'Steep side-gorge climb off Alamedin trail leading to dramatic falls.' }
+    { ky: 'Аламүдүн капчыгайын өрдөп, Теке-Төр шаркыратмасына чейин.', ru: 'Вверх по Аламединскому ущелью до водопада Теке-Тор.', en: 'Up the Alamedin gorge to the Teke-Tor waterfall.' }
   ),
   r(
     'alamedin-altyn-tor-lake',
@@ -276,9 +276,9 @@ export const CURATED_TRAIL_SEEDS = [
     'issyk-ata-gorge',
     'chuy',
     'moderate',
-    ['day_hike', 'summit_pass', 'hot_spring'],
-    [[42.59881, 74.90716], [42.5786, 74.9125], [42.544, 74.922]],
-    { ky: 'Ысык-Ата — Бытый ашуу өрөөнү', ru: 'Иссык-Ата — К перевалу Бытый / Минджилки', en: 'Issyk-Ata — Upper Gorge to Botyi' },
+    ['day_hike', 'hot_spring'],
+    [[42.59871, 74.9074], [42.549, 74.874]],
+    { ky: 'Ысык-Ата — Капчыгайды өрдөй', ru: 'Иссык-Ата — Вверх по ущелью', en: 'Issyk-Ata — Up the Gorge' },
     { ky: 'Өрөөндүн төрү', ru: 'Выше курорта вглубь ущелья', en: 'Upper Hot Springs Valley' },
     { ky: 'Курорттон дарыя өйдө суук булактар жана бийик жайлоолорго жүрүш.', ru: 'Красивая долина выше курорта с арчовыми лесами и летними пастбищами.', en: 'Extended scenic trek deep above Issyk-Ata resort into open high pastures.' }
   ),
@@ -321,10 +321,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'hard',
     ['multi_day', 'summit_pass', 'horse_mtb'],
-    [[42.61989, 75.14023], [42.548, 75.134], [42.478, 75.125]],
-    { ky: 'Кегети — Кегети ашуусу (3785 м)', ru: 'Кегети — Перевал Кегети (3785 м)', en: 'Kegeti — Kegeti Pass Approach (3785 m)' },
+    [[42.61905, 75.14103], [42.4271, 75.0331]],
+    { ky: 'Кегети — Кегети ашуусу (3805 м)', ru: 'Кегети — Перевал Кегети (3805 м)', en: 'Kegeti — Kegeti Pass (3805 m)' },
     { ky: 'Негизги ашууга', ru: 'К высокогорному перевалу', en: 'High Pass Route' },
-    { ky: 'Кочкор тарапка ашчу байыркы жибек жолдогу ашуу; жогоруда шамал катуу.', ru: 'Исторический перевал через Киргизский хребет к долине Кочкор.', en: 'Historic Kyrgyz Range pass crossing linking Chuy with Kochkor valley.' }
+    { ky: 'Кыргыз кырка тоосу аркылуу Кочкор тарапка өткөн тарыхый ашууга чейинки жол.', ru: 'По старой дороге на исторический перевал через Киргизский хребет к Кочкорской долине.', en: 'The old road to the historic pass over the Kyrgyz Range towards the Kochkor valley.' }
   ),
   r(
     'shamshy-tuyuk-forest',
@@ -343,7 +343,7 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'easy',
     ['day_hike', 'canyon_gorge'],
-    [[42.579, 75.774], [42.596, 75.771], [42.615, 75.764]],
+    [[42.5989, 75.8136], [42.5949, 75.7826], [42.6146, 75.7625]],
     { ky: 'Конорчок — Кызыл каньон (Түз өзөн)', ru: 'Конорчек — Красные каньоны (Русло)', en: 'Konorchek — Red Canyons Dry Wash' },
     { ky: 'Негизги лабиринт', ru: 'По руслу (Классика)', en: 'Canyon Floor Classic' },
     { ky: 'Боом капчыгайындагы эоловый кызыл аскалар. Жамгырда сел жүрүшү мүмкүн!', ru: 'Проход по сухому лабиринту через Боом; в дождь и грозу каньон селевой!', en: 'Slot-canyon hike through red sandstone formations; avoid during rain (flash flood risk).' }
@@ -354,10 +354,10 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'moderate',
     ['day_hike', 'canyon_gorge', 'summit_pass'],
-    [[42.579, 75.774], [42.608, 75.768], [42.625, 75.754]],
+    [[42.5989, 75.8136], [42.5949, 75.7826], [42.6215, 75.7705]],
     { ky: 'Конорчок — Жогорку аска панорамасы', ru: 'Конорчек — Верхняя панорама каньона', en: 'Konorchek — Upper Mesa Overlook' },
     { ky: 'Бийик панорама', ru: 'С выходом на плато', en: 'Upper Rim Panorama' },
-    { ky: 'Кызыл топурак аскалардын үстүнө чыгуучу кыр жолу.', ru: 'Подъём на обзорные гребни с видом на «Сулу-Терек» и весь каньон.', en: 'Climbs above the sandstone towers for sweeping views over Boom valley.' }
+    { ky: 'Каньон менен 2095 м ашууга, андан ары көрүнүш аянтчасына чейин.', ru: 'По каньону к седловине 2095 м и дальше к смотровой площадке.', en: 'Through the canyon to the 2095 m saddle and on to the viewpoint.' }
   ),
   r(
     'kok-moinok-canyons',
@@ -409,7 +409,7 @@ export const CURATED_TRAIL_SEEDS = [
     'chuy',
     'moderate',
     ['day_hike', 'canyon_gorge'],
-    [[41.976, 74.16], [42.025, 74.08], [42.055, 74.03]],
+    [[41.9525, 74.1605], [41.9545, 74.138], [41.9765, 74.0797]],
     { ky: 'Кызыл-Ой — Көкөмерен кызыл аска жолу', ru: 'Кызыл-Ой — Тропа каньонов Кокомерена', en: 'Kyzyl-Oi — Kokomeren Red Gorge Trail' },
     { ky: 'Каньон жээги', ru: 'Вдоль каньонов', en: 'River Canyon Trail' },
     { ky: 'Кызыл-Ой айылынын тегерегиндеги укмуштуудай кызыл аскалар.', ru: 'Уединённая красная долина реки Кокомерен в сердце Суусамырских гор.', en: 'Red sandstone canyons & traditional village paths around Kyzyl-Oi.' }
@@ -454,11 +454,11 @@ export const CURATED_TRAIL_SEEDS = [
     'karakol-valley-base',
     'issykkul',
     'moderate',
-    ['multi_day', 'summit_pass', 'canyon_gorge'],
-    [[42.3692, 78.4865], [42.315, 78.472], [42.265, 78.462]],
-    { ky: 'Каракол капчыгайы — Онтор лагери / Каракол чокусу', ru: 'Ущелье Каракол — Под пик Каракол (Онтор)', en: 'Karakol Gorge — Peak Karakol Base Valley' },
-    { ky: 'Базалык өрөөн', ru: 'Вглубь ущелья (Онтор)', en: 'Deep Valley to Ontor' },
-    { ky: 'Каракол чокусунун (5281 м) түбүндөгү гляциалдык өрөөн.', ru: 'Пологая дорога вдоль реки к подножию ледников Каракол и Джигит.', en: 'Grand glacial valley leading right beneath 5281m Peak Karakol.' }
+    ['multi_day', 'canyon_gorge'],
+    [[42.3795, 78.459], [42.3178, 78.468], [42.2928, 78.4892], [42.2462, 78.485]],
+    { ky: 'Каракол капчыгайы — Уюн-Төр өрөөнү', ru: 'Ущелье Каракол — Долина Уюнтор', en: 'Karakol Gorge — Uyuntor Valley' },
+    { ky: 'Капчыгайдын тереңине (Уюн-Төр)', ru: 'Вглубь ущелья (Уюнтор)', en: 'Deep into the gorge (Uyuntor)' },
+    { ky: 'Дарыя бойлогон жол менен «Каракол» альплагерине, андан ары чыйыр менен Уюн-Төр өрөөнүнө.', ru: 'По дороге вдоль реки до альплагеря «Каракол», дальше тропой в долину Уюнтор.', en: 'Along the river road to the Karakol climbers’ camp, then by trail into the Uyuntor valley.' }
   ),
   r(
     'altyn-arashan-gorge-walk',
@@ -466,7 +466,7 @@ export const CURATED_TRAIL_SEEDS = [
     'issykkul',
     'moderate',
     ['day_hike', 'hot_spring', 'canyon_gorge'],
-    [[42.442, 78.575], [42.411, 78.589], [42.376, 78.606]],
+    [[42.4702, 78.5323], [42.4516, 78.5328], [42.3762, 78.607]],
     { ky: 'Ак-Суу — Алтын-Арашан ысык булактары', ru: 'Ак-Суу — Ущелье Алтын-Арашан', en: 'Ak-Suu → Altyn-Arashan Hot Springs Gorge' },
     { ky: 'Өрөөн боюнча өйдө', ru: 'Классика в Арашан', en: 'Gorge Road Hike' },
     { ky: 'Ысык булактарга 4x4 жол аркылуу 4–5 сааттык жөө чыгуу.', ru: 'Широкая живописная долина до курортной поляны с горячими радоновыми ваннами.', en: 'Half-day climb up pine gorge directly to Altyn-Arashan hot springs.' }
@@ -543,7 +543,7 @@ export const CURATED_TRAIL_SEEDS = [
     'issykkul',
     'hard',
     ['multi_day', 'summit_pass'],
-    [[42.29576, 78.2704], [42.261, 78.328], [42.275, 78.415], [42.3692, 78.4865]],
+    [[42.29554, 78.27001], [42.262, 78.4276], [42.315, 78.4706], [42.3795, 78.459]],
     { ky: 'Жети-Өгүз — Телеты ашуусу (3800м) — Каракол', ru: 'Джети-Огуз — пер. Телеты (3800м) — Каракол', en: 'Jeti-Oguz → Telety Pass (3800m) → Karakol' },
     { ky: 'Ашуу аркылуу өтүү', ru: 'Через перевал Телеты', en: 'Via Telety Pass' },
     { ky: 'Көк-Жайыктан Каракол өрөөнүнө Телеты ашуусу аркылуу өтүү.', ru: 'Соединение ущелий Джети-Огуз и Каракол через красивый высокий перевал 3800 м.', en: 'Connects Jeti-Oguz directly into Karakol gorge via 3800m Telety Pass.' }
@@ -564,11 +564,11 @@ export const CURATED_TRAIL_SEEDS = [
     'juuku-gorge',
     'issykkul',
     'hard',
-    ['multi_day', 'summit_pass', 'hot_spring'],
-    [[42.258, 77.968], [42.192, 77.988], [42.138, 78.015]],
-    { ky: 'Жууку капчыгайы — Жууку ашуусу (3633 м)', ru: 'Ущелье Джууку — К перевалу Джууку', en: 'Juuku Gorge — Alpine Pass Trail (3633 m)' },
-    { ky: 'Өрөөн боюнча өйдө', ru: 'Вверх к перевалу Джууку', en: 'Upper Gorge Route' },
-    { ky: 'Сыртыга ашчу эң байыркы өрөөн, ысык булактар жана бийик жайлоо.', ru: 'Длинное дикое ущелье с горячими ключами и выходом на высокогорные сырты.', en: 'Long remote gorge with hot springs climbing toward high syrt plateaus.' }
+    ['multi_day', 'hot_spring'],
+    [[42.2674, 77.9365], [42.138, 78.029]],
+    { ky: 'Жууку капчыгайы — Өрөөндү өрдөй', ru: 'Ущелье Джууку — Вверх по долине', en: 'Juuku Gorge — Up the Valley' },
+    { ky: 'Өрөөндү өрдөй', ru: 'Вверх по долине', en: 'Up the valley' },
+    { ky: 'Ысык булактары бар узун жапайы капчыгай. Трек ашууга жетпейт.', ru: 'Длинное дикое ущелье с горячими ключами. До перевала трек не доходит.', en: 'Long wild gorge with hot springs. The track stops short of the pass.' }
   ),
   r(
     'barskoon-waterfalls',
@@ -631,21 +631,21 @@ export const CURATED_TRAIL_SEEDS = [
     'issykkul',
     'moderate',
     ['day_hike', 'lake', 'canyon_gorge'],
-    [[42.735, 77.456], [42.768, 77.432], [42.805, 77.41]],
-    { ky: 'Григорьевка (Чоң Ак-Суу) — Үч көл жолу', ru: 'Григорьевка — Дорога к Трём озёрам', en: 'Grigorievka Gorge — Three Alpine Lakes' },
+    [[42.7222, 77.4585], [42.8395, 77.3919]],
+    { ky: 'Григорьевка (Чоң Ак-Суу) — Биринчи көлгө жол', ru: 'Григорьевка — Дорога к первому озеру', en: 'Grigorievka Gorge — Road to the First Lake' },
     { ky: 'Григорьевка өрөөнү', ru: 'Вверх по Григорьевке', en: 'Three Lakes Valley' },
-    { ky: 'Күнгөй Ала-Тоонун түндүк жээгиндеги карагайлуу көлдөр каскады.', ru: 'Красивая горная долина с тремя бирюзовыми озёрами на северном берегу.', en: 'Pine-clad gorge climbing steadily to three serene lakes on north shore.' }
+    { ky: 'Кооз тоо өрөөнү; трек үч көлдүн биринчисине чейин барат.', ru: 'Красивая горная долина; трек доходит до первого из трёх озёр.', en: 'Beautiful mountain valley; the track ends at the first of its three lakes.' }
   ),
   r(
     'semenovka-suttuu-bulak',
     'grigorievka-semenovka',
     'issykkul',
     'moderate',
-    ['day_hike', 'lake', 'canyon_gorge', 'horse_mtb'],
-    [[42.742, 77.528], [42.785, 77.49], [42.796, 77.448]],
-    { ky: 'Семеновка — Сүттүү-Булак көлү & Григорьевка өтмөгү', ru: 'Семёновка — Озеро Сюттю-Булак', en: 'Semenovka → Suttuu-Bulak Lake & Traverse' },
-    { ky: 'Семеновка тараптан', ru: 'Из Семёновки в Григорьевку', en: 'Semenovka Cross-Over' },
-    { ky: 'Семеновкадан Сүттүү-Булак көлү аркылуу Григорьевкага өтүү.', ru: 'Соединительный переход с видами на высокогорное озеро Сюттю-Булак.', en: 'Links Semenovka and Grigorievka gorges via scenic Suttuu-Bulak lake.' }
+    ['day_hike', 'canyon_gorge', 'horse_mtb'],
+    [[42.7395, 77.531], [42.8117, 77.5345]],
+    { ky: 'Семёновка капчыгайы — Сүт-Булакты өрдөй', ru: 'Семёновское ущелье — Вверх по Сют-Булаку', en: 'Semenovka Gorge — Up the Süt-Bulak' },
+    { ky: 'Капчыгайды өрдөй', ru: 'Вверх по ущелью', en: 'Up the gorge' },
+    { ky: 'Семёновка капчыгайын өрдөп, боз үйлөргө чейинки жол.', ru: 'По дороге вверх по Семёновскому ущелью до юрточных лагерей.', en: 'Along the road up the Semenovka gorge to the yurt camps.' }
   ),
   r(
     'south-inylchek-merzbaher',
@@ -665,7 +665,7 @@ export const CURATED_TRAIL_SEEDS = [
     'issykkul',
     'easy',
     ['day_hike', 'hot_spring'],
-    [[42.459, 78.526], [42.444, 78.545], [42.432, 78.558]],
+    [[42.45893, 78.52603], [42.4325, 78.563]],
     { ky: 'Ак-Суу курорту — Карагай токою', ru: 'Курорт Ак-Суу — Лесной маршрут', en: 'Ak-Suu Sanatorium — Forest & Warm Springs' },
     { ky: 'Кыска токой жолу', ru: 'Прогулка по лесу', en: 'Easy Forest Walk' },
     { ky: 'Караколдун жанындагы жеңил эс алуу маршруту.', ru: 'Спокойная хвойная тропа у входа в Ак-Суйскую долину.', en: 'Gentle conifer trail at the mouth of Ak-Suu valley near Karakol.' }
@@ -754,11 +754,11 @@ export const CURATED_TRAIL_SEEDS = [
     'tash-rabat-valley',
     'naryn',
     'hard',
-    ['multi_day', 'lake', 'summit_pass'],
-    [[40.8245, 75.2805], [40.7955, 75.31], [40.752, 75.335]],
-    { ky: 'Таш-Рабат — Чатыр-Көл көлүнө түшүү (Погранзона)', ru: 'Таш-Рабат — Спуск к озеру Чатыр-Куль', en: 'Tash-Rabat → Chatyr-Kul Shoreline Descent' },
-    { ky: 'Чатыр-Көлгө түшүү', ru: 'До берега Чатыр-Куля', en: 'Down to Chatyr-Kul' },
-    { ky: 'Чек ара посту жакын — сөзсүз пропуск алыңыз! 3530м бийик көл жээги.', ru: 'Спуск в заповедную котловину Чатыр-Куля. Нужен погранпропуск Нарына!', en: 'Descent into restricted Chatyr-Kul basin. Border permit strictly required.' }, true
+    ['multi_day', 'summit_pass'],
+    [[40.8226, 75.2888], [40.7478, 75.3072], [40.7455, 75.324]],
+    { ky: 'Таш-Рабат — Ашуу жана Чатыр-Көл көрүнүшү (Погранзона)', ru: 'Таш-Рабат — Перевал и вид на Чатыр-Куль', en: 'Tash-Rabat — Pass & Chatyr-Kul View' },
+    { ky: 'Ашууга чейин (3964 м)', ru: 'К перевалу (3964 м)', en: 'To the pass (3964 m)' },
+    { ky: 'Таш-Рабат ашуусуна (3964 м) чыгып, Чатыр-Көл тарапка бир аз түшөсүз; көлгө дагы 12 кмдей бар. Нарындын погранпропуску керек!', ru: 'Подъём на перевал Таш-Рабат (3964 м) и начало спуска; до озера Чатыр-Куль ещё около 12 км. Нужен погранпропуск Нарына!', en: 'Up to Tash-Rabat Pass (3964 m) and the start of the descent; Lake Chatyr-Kul is about 12 km further. Naryn border permit required!' }
   ),
   r(
     'eki-naryn-archaly-gorge',
@@ -766,10 +766,10 @@ export const CURATED_TRAIL_SEEDS = [
     'naryn',
     'moderate',
     ['multi_day', 'canyon_gorge', 'horse_mtb'],
-    [[41.525, 76.332], [41.572, 76.428], [41.618, 76.545]],
-    { ky: 'Эки-Нарын — Арчалы жайлоосу', ru: 'Эки-Нарын — Ущелье и долина Арчалы', en: 'Eki-Naryn Gorge — Archaly Alpine Valley' },
+    [[41.5137, 76.4345], [41.6505, 76.5085]],
+    { ky: 'Эки-Нарын — Кичи-Нарынды өрдөй', ru: 'Эки-Нарын — Вверх по Малому Нарыну', en: 'Eki-Naryn — Up the Kichi-Naryn' },
     { ky: 'Эки-Нарын өрөөнү', ru: 'Вдоль Кичи-Нарына', en: 'Valley Trail' },
-    { ky: 'Нарын коругуна жакын тынч токой-жайлоо маршруту.', ru: 'Спокойный конно-пеший маршрут вдоль слияния Большого и Малого Нарына.', en: 'Peaceful spruce-lined valley near Naryn reserve.' }
+    { ky: 'Кичи-Нарынды бойлогон жол менен тынч ат-жөө маршруту.', ru: 'Спокойный конно-пеший маршрут по дороге вдоль Малого Нарына.', en: 'Quiet hiking and horse route along the road by the Kichi-Naryn river.' }
   ),
   r(
     'naryn-ala-myshyk-ridge',
@@ -801,7 +801,7 @@ export const CURATED_TRAIL_SEEDS = [
     'osh',
     'easy',
     ['day_hike', 'lake'],
-    [[39.50715, 72.93673], [39.495, 72.929], [39.501, 72.952], [39.50715, 72.93673]],
+    [[39.50677, 72.93781], [39.5136, 72.9375], [39.5115, 72.9325], [39.5035, 72.9285], [39.50677, 72.93781]],
     { ky: 'Тулпар-Көл — Морена көлдөрү (Жеңил тегерек)', ru: 'Тулпар-Кёль — Кольцо моренных озёр (3500м)', en: 'Tulpar-Kol — Glacial Lakes Acclimatization Loop' },
     { ky: 'Көлдөр тегереги (Жеңил)', ru: 'Кольцо озёр (Акклиматизация)', en: 'Easy Lakes Loop' },
     { ky: 'Ленин чокусунун (7134м) алдындагы 30+ морена көлдөрү боюнча акклиматизация.', ru: 'Лёгкая прогулка вокруг десятков озёр с отражением Пика Ленина; идеальна для акклиматизации.', en: 'Gentle walk past dozens of glacial tarns reflecting 7134m Peak Lenin.' }
@@ -1035,8 +1035,8 @@ export const CURATED_TRAIL_SEEDS = [
     'talas-urmaral',
     'talas',
     'moderate',
-    ['day_hike', 'canyon_gorge', 'lake'],
-    [[42.315, 71.935], [42.248, 71.948], [42.195, 71.955]],
+    ['day_hike', 'canyon_gorge'],
+    [[42.3205, 71.9533], [42.2145, 71.9155]],
     { ky: 'Үрмарал капчыгайы — Кара-Ой өрөөнү', ru: 'Ущелье Урмарал — Горная долина', en: 'Urmaral Gorge — Western Talas Trail' },
     { ky: 'Үрмарал боюнча', ru: 'Вверх по Урмаралу', en: 'River Trail' },
     { ky: 'Батыш Таластагы кооз токой-капчыгай маршруту.', ru: 'Уединённое западное ущелье Таласского хребта.', en: 'Uncrowded forested river gorge in western Talas.' }

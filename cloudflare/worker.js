@@ -76,7 +76,7 @@ const ROUTE_NAMES = {
   'ala-archa-aksai': 'Ала-Арча — Водопад Ак-Сай',
   'ala-archa-ratsek': 'Ала-Арча — Хижина Рацека (3386 м)',
   'ala-archa-uchitel': 'Ала-Арча — Пик Учитель (4527 м)',
-  'alamedin-waterfall': 'Аламединское ущелье — Водопад',
+  'alamedin-waterfall': 'Аламединское ущелье — Вдоль реки',
   'issyk-ata-waterfall': 'Иссык-Ата — Мраморный водопад',
   'kegeti-koltor': 'Кегети — Озеро Кёль-Тор',
   'karakol-alakul': 'Каракол — Озеро Ала-Куль',

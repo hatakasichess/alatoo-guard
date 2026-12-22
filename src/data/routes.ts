@@ -381,8 +381,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
     smsCode: 'ALAMEDIN',
     regionCode: 'chuy',
     corridorId: 'alamedin-gorge',
-    variantLabel: { ky: 'Шаркыратма', ru: 'До водопада', en: 'To Waterfall' },
-    activityTypes: ['day_hike', 'waterfall', 'canyon_gorge', 'hot_spring'],
+    variantLabel: { ky: 'Дарыя бойлоп', ru: 'Вдоль реки', en: 'Along the River' },
+    activityTypes: ['day_hike', 'canyon_gorge', 'hot_spring'],
     sourceTag: 'curated',
     region: {
       ky: 'Чүй облусу • Аламүдүн капчыгайы',
@@ -390,9 +390,9 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       en: 'Chuy Region • Alamedin Gorge'
     },
     name: {
-      ky: 'Аламүдүн капчыгайы — Шаркыратма',
-      ru: 'Аламединское ущелье — Водопад',
-      en: 'Alamedin Gorge — Waterfall'
+      ky: 'Аламүдүн капчыгайы — Дарыя бойлоп',
+      ru: 'Аламединское ущелье — Вдоль реки',
+      en: 'Alamedin Gorge — Riverside Trail'
     },
     summary: {
       ky: 'Карагай токойлуу жеңил-орточо маршрут. Көпүрөлөр жазында сууга толушу мүмкүн.',
@@ -400,7 +400,7 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       en: 'Scenic pine gorge trail along the river. Watch river crossings during spring melt.'
     },
     difficulty: 'easy',
-    estimatedHours: 3.5,
+    estimatedHours: 3.0,
     ...GEO['alamedin-waterfall'],
     rescuePoints: [
       {
@@ -422,8 +422,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       {
         id: 'alamedin-shepherd-shelter',
         type: 'shelter',
-        ...midPointOf('alamedin-waterfall', 0.55),
-        elevationM: 1920,
+        ...midPointOf('alamedin-waterfall', 0.425),
+        elevationM: 1739,
         name: {
           ky: 'Койчу кошу / Чатыр жай',
           ru: 'Кошара чабана (летнее укрытие)',
@@ -438,8 +438,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       {
         id: 'alamedin-bridge-hazard',
         type: 'hazard',
-        ...midPointOf('alamedin-waterfall', 0.85),
-        elevationM: 2050,
+        ...midPointOf('alamedin-waterfall', 0.725),
+        elevationM: 1793,
         name: {
           ky: 'Дарыя кечүү (Суу ташкыны)',
           ru: 'Брод/мост через Аламедин',
@@ -477,7 +477,7 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       en: 'Accessible day hike from Issyk-Ata hot springs resort. Watch slippery grass slopes when wet.'
     },
     difficulty: 'easy',
-    estimatedHours: 3.0,
+    estimatedHours: 2.5,
     ...GEO['issyk-ata-waterfall'],
     rescuePoints: [
       {
@@ -605,9 +605,9 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       en: 'Issyk-Kul Region • Karakol'
     },
     name: {
-      ky: 'Каракол — Ала-Көл көлү (3638 м)',
-      ru: 'Каракол — Озеро Ала-Куль (3638 м)',
-      en: 'Karakol — Ala-Kul Lake (3638 m)'
+      ky: 'Каракол — Ала-Көл көлү (3532 м)',
+      ru: 'Каракол — Озеро Ала-Куль (3532 м)',
+      en: 'Karakol — Ala-Kul Lake (3532 m)'
     },
     summary: {
       ky: 'Көп күндүк бийик тоо маршруту. Байланыш жок. Суук, туман жана шагыл тик эңиш кооптуу.',
@@ -621,8 +621,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       {
         id: 'alakul-sirota-shelter',
         type: 'shelter',
-        ...midPointOf('karakol-alakul', 0.72),
-        elevationM: 2850,
+        ...midPointOf('karakol-alakul', 0.716),
+        elevationM: 2965,
         name: {
           ky: '«Сирота» лагери / Жыгач үй',
           ru: 'Лагерь «Сирота» (Сруб и палатки)',
@@ -638,7 +638,7 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
         id: 'alakul-pass-signal',
         type: 'signal',
         ...GEO['karakol-alakul'].summit,
-        elevationM: GEO['karakol-alakul'].maxElevationM,
+        elevationM: 3532,
         name: {
           ky: 'Ала-Көл жээги / Кыр (Сейрек байланыш)',
           ru: 'Гребень над Ала-Кулем (Иногда 2G)',
@@ -653,8 +653,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       {
         id: 'alakul-pass-hazard',
         type: 'hazard',
-        ...midPointOf('karakol-alakul', 0.9),
-        elevationM: 3420,
+        ...midPointOf('karakol-alakul', 0.946),
+        elevationM: 3614,
         name: {
           ky: 'Тик шагыл жана кар (Сыпуха)',
           ru: 'Крутая сыпуха перед озером',
@@ -753,7 +753,7 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       en: 'Open 3000m+ alpine plateau. Strong winds, freezing nights even in summer, no coverage.'
     },
     difficulty: 'hard',
-    estimatedHours: 9.0,
+    estimatedHours: 8.0,
     ...GEO['sonkul-kyzart'],
     rescuePoints: [
       {
@@ -775,8 +775,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       {
         id: 'sonkul-chaban-shelter',
         type: 'shelter',
-        ...midPointOf('sonkul-kyzart', 0.55),
-        elevationM: 2980,
+        ...midPointOf('sonkul-kyzart', 0.559),
+        elevationM: 3036,
         name: {
           ky: 'Жайлоодогу боз үйлөр (Конуш)',
           ru: 'Стойбище чабанов на перевале',
@@ -953,7 +953,7 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       en: 'World’s largest natural walnut forest. Many branching paths — keep backtrack recording enabled.'
     },
     difficulty: 'easy',
-    estimatedHours: 3.0,
+    estimatedHours: 3.5,
     ...GEO['jalalabad-arslanbob'],
     rescuePoints: [
       {
@@ -975,8 +975,8 @@ const FLAGSHIP_ROUTES: MountainRoute[] = [
       {
         id: 'arslanbob-waterfall-hazard',
         type: 'hazard',
-        ...GEO['jalalabad-arslanbob'].summit,
-        elevationM: GEO['jalalabad-arslanbob'].maxElevationM,
+        ...midPointOf('jalalabad-arslanbob', 0.404),
+        elevationM: 1596,
         name: {
           ky: 'Шаркыратма тепкичтери (Тайгак)',
           ru: 'Мокрые ступени и камни у водопада',
