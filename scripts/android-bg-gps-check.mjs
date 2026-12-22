@@ -11,6 +11,9 @@
 //
 //   node scripts/android-bg-gps-check.mjs path/to/app-debug.apk
 //
+// Build that APK with VITE_NO_STATS=1, or every run counts as a hike in the statistics; the check
+// refuses to go on when the app sends them.
+//
 // Needs adb on PATH and one running emulator (rootable: a google_apis image). Exits 1 if the
 // track stalls or the app is killed.
 import { execFileSync } from 'node:child_process';
@@ -76,7 +79,19 @@ await page.evaluate(() => {
   localStorage.setItem('alatoo_battery_hint_dismissed_v1', '1');
   localStorage.setItem('alatoo_guard_lang', 'ru');
 });
+// The app counts itself as soon as it opens: an APK built without VITE_NO_STATS=1 would add this
+// phone and its "hike" to the real statistics.
+let statsSent = false;
+page.on('request', (r) => {
+  if (r.url().includes('/api/ping')) statsSent = true;
+});
+await page.evaluate(() => localStorage.removeItem('alatoo_guard_ping_day'));
 await page.reload();
+await sleep(5_000);
+if (statsSent) {
+  console.error('FAILED: this APK sends usage statistics; build it with VITE_NO_STATS=1');
+  process.exit(1);
+}
 
 await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Карта' }).click();
 // The saver's text in the Android app names both paces (src/i18n/translations.ts ecoDescNative).
