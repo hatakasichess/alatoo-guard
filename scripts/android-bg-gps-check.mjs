@@ -6,6 +6,8 @@
 //   2. Doze: unplugged and forced into deep idle, as a phone lying still in a backpack;
 //   3. Google Play services killed and restarted (they update themselves now and then), which
 //      also restarts the fused location the GPS plugin relies on.
+// The walk leaves the chosen route, so the off-trail warning must also reach the notification
+// shade while the screen is off (@capacitor/local-notifications).
 // Then the app itself is killed, as Android does to save memory or battery, and opened again a
 // few minutes later: the same track must go on and the app must say how long it was not written.
 //
@@ -131,6 +133,10 @@ await phase('screen off', async () => {
     foregroundService: /isForeground=true/.test(shell('dumpsys', 'activity', 'services', PKG))
   };
 });
+// Still asleep: the walk has been more than 100 m off the route for a while by now.
+const offTrailNotice = shell('dumpsys', 'notification', '--noredact')
+  .split('NotificationRecord(')
+  .some((n) => n.includes(`pkg=${PKG}`) && n.includes('Вы сошли с тропы'));
 await phase('Doze', async () => {
   shell('dumpsys', 'battery', 'unplug');
   shell('dumpsys', 'deviceidle', 'force-idle');
@@ -171,7 +177,7 @@ if (pidAfter !== pidBefore) {
 
 const after = (await readTrack()).sort((a, b) => a.t - b.t);
 const failures = [];
-const report = { pointsBeforeScreenOff: before.length, phases: [] };
+const report = { pointsBeforeScreenOff: before.length, offTrailNotice, phases: [] };
 for (const ph of phases) {
   const pts = after.filter((p) => p.t > ph.from && p.t <= ph.to);
   const gaps = pts.slice(1).map((p, i) => p.t - pts[i].t);
@@ -193,6 +199,7 @@ for (const ph of phases) {
 }
 const first = phases[0];
 if (!first.screenOff) failures.push('the screen did not turn off');
+if (!offTrailNotice) failures.push('no off-trail notification while the screen was off');
 if (!first.foregroundService) failures.push('no foreground location service while the screen was off');
 
 // Killed by the system mid-recording, opened again by the hiker.
