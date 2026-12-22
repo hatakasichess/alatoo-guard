@@ -44,7 +44,7 @@
   <body>
     <main class="wrap">
       <h1>AlaToo Guard — Политика конфиденциальности / Privacy Policy</h1>
-      <p class="muted">Обновлено / Updated: 2026-12-17 • Проект с открытым исходным кодом для безопасности в горах Кыргызстана.</p>
+      <p class="muted">Обновлено / Updated: 2026-12-22 • Проект с открытым исходным кодом для безопасности в горах Кыргызстана.</p>
 
       <h2>1. Геолокация и фоновый GPS / Location &amp; Background GPS</h2>
       <p>
@@ -56,10 +56,22 @@
 
       <h2>2. Таймер «Я вернулся» / Safety Timer</h2>
       <p>
-        Когда вы сами запускаете таймер безопасности и есть интернет, ваше имя, описание одежды, приложенное фото, контрольное время, контакт близкого и последние координаты передаются на сервер AlaToo Guard (Cloudflare D1) только для того, чтобы предупредить доверенный контакт при просрочке. Когда близкие (до трёх человек) нажимают Start в боте по вашей ссылке, сохраняются их Telegram chat id. Если вы сами подключите бота для напоминания за 30 минут до срока, сохраняется и ваш chat id. Когда близкий нажимает «Я в курсе» в сообщении тревоги, сохраняется имя из его профиля Telegram, чтобы сообщить остальным, кто занимается. Все записи автоматически и безвозвратно удаляются через <strong>7 дней</strong>.
+        Когда вы сами запускаете таймер безопасности и есть интернет, ваше имя, описание одежды, приложенное фото, контрольное время, контакт близкого и последние координаты передаются на сервер AlaToo Guard (Cloudflare D1) только для того, чтобы предупредить доверенный контакт при просрочке. Когда близкие (до трёх человек, в групповом походе до пятнадцати) нажимают Start в боте по вашей ссылке, сохраняются их Telegram chat id. Если вы сами подключите бота для напоминания за 30 минут до срока, сохраняется и ваш chat id. Когда близкий нажимает «Я в курсе» в сообщении тревоги, сохраняется имя из его профиля Telegram, чтобы сообщить остальным, кто занимается. Все записи таймера автоматически и безвозвратно удаляются через <strong>7 дней</strong>. Как только вы отметились или отменили поход, страница для близких перестаёт показывать фото, описание одежды и координаты.
       </p>
       <p class="muted">
-        Only when you start the safety timer online are your name, clothing description, optional photo, deadline, contact and last position stored on the AlaToo Guard server (Cloudflare D1), solely to alert your contact if you miss the check-in. When your contacts (up to three) tap Start in the bot from your link, their Telegram chat ids are stored; if you connect the bot yourself for the reminder 30 minutes before the deadline, your chat id is stored too. When a contact taps "I am on it" in the alarm message, the first name from their Telegram profile is stored to tell the others who is handling it. All sessions are deleted automatically after <strong>7 days</strong>.
+        Only when you start the safety timer online are your name, clothing description, optional photo, deadline, contact and last position stored on the AlaToo Guard server (Cloudflare D1), solely to alert your contact if you miss the check-in. When your contacts (up to three, or up to fifteen for a group hike) tap Start in the bot from your link, their Telegram chat ids are stored; if you connect the bot yourself for the reminder 30 minutes before the deadline, your chat id is stored too. When a contact taps "I am on it" in the alarm message, the first name from their Telegram profile is stored to tell the others who is handling it. All timer records are deleted automatically after <strong>7 days</strong>. Once you check in or cancel the hike, the page for your contacts no longer shows the photo, clothing description and coordinates.
+      </p>
+      <p>
+        Для группового похода сохраняется и число участников. По приглашению участники и их близкие видят только имя организатора, маршрут и срок возвращения; остальное открывается их близким, только если наступила тревога.
+      </p>
+      <p class="muted">
+        For a group hike the number of hikers is stored too. With the invite, members and their families see only the organizer's first name, the route and the return time; their families see the rest only once the alarm is due.
+      </p>
+      <p>
+        Если вы написали боту AlaToo Guard, он хранит ваш Telegram chat id, имя, имя пользователя и язык, чтобы отвечать на нужном языке и присылать то, на что вы согласились. Эти данные хранятся, пока вы не попросите их удалить (раздел 11).
+      </p>
+      <p class="muted">
+        If you have written to the AlaToo Guard bot, it keeps your Telegram chat id, first name, username and language to answer in your language and send what you agreed to. They are kept until you ask us to delete them (section 11).
       </p>
 
       <h2>3. «Я тут», SOS-SMS и поделиться / Check-in, SOS SMS and sharing</h2>
@@ -128,12 +140,20 @@
         If you tap "Remind me in Telegram the day before" in the day plan, the AlaToo Guard bot stores your Telegram chat id, the coordinates and elevation of the route's high point, the hike date and your language. At 18:00 the day before it asks Open-Meteo for the forecast at that point (only the coordinates and elevation are sent) and messages it to you. The reminder is deleted after the hike date, and you can cancel it with the button in the bot's message.
       </p>
 
-      <h2>9. Статистика использования / Usage statistics</h2>
+      <h2>8а. Пятничная сводка / Friday digest</h2>
       <p>
-        На сайте alatoo-guard.pages.dev может использоваться Cloudflare Web Analytics: без cookies, без отслеживания между сайтами и без сбора персональных данных. Видны только общие цифры — сколько открыли страницы, откуда пришли (например, из Instagram), страна и тип устройства. Приложение (сайт и Android) раз в день сообщает серверу AlaToo Guard только то, что его открыли, вместе с платформой (сайт, Android) и языком интерфейса — без идентификатора устройства, координат и других данных. Сервер ведёт только счётчики за день — сколько устройств открыли приложение, сколько запущено таймеров, отправлено тревог и напоминаний, добавлено точек и случилось сбоев — без имён, чатов и координат. Рекламы нет, данные не продаются.
+        Если подписаться на прогноз на выходные командой /weekend, бот сохраняет ваш Telegram chat id, выбранную область и язык и по пятницам присылает прогноз. При отписке, а также если вы заблокировали бота, запись удаляется.
       </p>
       <p class="muted">
-        The website may use Cloudflare Web Analytics: no cookies, no cross-site tracking, no personal data — only aggregate page views, referrer (e.g. Instagram), country and device type. Once a day the app (website and Android) tells the AlaToo Guard server only that it was opened, with the platform (website, Android) and interface language: no device id, coordinates or other data. The server keeps only daily counts (devices that opened the app, timers started, alarms and reminders sent, points added, crashes), with no names, chats or coordinates. There are no ads and no data is sold.
+        If you subscribe to the weekend forecast with /weekend, the bot stores your Telegram chat id, the region you picked and your language, and sends a forecast on Fridays. The record is deleted when you unsubscribe or block the bot.
+      </p>
+
+      <h2>9. Статистика использования / Usage statistics</h2>
+      <p>
+        На сайте alatoo-guard.pages.dev может использоваться Cloudflare Web Analytics: без cookies, без отслеживания между сайтами и без сбора персональных данных. Видны только общие цифры — сколько открыли страницы, откуда пришли (например, из Instagram), страна и тип устройства. Приложение (сайт и Android) раз в день сообщает серверу AlaToo Guard только то, что его открыли, вместе с платформой (сайт, Android) и языком интерфейса — без идентификатора устройства, координат и других данных. Так же, не чаще раза в день и без самого трека, отмечается, что на устройстве записывали трек, что запись продолжилась после закрытия приложения и что приложение открыли по ссылке из бота, сводки или со страницы маршрута. Сервер ведёт только счётчики за день — сколько устройств открыли приложение, сколько запущено таймеров, отправлено тревог и напоминаний, добавлено точек и случилось сбоев — без имён, чатов и координат. Рекламы нет, данные не продаются.
+      </p>
+      <p class="muted">
+        The website may use Cloudflare Web Analytics: no cookies, no cross-site tracking, no personal data — only aggregate page views, referrer (e.g. Instagram), country and device type. Once a day the app (website and Android) tells the AlaToo Guard server only that it was opened, with the platform (website, Android) and interface language: no device id, coordinates or other data. In the same way, at most once a day and never with the track itself, it reports that a track was recorded, that recording went on after the app was closed, and that the app was opened from a link in the bot, the digest or a route page. The server keeps only daily counts (devices that opened the app, timers started, alarms and reminders sent, points added, crashes), with no names, chats or coordinates. There are no ads and no data is sold.
       </p>
 
       <h2>10. Сторонние сервисы / Third-party services</h2>
@@ -142,6 +162,14 @@
       </p>
       <p class="muted">
         Maps are loaded from OpenStreetMap, OpenTopoMap and OpenFreeMap servers, weather from Open-Meteo (for the route&#39;s point, not your location). Like any website, these services see your IP address. AlaToo Guard is open source.
+      </p>
+
+      <h2>11. Удаление данных и вопросы / Deleting data and questions</h2>
+      <p>
+        Чтобы удалить свои данные с сервера раньше срока или задать вопрос, напишите в Instagram <a href="https://www.instagram.com/alatooguard">@alatooguard</a>. Данные на телефоне удаляются вместе с приложением (или при очистке данных сайта в браузере).
+      </p>
+      <p class="muted">
+        To have your data deleted from the server early, or to ask a question, write to <a href="https://www.instagram.com/alatooguard">@alatooguard</a> on Instagram. Data on the phone goes when you uninstall the app (or clear the site's data in the browser).
       </p>
 
       <p><a href="/">← Вернуться в AlaToo Guard / Back to App</a></p>
