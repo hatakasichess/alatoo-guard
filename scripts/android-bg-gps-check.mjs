@@ -6,8 +6,8 @@
 //   2. Doze: unplugged and forced into deep idle, as a phone lying still in a backpack;
 //   3. Google Play services killed and restarted (they update themselves now and then), which
 //      also restarts the fused location the GPS plugin relies on.
-// The walk leaves the chosen route, so the off-trail warning must also reach the notification
-// shade while the screen is off (@capacitor/local-notifications).
+// The walk leaves the chosen route once the screen is off, so the off-trail warning must reach the
+// notification shade while it is off (@capacitor/local-notifications).
 // Then the app itself is killed, as Android does to save memory or battery, and opened again a
 // few minutes later: the same track must go on and the app must say how long it was not written.
 //
@@ -57,11 +57,15 @@ for (const perm of [
   adb('shell', 'pm', 'grant', PKG, `android.permission.${perm}`);
 }
 
-// Walk north from the Ala-Archa trailhead, about 33 m every 2 s (more than the 25 m saver filter).
-let lat = 42.5642;
-const lon = 74.4832;
+// About 33 m every 2 s (more than the 25 m saver filter): back and forth at the Ala-Archa trailhead,
+// where the chosen route starts, then north, away from the route, once the screen is off.
+let lat = 42.5617;
+const lon = 74.48316;
+let leaving = false;
+let step = 0;
 const walk = setInterval(() => {
-  lat += 0.0003;
+  step++;
+  lat += leaving || step % 2 ? 0.0003 : -0.0003;
   try {
     adb('emu', 'geo', 'fix', String(lon), lat.toFixed(6));
   } catch (e) {
@@ -115,7 +119,12 @@ const readTrack = (p = page) =>
       })
   );
 
+const hasOffTrailNotice = () =>
+  adb('shell', 'dumpsys', 'notification', '--noredact')
+    .split('NotificationRecord(')
+    .some((n) => n.includes(`pkg=${PKG}`) && n.includes('Вы сошли с тропы'));
 const before = await readTrack();
+const noticeOnTrail = hasOffTrailNotice();
 const pidBefore = appPid();
 const shell = (...args) => adb('shell', ...args);
 const phases = [];
@@ -129,15 +138,14 @@ const phase = async (name, start) => {
 shell('input', 'keyevent', 'KEYCODE_SLEEP');
 await phase('screen off', async () => {
   await sleep(5_000);
+  leaving = true;
   return {
     screenOff: /mWakefulness=Asleep|Display Power: state=OFF/.test(shell('dumpsys', 'power')),
     foregroundService: /isForeground=true/.test(shell('dumpsys', 'activity', 'services', PKG))
   };
 });
 // Still asleep: the walk has been more than 100 m off the route for a while by now.
-const offTrailNotice = shell('dumpsys', 'notification', '--noredact')
-  .split('NotificationRecord(')
-  .some((n) => n.includes(`pkg=${PKG}`) && n.includes('Вы сошли с тропы'));
+const offTrailNotice = hasOffTrailNotice();
 await phase('Doze', async () => {
   shell('dumpsys', 'battery', 'unplug');
   shell('dumpsys', 'deviceidle', 'force-idle');
@@ -200,6 +208,7 @@ for (const ph of phases) {
 }
 const first = phases[0];
 if (!first.screenOff) failures.push('the screen did not turn off');
+if (noticeOnTrail) failures.push('an off-trail notification while still on the trail');
 if (!offTrailNotice) failures.push('no off-trail notification while the screen was off');
 if (!first.foregroundService) failures.push('no foreground location service while the screen was off');
 

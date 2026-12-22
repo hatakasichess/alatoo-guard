@@ -53,7 +53,17 @@ export async function sendSafetyAlert(alert: SafetyAlert): Promise<void> {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
       nativeIdCounter = (nativeIdCounter + 1) % 2147483647;
       await LocalNotifications.schedule({
-        notifications: [{ id: nativeIdCounter, title: alert.title, body: alert.body, group: alert.tag }]
+        notifications: [
+          {
+            id: nativeIdCounter,
+            title: alert.title,
+            body: alert.body,
+            group: alert.tag,
+            // Shown at once, so no alarm is needed. Left at its default (true), the plugin opens the
+            // "Alarms & reminders" settings on Android 12+ and shows no notification at all.
+            isExactNotification: false
+          }
+        ]
       });
       return;
     }
