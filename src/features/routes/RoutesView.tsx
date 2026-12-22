@@ -44,6 +44,7 @@ import { buildRouteShareUrl, type Language } from '../../utils/geo';
 import { buildGearList } from '../../utils/gear';
 import { ALTITUDE_TEXT, altitudeAdvice } from '../../utils/altitude';
 import { DayPlan } from './DayPlan';
+import { SnowNote } from './SnowNote';
 import { OSM_RELATION_AUTHORS } from '../../data/osmRelationAuthors';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { useRouteChecks } from '../../services/routeChecks';
@@ -1057,6 +1058,8 @@ export function RoutesView({
                           </span>
                         </div>
                       )}
+
+                      <SnowNote snow={weather.data.days?.find((d) => d.date === todayDate)?.snow} lang={lang} />
 
                       {turnBack && (
                         <div className="border-t border-white/[0.05] mt-2.5 pt-2 flex items-center justify-between gap-2 text-xs">

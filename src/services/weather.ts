@@ -1,5 +1,6 @@
 import { db, type DayForecast, type MountainWeatherData, type ThunderstormOutlook } from '../db/database';
 import type { MountainRoute } from '../data/routes';
+import { ridgeWindVariable, SNOW_PAST_DAYS, snowOutlook } from '../utils/snow';
 
 export interface WeatherResult {
   data: MountainWeatherData;
@@ -8,6 +9,7 @@ export interface WeatherResult {
 }
 
 export const WEATHER_TTL_MS = 30 * 60 * 1000;
+const FORECAST_DAYS = 3;
 const inflightWeather = new Map<string, Promise<WeatherResult | null>>();
 const memoryWeatherGrid = new Map<string, WeatherResult>();
 
@@ -54,11 +56,12 @@ export async function getMountainWeather(route: MountainRoute, refresh = false):
       url.searchParams.set('current', 'temperature_2m,wind_speed_10m,weather_code');
       url.searchParams.set(
         'daily',
-        'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,weather_code,wind_speed_10m_max'
+        'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,weather_code,wind_speed_10m_max,snowfall_sum'
       );
-      url.searchParams.set('hourly', 'weather_code,cape,precipitation_probability');
+      url.searchParams.set('hourly', `weather_code,cape,precipitation_probability,${ridgeWindVariable(route.maxElevationM)}`);
       url.searchParams.set('timezone', 'Asia/Bishkek');
-      url.searchParams.set('forecast_days', '3');
+      url.searchParams.set('past_days', String(SNOW_PAST_DAYS)); // how much snow has just fallen
+      url.searchParams.set('forecast_days', String(FORECAST_DAYS));
 
       const res = await fetch(url.toString(), { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -78,15 +81,19 @@ export async function getMountainWeather(route: MountainRoute, refresh = false):
           time?: string[];
           weather_code?: (number | null)[];
           wind_speed_10m_max?: (number | null)[];
+          snowfall_sum?: (number | null)[];
         };
         hourly?: HourlyForecast;
       };
+      // The answer starts three days back. Today is counted from the end, not looked up by date,
+      // so a phone with a wrong clock still gets the server's today.
+      const today = Math.max(0, (json.daily?.time?.length ?? 0) - FORECAST_DAYS);
 
       // Never invent weather: an incomplete answer falls back to the cache (or "unavailable").
       if (
         typeof json.current?.temperature_2m !== 'number' ||
         typeof json.current?.wind_speed_10m !== 'number' ||
-        typeof json.daily?.temperature_2m_min?.[0] !== 'number'
+        typeof json.daily?.temperature_2m_min?.[today] !== 'number'
       ) {
         throw new Error('Incomplete forecast');
       }
@@ -96,13 +103,13 @@ export async function getMountainWeather(route: MountainRoute, refresh = false):
         currentTempC: Math.round(json.current?.temperature_2m ?? 0),
         windSpeedKmh: Math.round(json.current?.wind_speed_10m ?? 0),
         weatherCode: json.current?.weather_code ?? 0,
-        minTempTonightC: Math.round(json.daily?.temperature_2m_min?.[0] ?? -5),
-        maxTempTodayC: Math.round(json.daily?.temperature_2m_max?.[0] ?? 5),
-        precipitationProbMax: Math.round(json.daily?.precipitation_probability_max?.[0] ?? 0),
-        sunriseIso: json.daily?.sunrise?.[0] ?? '',
-        sunsetIso: json.daily?.sunset?.[0] ?? '',
+        minTempTonightC: Math.round(json.daily?.temperature_2m_min?.[today] ?? -5),
+        maxTempTodayC: Math.round(json.daily?.temperature_2m_max?.[today] ?? 5),
+        precipitationProbMax: Math.round(json.daily?.precipitation_probability_max?.[today] ?? 0),
+        sunriseIso: json.daily?.sunrise?.[today] ?? '',
+        sunsetIso: json.daily?.sunset?.[today] ?? '',
         thunderstorm: assessThunderstorm(json.hourly, Date.now()) ?? undefined,
-        days: buildDayForecasts(json.daily, json.hourly)
+        days: buildDayForecasts(json.daily, json.hourly, today)
       };
 
       const fetchedAt = Date.now();
@@ -207,12 +214,20 @@ type DailyForecast = {
   sunset?: string[];
   weather_code?: (number | null)[];
   wind_speed_10m_max?: (number | null)[];
+  snowfall_sum?: (number | null)[];
 };
 
-/** Per-day forecast (today, tomorrow, the day after); days with missing numbers are skipped. */
-export function buildDayForecasts(daily: DailyForecast | undefined, hourly: HourlyForecast | undefined): DayForecast[] {
+/**
+ * Per-day forecast from index `first` (today, tomorrow, the day after); days with missing numbers
+ * are skipped. Earlier days are only used to add up the fresh snow.
+ */
+export function buildDayForecasts(
+  daily: DailyForecast | undefined,
+  hourly: HourlyForecast | undefined,
+  first = 0
+): DayForecast[] {
   const days: DayForecast[] = [];
-  for (let i = 0; i < (daily?.time?.length ?? 0); i++) {
+  for (let i = first; i < (daily?.time?.length ?? 0); i++) {
     const date = daily!.time![i];
     const minC = daily?.temperature_2m_min?.[i];
     const maxC = daily?.temperature_2m_max?.[i];
@@ -226,7 +241,8 @@ export function buildDayForecasts(daily: DailyForecast | undefined, hourly: Hour
       weatherCode: daily?.weather_code?.[i] ?? 0,
       sunriseIso: daily?.sunrise?.[i] ?? '',
       sunsetIso: daily?.sunset?.[i] ?? '',
-      thunderstorm: assessThunderstormForDay(hourly, date)
+      thunderstorm: assessThunderstormForDay(hourly, date),
+      snow: snowOutlook(daily, hourly, date)
     });
   }
   return days;

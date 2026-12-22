@@ -3,7 +3,8 @@
 // up to 3 suitable routes in that region, plus any recently verified community hazard count.
 
 import { bumpCount } from './stats.js';
-import { bishkekDate, formatDateLabel, summarizeForecastDay } from './weatherReminder.js';
+import { ridgeWindVariable, SNOW_TEXT, snowRisk, snowWarning } from './snow.js';
+import { bishkekDate, formatDateLabel, snowStartDate, summarizeForecastDay } from './weatherReminder.js';
 
 const BISHKEK_OFFSET_MS = 6 * 3600 * 1000; // Asia/Bishkek is UTC+6 all year
 const DAY_MS = 24 * 3600 * 1000;
@@ -627,17 +628,26 @@ export function buildDigestMessage({
   if (isWinter) lines.push(loc.winterNote);
   lines.push('');
 
+  let snowShown = false;
   for (const { route, sat, sun } of items) {
     const title = route.name[l] ?? route.name.ru;
     const url = digestRouteUrl(appBaseUrl, route.id);
     lines.push(
       `• <a href="${url}">${escapeHtml(title)}</a> (${route.maxElevationM} ${loc.elevUnit})`,
       `  ${loc.satShort}: ${formatCompactDay(sat, loc)}`,
-      `  ${loc.sunShort}: ${formatCompactDay(sun, loc)}`,
-      ''
+      `  ${loc.sunShort}: ${formatCompactDay(sun, loc)}`
     );
+    // The worse of the two days, once per route
+    const risky = [sat, sun].filter((d) => snowRisk(d?.snow));
+    const worst = risky.find((d) => snowRisk(d.snow) === 'danger') ?? risky[0];
+    if (worst) {
+      snowShown = true;
+      lines.push(`  ❄️ ${snowWarning(worst.snow, l)}`);
+    }
+    lines.push('');
   }
 
+  if (snowShown) lines.push(SNOW_TEXT[l].note, '');
   if (hazardCount > 0) {
     lines.push(loc.hazardLine(hazardCount), '');
   }
@@ -664,11 +674,11 @@ export async function fetchWeekendForecast(route, satDate, sunDate, fetchImpl = 
   url.searchParams.set('elevation', String(route.maxElevationM));
   url.searchParams.set(
     'daily',
-    'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max'
+    'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max,snowfall_sum'
   );
-  url.searchParams.set('hourly', 'weather_code,cape,precipitation_probability');
+  url.searchParams.set('hourly', `weather_code,cape,precipitation_probability,${ridgeWindVariable(route.maxElevationM)}`);
   url.searchParams.set('timezone', 'Asia/Bishkek');
-  url.searchParams.set('start_date', satDate);
+  url.searchParams.set('start_date', snowStartDate(satDate));
   url.searchParams.set('end_date', sunDate);
   try {
     const res = await fetchImpl(url.toString(), { headers: { 'User-Agent': 'AlaTooGuard/1.0' } });

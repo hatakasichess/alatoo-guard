@@ -98,6 +98,18 @@ describe('day plan', () => {
     expect(days[0].thunderstorm).toBeNull();
   });
 
+  it('starts at today when the answer begins three days back, and counts that snow', () => {
+    const time = ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
+    const days = buildDayForecasts(
+      { time, temperature_2m_min: [1, 2, 3, 4, 5], temperature_2m_max: [6, 7, 8, 9, 10], snowfall_sum: [5, 4, 3, 2, 1] },
+      { time: [] },
+      3
+    );
+    expect(days.map((d) => d.date)).toEqual(['2026-12-22', '2026-12-23']);
+    expect(days[0]).toMatchObject({ minC: 4, snow: { before3Cm: 12, dayCm: 2 } });
+    expect(days[1]).toMatchObject({ minC: 5, snow: { before3Cm: 9, dayCm: 1 } });
+  });
+
   it('says how late you can start, rounded down to 15 minutes', () => {
     // 20:35 − 30 min − 4.5 h = 15:35 → 15:30
     expect(planStart(day, 4.5)).toEqual({ kind: 'startBy', startByHM: '15:30' });

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type { MountainRoute, RescuePointType } from '../data/routes';
+import type { SnowOutlook } from '../utils/snow';
 
 export interface BreadcrumbRecord {
   id?: number;
@@ -88,6 +89,8 @@ export interface DayForecast {
   sunriseIso: string;
   sunsetIso: string;
   thunderstorm: ThunderstormOutlook | null;
+  /** Fresh snow and ridge wind (missing in caches older than this field). */
+  snow?: SnowOutlook | null;
 }
 
 export interface ThunderstormOutlook {

@@ -6,6 +6,7 @@ import type { TranslationDict } from '../../i18n/translations';
 import type { Language } from '../../utils/geo';
 import { formatTimeHM, planStart } from '../../services/weather';
 import { fillTemplate } from '../safety/useTrailSafety';
+import { SnowNote } from './SnowNote';
 import { forecastReminderLink } from '../../utils/forecastReminder';
 
 /**
@@ -100,6 +101,8 @@ export function DayPlan({
             </span>
           </div>
         )}
+
+        <SnowNote snow={day.snow} lang={lang} />
 
         {advice && (
           <p

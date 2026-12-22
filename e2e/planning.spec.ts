@@ -47,6 +47,56 @@ test('plan for tomorrow shows the forecast and when to set off', async ({ page }
   await expect(plan).toContainText('Выходите не позже 15:30');
 });
 
+test('fresh snow and wind: an avalanche warning today and tomorrow, from an answer that starts 3 days back', async ({ page }) => {
+  const days = ['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
+  const times = days.flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`));
+  await page.clock.install({ time: new Date('2026-12-22T03:00:00Z') });
+  await openApp(page, '/', () =>
+    page.route('https://api.open-meteo.com/**', (route) => {
+      const windKey = new URL(route.request().url()).searchParams.get('hourly')!.split(',').pop()!;
+      return route.fulfill({
+        json: {
+          current: { temperature_2m: -9, wind_speed_10m: 10, weather_code: 3 },
+          daily: {
+            time: days,
+            temperature_2m_min: [-1, -2, -3, -14, -15, -16],
+            temperature_2m_max: [1, 2, 3, -4, -5, -6],
+            precipitation_probability_max: days.map(() => 10),
+            sunrise: days.map((d) => `${d}T08:20`),
+            sunset: ['16:01', '16:02', '16:03', '17:28', '17:29', '17:30'].map((t, i) => `${days[i]}T${t}`),
+            weather_code: days.map(() => 3),
+            wind_speed_10m_max: days.map(() => 10),
+            snowfall_sum: [4, 3, 2, 6, 0, 0]
+          },
+          hourly: {
+            time: times,
+            weather_code: times.map(() => 3),
+            cape: times.map(() => 0),
+            precipitation_probability: times.map(() => 10),
+            [windKey]: times.map((t) => (t.startsWith('2026-12-22') ? 62 : 15))
+          }
+        }
+      });
+    })
+  );
+  const warning = 'Повышен риск лавин: 15 см свежего снега, на гребнях ветер до 62 км/ч.';
+  const card = page.locator('.surface-inset').filter({ hasText: 'План на завтра' }).first();
+  await expect(card.getByRole('note').first()).toContainText(warning);
+  await expect(card.getByRole('note').first()).toContainText('Снег: 9 см за 3 предыдущих дня, 6 см за этот день');
+  // Today's numbers, not those of three days ago
+  await expect(card).toContainText('-14°C');
+  await expect(card).toContainText('17:28');
+
+  const plan = page.locator('details').filter({ hasText: 'План на завтра' }).first();
+  await plan.locator('summary').click();
+  await expect(plan).toContainText('-5° / -15°C');
+  await expect(plan).toContainText('Повышен риск лавин: 11 см');
+  // The day after, the wind has dropped: deep snow, but no wind slab warning
+  await plan.getByRole('tab', { name: 'Послезавтра' }).click();
+  await expect(plan).toContainText('Снег: 8 см за 3 предыдущих дня, 0 см за этот день');
+  await expect(plan).not.toContainText('Повышен риск лавин');
+});
+
 test('map shows the way back to the start of the route', async ({ page, context }) => {
   await grantGps(context, ON_TRACK);
   await openApp(page);
