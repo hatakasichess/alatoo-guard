@@ -66,20 +66,20 @@ export const DIGEST_ROUTES = {
     },
     {
       id: 'alamedin-waterfall',
-      maxElevationM: 2131,
-      lat: 42.5968,
-      lon: 74.6685,
+      maxElevationM: 1829,
+      lat: 42.59791,
+      lon: 74.66215,
       name: {
-        ky: 'Аламүдүн капчыгайы — Шаркыратма',
-        ru: 'Аламединское ущелье — Водопад',
-        en: 'Alamedin Gorge — Waterfall'
+        ky: 'Аламүдүн капчыгайы — Дарыя бойлоп',
+        ru: 'Аламединское ущелье — Вдоль реки',
+        en: 'Alamedin Gorge — Riverside Trail'
       }
     },
     {
       id: 'issyk-ata-waterfall',
-      maxElevationM: 2459,
-      lat: 42.5786,
-      lon: 74.9125,
+      maxElevationM: 2109,
+      lat: 42.58004,
+      lon: 74.90458,
       name: {
         ky: 'Ысык-Ата — Мрамор шаркыратмасы',
         ru: 'Иссык-Ата — Мраморный водопад',
@@ -101,13 +101,13 @@ export const DIGEST_ROUTES = {
   issykkul: [
     {
       id: 'karakol-alakul',
-      maxElevationM: 3638,
-      lat: 42.31938,
-      lon: 78.53492,
+      maxElevationM: 3614,
+      lat: 42.31897,
+      lon: 78.53332,
       name: {
-        ky: 'Каракол — Ала-Көл көлү (3638 м)',
-        ru: 'Каракол — Озеро Ала-Куль (3638 м)',
-        en: 'Karakol — Ala-Kul Lake (3638 m)'
+        ky: 'Каракол — Ала-Көл көлү (3532 м)',
+        ru: 'Каракол — Озеро Ала-Куль (3532 м)',
+        en: 'Karakol — Ala-Kul Lake (3532 m)'
       }
     },
     {
@@ -123,9 +123,9 @@ export const DIGEST_ROUTES = {
     },
     {
       id: 'altyn-arashan-gorge-walk',
-      maxElevationM: 2545,
-      lat: 42.37641,
-      lon: 78.60639,
+      maxElevationM: 2550,
+      lat: 42.3762,
+      lon: 78.60678,
       name: {
         ky: 'Ак-Суу — Алтын-Арашан ысык булактары',
         ru: 'Ак-Суу — Ущелье Алтын-Арашан',
@@ -147,9 +147,9 @@ export const DIGEST_ROUTES = {
   naryn: [
     {
       id: 'sonkul-kyzart',
-      maxElevationM: 3244,
-      lat: 41.8885,
-      lon: 75.1412,
+      maxElevationM: 3311,
+      lat: 41.91425,
+      lon: 75.13963,
       name: {
         ky: 'Кызарт — Соң-Көл (Түндүк жээги)',
         ru: 'Кызарт — Озеро Сон-Кёль (Северный берег)',
@@ -215,9 +215,9 @@ export const DIGEST_ROUTES = {
     },
     {
       id: 'jalalabad-arslanbob',
-      maxElevationM: 1723,
-      lat: 41.3582,
-      lon: 72.94466,
+      maxElevationM: 1719,
+      lat: 41.34494,
+      lon: 72.9639,
       name: {
         ky: 'Арстанбап — Шаркыратма & Жаңгак токою',
         ru: 'Арсланбоб — Водопад и ореховый лес',
@@ -318,9 +318,9 @@ export const DIGEST_ROUTES = {
     },
     {
       id: 'talas-urmaral-kol-gorge',
-      maxElevationM: 2544,
-      lat: 42.195,
-      lon: 71.955,
+      maxElevationM: 2071,
+      lat: 42.21365,
+      lon: 71.91736,
       name: {
         ky: 'Үрмарал капчыгайы — Кара-Ой өрөөнү',
         ru: 'Ущелье Урмарал — Горная долина',
