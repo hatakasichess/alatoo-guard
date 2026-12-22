@@ -306,14 +306,14 @@ export const DIGEST_ROUTES = {
       }
     },
     {
-      id: 'talas-otmok-pass-ridge',
-      maxElevationM: 3308,
-      lat: 42.275,
-      lon: 73.148,
+      id: 'osm-trail-21-rando-dzhaisan-ter',
+      maxElevationM: 3536,
+      lat: 42.17408,
+      lon: 73.02698,
       name: {
-        ky: 'Өтмөк ашуусу — Суусамыр панорамасы (3480 м)',
-        ru: 'Перевал Отмок — Панорамный гребень',
-        en: 'Otmok Pass — Ridge Walk over Suusamyr'
+        ky: 'Жайсаң — Терс (2-күн)',
+        ru: 'Джайсан — Терс (день 2)',
+        en: 'Dzhaisan — Ters (day 2)'
       }
     },
     {
