@@ -41,6 +41,7 @@ import {
   type WeatherResult
 } from '../../services/weather';
 import { buildRouteShareUrl, type Language } from '../../utils/geo';
+import { noTrailKm } from '../../utils/noTrail';
 import { buildGearList } from '../../utils/gear';
 import { ALTITUDE_TEXT, altitudeAdvice } from '../../utils/altitude';
 import { DayPlan } from './DayPlan';
@@ -734,6 +735,7 @@ export function RoutesView({
             const hasVariants = group.variants.length > 1;
             const latestCheck = route.isCustom ? undefined : checkByRoute[route.id];
             const guideTrack = route.guideTrack;
+            const routeNoTrailKm = noTrailKm(route.polyline, route.noTrail);
             // A "differs" report is settled once a guide's track from that day or later replaced the line.
             const guideCheck =
               latestCheck?.verdict === 'differs' && guideTrack && latestCheck.walkedOn <= guideTrack.walkedOn
@@ -882,6 +884,13 @@ export function RoutesView({
                     </div>
                     {guideCheck.note && <div className="mt-1 pl-6 text-slate-300">«{guideCheck.note}»</div>}
                   </div>
+                )}
+
+                {routeNoTrailKm >= 0.1 && (
+                  <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-amber-200">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px text-amber-300" aria-hidden="true" />
+                    <span>{t.noTrailNote.replace('{km}', routeNoTrailKm.toFixed(1))}</span>
+                  </p>
                 )}
 
                 {sourceNote && (

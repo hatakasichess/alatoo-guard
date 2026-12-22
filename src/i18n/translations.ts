@@ -140,6 +140,7 @@ export interface TranslationDict {
     sourceNoteGuide: string;
     sourceNoteOsmBy: string;
     sourceNoteOsm: string;
+    noTrailNote: string;
     openInOsm: string;
     shareRoute: string;
     routeLinkCopied: string;
@@ -449,6 +450,8 @@ export interface TranslationDict {
   safety: {
     offTrailTitle: string;
     offTrailBody: string;
+    noTrailTitle: string;
+    noTrailBody: string;
     turnBackSoonTitle: string;
     turnBackSoonBody: string;
     turnBackNowTitle: string;
@@ -645,6 +648,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Трек OpenStreetMap ачык картасынан алынды. Аны {who} {year}-жылы салган. Жерде биз текшерген жокбуз — чыгардан мурун гидден тактаңыз.',
       sourceNoteOsm:
         'Трек OpenStreetMap ачык картасынын чыйырларынан чогултулду. Жерде биз текшерген жокбуз — чыгардан мурун гидден тактаңыз.',
+      noTrailNote: 'Үзүк сызык: {km} км жерде картада чыйыр жок, сызык багытты гана көрсөтөт.',
       openInOsm: 'OSMде ачуу',
       shareRoute: 'Бөлүшүү',
       routeLinkCopied: 'Шилтеме көчүрүлдү',
@@ -983,6 +987,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     safety: {
       offTrailTitle: 'Сиз жолдон чыгып кеттиңиз',
       offTrailBody: 'Изге чейин {distance}, багыты {bearing}. Картаны ачып, изге кайтыңыз.',
+      noTrailTitle: 'Бул жерде картада чыйыр жок',
+      noTrailBody: 'Үзүк сызык багытты гана көрсөтөт, ал жерден өтүү кыйын болушу мүмкүн. Жерди карап жүрүңүз; шектенсеңиз, акыркы чыйырга кайтыңыз.',
       turnBackSoonTitle: 'Жакында артка кайтуу керек',
       turnBackSoonBody: 'Караңгы киргенге чейин түшүү үчүн {time} чейин артка буруңуз.',
       turnBackNowTitle: 'Артка кайтуу убактысы келди',
@@ -1178,6 +1184,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Трек взят из открытой карты OpenStreetMap. Нанёс участник {who} в {year} году. Мы его на местности не проверяли — уточните у гида перед выходом.',
       sourceNoteOsm:
         'Трек собран из троп открытой карты OpenStreetMap. Мы его на местности не проверяли — уточните у гида перед выходом.',
+      noTrailNote: 'Пунктир: на {km} км тропы на карте нет, линия показывает только направление.',
       openInOsm: 'Открыть в OSM',
       shareRoute: 'Поделиться',
       routeLinkCopied: 'Ссылка скопирована',
@@ -1516,6 +1523,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     safety: {
       offTrailTitle: 'Вы сошли с тропы',
       offTrailBody: 'До трека {distance}, направление {bearing}. Откройте карту и вернитесь на тропу.',
+      noTrailTitle: 'Здесь на карте нет тропы',
+      noTrailBody: 'Пунктир показывает только направление, прямо по нему можно не пройти. Смотрите на местность; если сомневаетесь, вернитесь к последней тропе.',
       turnBackSoonTitle: 'Скоро пора поворачивать',
       turnBackSoonBody: 'Чтобы спуститься до темноты, развернитесь до {time}.',
       turnBackNowTitle: 'Пора поворачивать назад',
@@ -1711,6 +1720,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Track taken from the open map OpenStreetMap, drawn by contributor {who} in {year}. We have not checked it on the ground — ask a guide before you go.',
       sourceNoteOsm:
         'Track assembled from paths on the open map OpenStreetMap. We have not checked it on the ground — ask a guide before you go.',
+      noTrailNote: 'Dashed line: {km} km have no trail on the map; the line only shows the direction.',
       openInOsm: 'Open in OSM',
       shareRoute: 'Share',
       routeLinkCopied: 'Link copied',
@@ -2049,6 +2059,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     safety: {
       offTrailTitle: "You've left the trail",
       offTrailBody: 'The track is {distance} away, heading {bearing}. Open the map and get back on the trail.',
+      noTrailTitle: 'No trail on the map here',
+      noTrailBody: 'The dashed line only shows the direction and may not be passable. Go by the terrain; if in doubt, return to the last trail.',
       turnBackSoonTitle: 'Time to turn back soon',
       turnBackSoonBody: 'To get down before dark, turn around by {time}.',
       turnBackNowTitle: 'Time to turn back',

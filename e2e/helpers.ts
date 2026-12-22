@@ -29,9 +29,9 @@ export async function grantGps(context: BrowserContext, position = ON_TRACK) {
   await context.setGeolocation(position);
 }
 
-export async function startTimer(page: Page, phone = '+996 555 123 456') {
+export async function startTimer(page: Page, phone = '+996 555 123 456', routeId = 'ala-archa-aksai') {
   await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Таймер' }).click();
-  await page.locator('#timer-route-select').selectOption('ala-archa-aksai');
+  await page.locator('#timer-route-select').selectOption(routeId);
   await page.locator('#timer-hiker-input').fill('Тест');
   await page.locator('#timer-contact-input').fill('Друг');
   await page.locator('#timer-channel-input').fill(phone);

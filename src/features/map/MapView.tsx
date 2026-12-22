@@ -33,6 +33,7 @@ import {
   applyBasemapVisibility,
   applyMapLanguage,
   buildMapStyle,
+  buildRouteGeoJSON,
   type BasemapMode
 } from './mapStyle';
 import {
@@ -55,6 +56,7 @@ import {
   formatDistance,
   type Language
 } from '../../utils/geo';
+import { splitByTrail, trailPosition } from '../../utils/noTrail';
 import { exportBreadcrumbsToGpx } from '../../utils/gpx';
 import { canShareFile, saveFile, shareFile } from '../../utils/fileExport';
 import { BackToStart } from '../safety/BackToStart';
@@ -123,24 +125,18 @@ function buildEndpointElement(
   return el;
 }
 
-function buildRouteGeoJSON(polyline: Array<[number, number]>) {
-  return {
-    type: 'Feature' as const,
-    properties: {},
-    geometry: {
-      type: 'LineString' as const,
-      coordinates: polyline
-    }
-  };
+/** Direction arrows, only where there is a trail to follow. */
+function buildRouteArrows(route: MountainRoute) {
+  return splitByTrail(route.polyline, route.noTrail).trail.flatMap((line) => buildRouteDirectionChevrons(line, 700));
 }
 
-function buildArrowsGeoJSON(polyline: Array<[number, number]>) {
+function buildArrowsGeoJSON(route: MountainRoute) {
   return {
     type: 'Feature' as const,
     properties: {},
     geometry: {
       type: 'MultiLineString' as const,
-      coordinates: buildRouteDirectionChevrons(polyline, 700)
+      coordinates: buildRouteArrows(route)
     }
   };
 }
@@ -385,7 +381,8 @@ export function MapView({
         initialBasemap,
         initialGrid,
         initialRoutePolyline: route.polyline,
-        initialArrowsCoordinates: buildRouteDirectionChevrons(route.polyline, 700),
+        initialNoTrail: route.noTrail,
+        initialArrowsCoordinates: buildRouteArrows(route),
         gazetteerData
       })
     });
@@ -656,10 +653,13 @@ export function MapView({
     });
 
     const routeSrc = map.getSource('route-source') as maplibregl.GeoJSONSource | undefined;
-    routeSrc?.setData(buildRouteGeoJSON(route.polyline));
+    routeSrc?.setData(buildRouteGeoJSON(route.polyline, route.noTrail, 'trail'));
+
+    const noTrailSrc = map.getSource('route-no-trail-source') as maplibregl.GeoJSONSource | undefined;
+    noTrailSrc?.setData(buildRouteGeoJSON(route.polyline, route.noTrail, 'noTrail'));
 
     const arrowsSrc = map.getSource('route-arrows-source') as maplibregl.GeoJSONSource | undefined;
-    arrowsSrc?.setData(buildArrowsGeoJSON(route.polyline));
+    arrowsSrc?.setData(buildArrowsGeoJSON(route));
 
     const endpointsSrc = map.getSource('route-endpoints-source') as
       | maplibregl.GeoJSONSource
@@ -825,17 +825,22 @@ export function MapView({
 
   const trailMetrics = useMemo(() => {
     if (!gpsFix) return null;
-    const { distanceMeters, nearestPoint } = distanceToPolylineMeters(
+    const { distanceMeters, nearestPoint, noTrailHere } = trailPosition(
       { lat: gpsFix.lat, lon: gpsFix.lon },
-      route.polyline
+      route.polyline,
+      route.noTrail
     );
     const bearingBack = calculateBearing(gpsFix.lat, gpsFix.lon, nearestPoint[1], nearestPoint[0]);
     return {
       distanceMeters,
-      isOffTrail: effectiveTrailDistance(distanceMeters, gpsFix.accuracyM) > OFF_TRAIL_M,
+      noTrailHere,
+      isOffTrail:
+        !noTrailHere &&
+        Number.isFinite(distanceMeters) &&
+        effectiveTrailDistance(distanceMeters, gpsFix.accuracyM) > OFF_TRAIL_M,
       bearingBack
     };
-  }, [gpsFix, route.polyline]);
+  }, [gpsFix, route.polyline, route.noTrail]);
 
   // Walked so far (from the recorded track) and what is left to the finish (along the route)
   const hikeStats = useMemo(() => {
@@ -1223,6 +1228,16 @@ export function MapView({
             className="w-5 h-5 text-amber-300 shrink-0"
             style={{ transform: `rotate(${trailMetrics.bearingBack}deg)` }}
           />
+        </div>
+      )}
+
+      {trailMetrics?.noTrailHere && (
+        <div className="rounded-xl bg-amber-500/12 ring-1 ring-amber-400/40 p-3.5 flex items-start gap-2.5">
+          <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0" />
+          <div>
+            <div className="text-sm font-semibold text-white">{tSafety.noTrailTitle}</div>
+            <div className="text-xs text-amber-100 mt-0.5">{tSafety.noTrailBody}</div>
+          </div>
         </div>
       )}
 
