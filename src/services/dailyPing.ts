@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { API_BASE_URL } from './cloudSync';
+import { statsAllowed } from './statsAllowed';
 
 /**
  * Tells the AlaToo Guard server, at most once a day per device, that the app was opened: only the
@@ -19,8 +20,7 @@ let inFlight = false;
 
 export function sendDailyPing(nowMs = Date.now()): void {
   try {
-    if (import.meta.env.DEV || inFlight || !navigator.onLine) return;
-    if (['localhost', '127.0.0.1'].includes(window.location.hostname) && !Capacitor.isNativePlatform()) return;
+    if (!statsAllowed() || inFlight || !navigator.onLine) return;
     const day = bishkekDay(nowMs);
     if (localStorage.getItem(STORAGE_KEY) === day) return;
     inFlight = true;
@@ -56,8 +56,7 @@ const REFS = ['contact', 'digest', 'page'] as const;
  */
 export function sendAppEvent(ev: AppEvent, nowMs = Date.now()): void {
   try {
-    if (import.meta.env.DEV) return;
-    if (['localhost', '127.0.0.1'].includes(window.location.hostname) && !Capacitor.isNativePlatform()) return;
+    if (!statsAllowed()) return;
     const key = `alatoo_guard_event_${ev.event === 'ref' ? `ref_${ev.ref}` : ev.event}`;
     const day = bishkekDay(nowMs);
     if (localStorage.getItem(key) === day) return;

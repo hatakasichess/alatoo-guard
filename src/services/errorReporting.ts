@@ -1,6 +1,7 @@
 import { appVersionLabel } from './appUpdate';
 import { Capacitor } from '@capacitor/core';
 import { API_BASE_URL } from './cloudSync';
+import { statsAllowed } from './statsAllowed';
 
 /**
  * Sends uncaught errors to the AlaToo Guard API, which forwards each new kind of error to the
@@ -67,8 +68,7 @@ export function buildReport(kind: ClientErrorReport['kind'], error: unknown): Cl
 
 export function reportError(kind: ClientErrorReport['kind'], error: unknown): void {
   try {
-    if (import.meta.env.DEV || !navigator.onLine || count >= MAX_REPORTS_PER_PAGE) return;
-    if (['localhost', '127.0.0.1'].includes(window.location.hostname) && !Capacitor.isNativePlatform()) return;
+    if (!statsAllowed() || !navigator.onLine || count >= MAX_REPORTS_PER_PAGE) return;
     const report = buildReport(kind, error);
     if (!report) return;
     const key = `${report.message}|${report.stack.split('\n')[1] ?? ''}`;

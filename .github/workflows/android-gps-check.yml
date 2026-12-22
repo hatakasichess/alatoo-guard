@@ -48,6 +48,8 @@ jobs:
         run: npm ci
 
       - name: Build debug APK
+        env:
+          VITE_NO_STATS: '1' # a test phone must not count as a hiker (src/services/statsAllowed.ts)
         run: |
           npm run build:app
           npx cap sync android
