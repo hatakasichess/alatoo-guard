@@ -28,7 +28,8 @@ const PHASE_MS = 180_000; // each phase lasts 3 minutes
 const KILLED_MS = 150_000; // the app stays dead longer than the 2 min break worth a notice (trackResume.ts)
 const ECO_TRACK_MS = 30_000; // App.tsx: a track point every 30 s in battery saver
 
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
+// logcat and dumpsys print more than the default 1 MB
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).trim();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const appPid = () => {
   try {
