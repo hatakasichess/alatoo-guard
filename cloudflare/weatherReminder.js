@@ -2,6 +2,7 @@
 // route's high point and the hike date, and at 18:00 Bishkek time the day before it sends that
 // day's mountain forecast (storms, wind, frost, daylight). Reminders are deleted after the hike date.
 
+import { ridgeWindVariable, SNOW_PAST_DAYS, SNOW_TEXT, snowOutlook, snowRisk, snowWarning } from './snow.js';
 import { bumpCount } from './stats.js';
 
 const BISHKEK_OFFSET_MS = 6 * 3600 * 1000; // Asia/Bishkek is UTC+6 all year
@@ -21,6 +22,11 @@ const contactAppUrl = (appBaseUrl = DEFAULT_APP_BASE_URL) =>
 /** "YYYY-MM-DD" of the Bishkek calendar day containing `nowMs`. */
 export function bishkekDate(nowMs) {
   return new Date(nowMs + BISHKEK_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** First day to ask the forecast for: the snow of the three days before `date` counts too. */
+export function snowStartDate(date) {
+  return new Date(Date.parse(`${date}T00:00:00Z`) - SNOW_PAST_DAYS * DAY_MS).toISOString().slice(0, 10);
 }
 
 /** 18:00 Bishkek on the day before `date` ("YYYY-MM-DD"), in ms since epoch. */
@@ -51,7 +57,7 @@ export function parseForecastPayload(text, nowMs = Date.now()) {
   return { lat, lon, elevationM, date, lang: m[5].toLowerCase() };
 }
 
-/** Summary of one day from an Open-Meteo response for that single day; null when numbers are missing. */
+/** Summary of one day from an Open-Meteo response (which may start a few days earlier, for the snow); null when numbers are missing. */
 export function summarizeForecastDay(data, date) {
   const daily = data?.daily;
   const i = daily?.time?.indexOf(date) ?? -1;
@@ -88,7 +94,8 @@ export function summarizeForecastDay(data, date) {
     precipProbMax: num(daily.precipitation_probability_max),
     sunriseHM: typeof daily.sunrise?.[i] === 'string' ? daily.sunrise[i].slice(11, 16) : null,
     sunsetHM: typeof daily.sunset?.[i] === 'string' ? daily.sunset[i].slice(11, 16) : null,
-    storm
+    storm,
+    snow: snowOutlook(daily, hourly, date)
   };
 }
 
@@ -188,9 +195,18 @@ export function buildForecastMessage(lang, date, elevationM, day, appBaseUrl = D
   const lines = [loc.title(label, elevationM), '', loc.temp(day.maxC, day.minC)];
   if (day.windMaxKmh !== null) lines.push(loc.wind(day.windMaxKmh));
   if (day.precipProbMax !== null) lines.push(loc.rain(day.precipProbMax));
+  if (day.snow && day.snow.before3Cm + day.snow.dayCm >= 1) {
+    lines.push(`❄️ ${(SNOW_TEXT[lang] ?? SNOW_TEXT.ru).amount(day.snow.before3Cm, day.snow.dayCm)}`);
+  }
   if (day.sunriseHM && day.sunsetHM) lines.push(loc.daylight(day.sunriseHM, day.sunsetHM));
   lines.push('');
+  const snowText = SNOW_TEXT[lang] ?? SNOW_TEXT.ru;
+  const snowRiskLevel = snowRisk(day.snow);
   const advice = [];
+  if (snowRiskLevel) {
+    const warning = snowWarning(day.snow, SNOW_TEXT[lang] ? lang : 'ru');
+    advice.push(snowRiskLevel === 'danger' ? `❄️ <b>${warning}</b>` : `❄️ ${warning}`, snowText.note);
+  }
   if (day.storm) advice.push(day.storm.level === 'likely' ? loc.stormLikely(day.storm.fromHM) : loc.stormPossible(day.storm.fromHM));
   if (day.windMaxKmh !== null && day.windMaxKmh >= STRONG_WIND_KMH) advice.push(loc.windy);
   if (day.minC <= 0) advice.push(loc.frost);
@@ -207,11 +223,11 @@ export async function fetchForecastDay(lat, lon, elevationM, date, fetchImpl = f
   url.searchParams.set('elevation', String(elevationM));
   url.searchParams.set(
     'daily',
-    'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max'
+    'temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max,snowfall_sum'
   );
-  url.searchParams.set('hourly', 'weather_code,cape,precipitation_probability');
+  url.searchParams.set('hourly', `weather_code,cape,precipitation_probability,${ridgeWindVariable(elevationM)}`);
   url.searchParams.set('timezone', 'Asia/Bishkek');
-  url.searchParams.set('start_date', date);
+  url.searchParams.set('start_date', snowStartDate(date));
   url.searchParams.set('end_date', date);
   try {
     const res = await fetchImpl(url.toString(), { headers: { 'User-Agent': 'AlaTooGuard/1.0' } });
