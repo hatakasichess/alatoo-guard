@@ -49,7 +49,6 @@ if (apk) adb('install', '-r', '-g', apk);
 for (const perm of [
   'ACCESS_FINE_LOCATION',
   'ACCESS_COARSE_LOCATION',
-  'ACCESS_BACKGROUND_LOCATION',
   'POST_NOTIFICATIONS'
 ]) {
   adb('shell', 'pm', 'grant', PKG, `android.permission.${perm}`);
