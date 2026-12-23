@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { grantGps, openApp } from './helpers';
+import { grantGps, openApp, openRoute } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -20,6 +20,10 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Primary' });
 test('routes tab has no accessibility violations', async ({ page }) => {
   await openApp(page);
   await expect(page.getByText('Ала-Арча — Водопад Ак-Сай').first()).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Фильтры' }).click();
+  await openRoute(page);
   expect(await violations(page)).toEqual([]);
 });
 
@@ -90,4 +94,11 @@ test('the intro can be skipped after the safety notice', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a static route page has no accessibility violations', async ({ page }) => {
+  await page.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort());
+  await page.goto('/route/ala-archa-aksai/');
+  await expect(page.getByRole('img', { name: /Карта маршрута/ })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fitMercatorView, projectTrack } from './storyImage';
+import { fitMercatorView } from './storyImage';
+import { projectTrack } from './trackShape';
 
 describe('story image track projection', () => {
   it('fits the track inside the box, north up, keeping proportions', () => {

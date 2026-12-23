@@ -1,4 +1,5 @@
 import type { Language } from './geo';
+import { projectTrack } from './trackShape';
 
 export interface StoryRoute {
   id: string;
@@ -25,28 +26,6 @@ const H = 1920;
 const SITE = 'alatoo-guard.pages.dev';
 
 const DIFF_COLOR = { easy: '#34d399', moderate: '#f59e0b', hard: '#f43f5e' } as const;
-
-/** Projects lon/lat into a box, keeping the track's real proportions. */
-export function projectTrack(
-  line: [number, number][],
-  box: { x: number; y: number; w: number; h: number }
-): [number, number][] {
-  if (line.length === 0) return [];
-  const midLat = line.reduce((s, p) => s + p[1], 0) / line.length;
-  const kx = Math.cos((midLat * Math.PI) / 180);
-  const xs = line.map((p) => p[0] * kx);
-  const ys = line.map((p) => p[1]);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const spanX = Math.max(maxX - minX, 1e-6);
-  const spanY = Math.max(maxY - minY, 1e-6);
-  const scale = Math.min(box.w / spanX, box.h / spanY);
-  const offX = box.x + (box.w - spanX * scale) / 2;
-  const offY = box.y + (box.h - spanY * scale) / 2;
-  return line.map((_, i) => [offX + (xs[i] - minX) * scale, offY + (maxY - ys[i]) * scale]);
-}
 
 const TILE = 256;
 const TOPO_URL = (z: number, x: number, y: number) => `https://tile.opentopomap.org/${z}/${x}/${y}.png`;

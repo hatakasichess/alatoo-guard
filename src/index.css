@@ -55,7 +55,26 @@
    first screen fast on slow phones. The browser remembers each card's real height once it has seen it. */
 .route-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 520px;
+  contain-intrinsic-size: auto 86px;
+}
+
+.route-row {
+  transition: background-color 150ms ease;
+}
+
+.track-thumb {
+  background-color: var(--bg-inset);
+  stroke: #ff7a33;
+}
+
+.track-thumb-start {
+  fill: #10b981;
+  stroke: none;
+}
+
+.track-thumb-end {
+  fill: #ff7a33;
+  stroke: none;
 }
 
 .surface-inset {
@@ -120,6 +139,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .route-row:hover,
   .hover-surface:hover {
     background-color: var(--bg-elevated);
   }
