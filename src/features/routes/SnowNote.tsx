@@ -25,7 +25,7 @@ export function SnowNote({ snow, lang }: { snow: SnowOutlook | null | undefined;
       }`}
     >
       <div className="flex items-start gap-2">
-        <Snowflake className={`w-4 h-4 shrink-0 mt-px ${danger ? 'text-[#FF6B60]' : 'text-sky-300'}`} />
+        <Snowflake className={`w-4 h-4 shrink-0 mt-px ${danger ? 'text-danger-soft' : 'text-sky-300'}`} />
         <span className="leading-relaxed">{warning}</span>
       </div>
       <div className="text-xs text-slate-400 mt-1 pl-6">

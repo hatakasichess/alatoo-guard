@@ -18,6 +18,7 @@ import {
 import { type MountainRoute, type RegionCode, type RouteCategory, withRouteTrack } from '../../data/routes';
 import { useMediaQuery, WIDE_SCREEN } from '../../hooks/useMediaQuery';
 import { type OfflinePackRecord } from '../../db/database';
+import { ThemeToggle } from '../../components/ThemeControls';
 import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
 import { RouteDetails } from './RouteDetails';
@@ -55,6 +56,7 @@ interface RoutesViewProps {
   gpsFix: LiveGpsFix | null;
   lang: Language;
   t: TranslationDict['routes'];
+  tTheme: TranslationDict['theme'];
   tSafety: TranslationDict['safety'];
   telegramPromo: TranslationDict['telegramPromo'];
   routes: MountainRoute[];
@@ -95,7 +97,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       className={`btn-tactile tap-target min-h-9 rounded-lg px-3 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 ring-1 ring-inset cursor-pointer ${
         active
           ? 'bg-sky-500/20 ring-sky-400/50 text-sky-200'
-          : 'bg-[#090D12] ring-white/[0.09] text-slate-300 hover:text-white'
+          : 'bg-inset ring-white/[0.09] text-slate-300 hover:text-white'
       }`}
     >
       {children}
@@ -125,6 +127,7 @@ const MORE_CARDS = 20;
 export function RoutesView({
   lang,
   t,
+  tTheme,
   tSafety,
   telegramPromo,
   routes,
@@ -410,19 +413,10 @@ export function RoutesView({
         <h2 className="min-w-0 text-xl font-semibold text-white">{t.title}</h2>
 
         <div className="flex items-center gap-2 shrink-0">
-          {canShowPwaInstall && pwaInstall && onTriggerPwaInstall && (
-            <button
-              type="button"
-              onClick={onTriggerPwaInstall}
-              aria-label={pwaInstall.installBtn}
-              title={pwaInstall.installBtn}
-              className={`${TOOL_BTN} bg-sky-500/15 hover:bg-sky-500/25 ring-sky-400/35 text-sky-200`}
-            >
-              <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
-              <span className="hidden sm:inline lg:hidden xl:inline">{pwaInstall.installBtn}</span>
-            </button>
-          )}
-
+          <ThemeToggle
+            t={tTheme}
+            className={`${TOOL_BTN} hover-surface bg-white/[0.05] ring-white/[0.09] text-slate-200`}
+          />
           <button
             type="button"
             onClick={() => gpxInputRef.current?.click()}
@@ -431,7 +425,7 @@ export function RoutesView({
             className={`${TOOL_BTN} hover-surface bg-white/[0.05] ring-white/[0.09] text-slate-200`}
           >
             <FileUp className="w-4 h-4 text-sky-400 shrink-0" />
-            <span className="hidden sm:inline lg:hidden xl:inline">{t.importGpx}</span>
+            <span className="hidden sm:inline lg:hidden">{t.importGpx}</span>
           </button>
         </div>
         <input
@@ -500,7 +494,7 @@ export function RoutesView({
         className={`btn-tactile min-h-11 shrink-0 rounded-xl px-3 text-[13px] font-medium ring-1 ring-inset inline-flex items-center gap-1.5 cursor-pointer ${
           filtersOpen || panelFilterCount > 0
             ? 'bg-sky-500/15 ring-sky-400/45 text-sky-200'
-            : 'hover-surface bg-[#10151C] ring-white/[0.09] text-slate-200'
+            : 'hover-surface bg-surface ring-white/[0.09] text-slate-200'
         }`}
       >
         <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -544,7 +538,7 @@ export function RoutesView({
               className={`btn-tactile tap-target min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer ${
                 active
                   ? 'bg-white text-slate-950 font-semibold shadow-xs'
-                  : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.07] text-slate-400 font-medium hover:text-slate-200'
+                  : 'bg-surface ring-1 ring-inset ring-white/[0.07] text-slate-400 font-medium hover:text-slate-200'
               }`}
             >
               <span>{t.regions[key]}</span>
@@ -664,7 +658,7 @@ export function RoutesView({
       )}
 
       {/* Result Counter Bar */}
-      <div className="flex items-center justify-between gap-2 text-xs text-slate-400 px-0.5">
+      <div className="flex min-h-9 items-center justify-between gap-2 text-xs text-slate-400 px-0.5">
         <span className="tabular-nums">
           <strong className="text-white font-semibold">{totalMatchingRoutes}</strong>{' '}
           {t.statsRoutes} ·{' '}
@@ -678,6 +672,16 @@ export function RoutesView({
             className="text-sky-400 hover:text-sky-300 font-medium cursor-pointer"
           >
             {t.clearFilters}
+          </button>
+        )}
+        {!hasActiveFilter && canShowPwaInstall && pwaInstall && onTriggerPwaInstall && (
+          <button
+            type="button"
+            onClick={onTriggerPwaInstall}
+            className="tap-target inline-flex min-h-9 items-center gap-1.5 text-sky-400 hover:text-sky-300 font-medium cursor-pointer"
+          >
+            <Smartphone className="w-4 h-4 shrink-0" aria-hidden="true" />
+            {pwaInstall.installBtn}
           </button>
         )}
       </div>
@@ -823,7 +827,7 @@ export function RoutesView({
             href="https://t.me/AlaTooGuardBot"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
           >
             <Bot className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>{telegramPromo.botChipLabel}</span>
@@ -832,7 +836,7 @@ export function RoutesView({
             href="https://www.instagram.com/alatooguard/"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center min-[400px]:col-span-2 sm:col-span-1"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center min-[400px]:col-span-2 sm:col-span-1"
           >
             <Instagram className="w-3.5 h-3.5 text-pink-400 shrink-0" />
             <span>{telegramPromo.instagramLabel}</span>
@@ -871,7 +875,7 @@ export function RoutesView({
       )}
     </div>
       {wide && (
-        <div className="sticky top-[calc(var(--header-h)+1rem)] h-[calc(100dvh-var(--header-h)-2rem)] min-h-96 overflow-hidden rounded-2xl bg-[#090D12] ring-1 ring-white/[0.08]">
+        <div className="sticky top-[calc(var(--header-h)+1rem)] h-[calc(100dvh-var(--header-h)-2rem)] min-h-96 overflow-hidden rounded-2xl bg-inset ring-1 ring-white/[0.08]">
           <Suspense fallback={null}>
             <RoutesOverviewMap
               routes={shownRoutes}

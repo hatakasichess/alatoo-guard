@@ -61,39 +61,65 @@ test('SOS screen has no accessibility violations', async ({ page, context }) => 
   expect(await violations(page, '[role=dialog]')).toEqual([]);
 });
 
-test('first-run safety notice has no accessibility violations', async ({ page }) => {
+test('first-run screens have no accessibility violations', async ({ page }) => {
   await page.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort('internetdisconnected'));
   await page.goto('/');
   const notice = page.getByRole('dialog').first();
   await expect(notice).toBeVisible();
   expect(await violations(page)).toEqual([]);
 
-  // Then three short cards: offline map, the timer, SOS. Focus moves to each card's heading.
-  await notice.getByRole('button').first().click();
-  for (const [title, step] of [
-    ['Скачайте карту заранее', '1 из 3'],
-    ['Таймер «Я вернулся»', '2 из 3'],
-    ['SOS — удерживайте 2 секунды', '3 из 3']
-  ]) {
-    const card = page.getByRole('dialog', { name: title });
-    await expect(card).toContainText(step);
-    await expect(card.getByRole('heading', { name: title })).toBeFocused();
-    expect(await violations(page, '[role=dialog]')).toEqual([]);
-    await card.getByRole('button', { name: step === '3 из 3' ? 'Начать' : 'Дальше' }).click();
-  }
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('alatoo_guard_disclaimer_accepted_v1'))).toBe('1');
-});
-
-test('the intro can be skipped after the safety notice', async ({ page }) => {
-  await page.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort('internetdisconnected'));
-  await page.goto('/');
-  await page.getByRole('dialog').first().getByRole('button').first().click();
-  await page.getByRole('button', { name: 'Пропустить' }).click();
+  // The safety notice comes next, and only it lets people in.
+  await notice.getByRole('button', { name: 'Дальше' }).click();
+  const warning = page.getByRole('dialog', { name: 'Важное предупреждение о безопасности' });
+  await expect(warning.getByRole('heading')).toBeFocused();
+  expect(await violations(page, '[role=dialog]')).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('alatoo_guard_disclaimer_accepted_v1'))).toBeNull();
+  await warning.getByRole('button', { name: 'Понимаю, продолжить' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+  await expect(nav(page)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the first screen says what the app does and lets a visitor pick the language', async ({ page }) => {
+  await page.route((url) => !['localhost', '127.0.0.1'].includes(url.hostname), (route) => route.abort('internetdisconnected'));
+  await page.goto('/');
+  const intro = page.getByRole('dialog', { name: 'Сходите в горы и вернитесь' });
+  await expect(intro.getByRole('heading', { level: 3 })).toHaveText(['Карта без связи', 'Таймер «Я вернулся»', 'Кнопка SOS']);
+  await intro.getByRole('button', { name: 'ENG' }).click();
+  await page.getByRole('dialog', { name: 'Go to the mountains and come back' }).getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('dialog', { name: 'Important Safety Disclaimer' })).toBeVisible();
+});
+
+test('the light theme is remembered, readable on every tab, and leaves the SOS screen dark', async ({ page, context }) => {
+  await grantGps(context);
+  await openApp(page);
+  await page.getByRole('button', { name: 'Светлая тема' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('button', { name: 'Фильтры' }).click();
+  await openRoute(page);
+  expect(await violations(page)).toEqual([]);
+  await nav(page).getByRole('button', { name: 'Карта' }).click();
+  await expect(page.getByText(/Точек в следе/)).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await nav(page).getByRole('button', { name: 'Таймер' }).click();
+  await page.getByRole('region', { name: 'Медицинская карточка' }).getByRole('button', { name: 'Заполнить' }).click();
+  expect(await violations(page)).toEqual([]);
+  await nav(page).getByRole('button', { name: 'Памятка' }).click();
+  await expect(page.getByRole('group', { name: 'Вид приложения' }).getByRole('button', { name: 'Светлая тема' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await violations(page)).toEqual([]);
+
+  await page.locator('header button[aria-label*="SOS"]').focus();
+  await page.keyboard.down('Enter');
+  await page.waitForTimeout(2300);
+  await page.keyboard.up('Enter');
+  const sos = page.getByRole('dialog', { name: /SOS/ });
+  await expect(sos).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(sos).toHaveCSS('color', 'rgb(255, 255, 255)');
+  expect(await violations(page, '[role=dialog]')).toEqual([]);
 });
 
 test('a static route page has no accessibility violations', async ({ page }) => {

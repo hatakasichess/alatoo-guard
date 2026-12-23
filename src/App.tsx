@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useS
 import { BatteryLow, BookOpen, Footprints, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { DisclaimerModal } from './components/DisclaimerModal';
+import { LanguageSwitch } from './components/LanguageSwitch';
 import { HoldSosButton } from './components/HoldSosButton';
 import {
   getMountainRoutesSnapshot,
@@ -226,7 +227,7 @@ export function App() {
         tone: 'red' as const,
         icon: (
           <Navigation
-            className="w-4 h-4 text-[#FF6B60] shrink-0 mt-0.5"
+            className="w-4 h-4 text-danger-soft shrink-0 mt-0.5"
             style={{ transform: `rotate(${bannerOffTrail.bearingDeg - 45}deg)` }}
           />
         ),
@@ -779,8 +780,10 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080B0F] text-slate-100 flex flex-col">
-      {!disclaimerAccepted && <DisclaimerModal t={t.disclaimer} onAccept={acceptDisclaimer} />}
+    <div className="min-h-screen bg-canvas text-slate-100 flex flex-col">
+      {!disclaimerAccepted && (
+        <DisclaimerModal t={t.disclaimer} lang={lang} onLang={setLang} onAccept={acceptDisclaimer} />
+      )}
 
       {sosActive && (
         <SOSView
@@ -795,7 +798,9 @@ export function App() {
       )}
 
       {/* Sticky Liquid Glass Header */}
-      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#080B0F]/82 backdrop-blur-xl border-b border-white/[0.07]">
+      {/* The phone draws its clock in white over the page: keep a dark strip behind it. */}
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-[#080b0f]" />
+      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-canvas/82 backdrop-blur-xl border-b border-white/[0.07]">
         <div className="mx-auto max-w-2xl lg:max-w-[110rem] px-3 sm:px-3.5 lg:px-5 py-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2">
@@ -819,28 +824,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-2 shrink-0">
-            {/* Segmented Language Switcher */}
-            <div
-              role="group"
-              aria-label="Language"
-              className="inline-flex rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.07] p-0.5 text-xs font-semibold"
-            >
-              {(['ky', 'ru', 'en'] as Language[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  aria-pressed={lang === code}
-                  className={`btn-tactile min-h-9 px-2 max-[359px]:px-1.5 rounded-md cursor-pointer ${
-                    lang === code
-                      ? 'bg-white/[0.14] text-white shadow-xs'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {code === 'ky' ? 'КЫР' : code === 'ru' ? 'РУС' : 'ENG'}
-                </button>
-              ))}
-            </div>
+            <LanguageSwitch lang={lang} onChange={setLang} />
 
             <HoldSosButton
               label={t.sosHoldLabel}
@@ -947,6 +931,7 @@ export function App() {
             gpsFix={effectiveFix}
             lang={lang}
             t={t.routes}
+            tTheme={t.theme}
             tSafety={t.safety}
             telegramPromo={t.telegramPromo}
             routes={allRoutes}
@@ -1039,6 +1024,7 @@ export function App() {
           <GuidesView
             lang={lang}
             t={t.guides}
+            tTheme={t.theme}
             telegramPromo={t.telegramPromo}
             canShowPwaInstall={!isStandalone}
             showPwaInstallGuide={showPwaInstallGuide}
@@ -1053,7 +1039,7 @@ export function App() {
       {/* Fixed Liquid Glass Bottom Navigation */}
       <nav
         aria-label="Primary"
-        className="fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] bg-[#080B0F]/86 backdrop-blur-xl border-t border-white/[0.07] lg:inset-x-auto lg:left-1/2 lg:bottom-auto lg:top-0 lg:-translate-x-1/2 lg:border-0 lg:bg-transparent lg:pb-0 lg:backdrop-blur-none"
+        className="fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] bg-canvas/86 backdrop-blur-xl border-t border-white/[0.07] lg:inset-x-auto lg:left-1/2 lg:bottom-auto lg:top-0 lg:-translate-x-1/2 lg:border-0 lg:bg-transparent lg:pb-0 lg:backdrop-blur-none"
       >
         <div className="mx-auto max-w-2xl grid grid-cols-4 lg:w-[26rem]">
           {(

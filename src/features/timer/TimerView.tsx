@@ -426,7 +426,7 @@ export function TimerView({
           <div className="flex items-center justify-between gap-2">
             <span
               className={`inline-flex items-center gap-2 text-xs font-semibold ${
-                isOverdue ? 'text-[#FF3B30]' : 'text-emerald-400'
+                isOverdue ? 'text-danger' : 'text-emerald-400'
               }`}
             >
               {isOverdue ? (
@@ -448,7 +448,7 @@ export function TimerView({
             <div className="text-xs text-slate-400 mb-1">{t.remaining}</div>
             <div
               className={`font-mono tabular-nums text-4xl sm:text-5xl font-bold tracking-tight ${
-                isOverdue ? 'text-[#FF3B30]' : 'text-white'
+                isOverdue ? 'text-danger' : 'text-white'
               }`}
             >
               {formatRemaining(remainingMs)}
@@ -638,7 +638,7 @@ export function TimerView({
             href="https://t.me/alatooguard"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile hover-surface min-h-10 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
+            className="btn-tactile hover-surface min-h-10 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
           >
             <Send className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>@alatooguard</span>

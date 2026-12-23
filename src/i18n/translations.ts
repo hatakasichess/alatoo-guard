@@ -16,6 +16,7 @@ export interface TranslationDict {
   sosHoldLabel: string;
   sosHoldShort: string;
   sosHolding: string;
+  theme: { title: string; hint: string; light: string; dark: string; auto: string };
   disclaimer: {
     title: string;
     body1: string;
@@ -23,16 +24,15 @@ export interface TranslationDict {
     body3: string;
     privacyLinkLabel: string;
     accept: string;
-    tourStep: string;
-    tourNext: string;
-    tourSkip: string;
-    tourDone: string;
-    tourMapTitle: string;
-    tourMapBody: string;
-    tourTimerTitle: string;
-    tourTimerBody: string;
-    tourSosTitle: string;
-    tourSosBody: string;
+    introTitle: string;
+    introBody: string;
+    introMapTitle: string;
+    introMapBody: string;
+    introTimerTitle: string;
+    introTimerBody: string;
+    introSosTitle: string;
+    introSosBody: string;
+    introNext: string;
   };
   routes: {
     title: string;
@@ -513,6 +513,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     sosHoldLabel: 'SOS (2 сек карма)',
     sosHoldShort: 'SOS · 2 сек',
     sosHolding: 'Коё бербе...',
+    theme: {
+      title: 'Көрүнүш',
+      hint: 'Күн ачыкта жарык тема жакшы окулат. Караңгы тема батареяны үнөмдөйт.',
+      light: 'Жарык тема',
+      dark: 'Караңгы тема',
+      auto: 'Телефондогудай'
+    },
     disclaimer: {
       title: 'Коопсуздук боюнча маанилүү эскертүү',
       body1:
@@ -523,16 +530,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Шарттар начарласа же караңгы кире баштаса, кеч боло электе артка кайтыңыз.',
       privacyLinkLabel: 'Купуялуулук саясаты',
       accept: 'Түшүндүм, улантуу',
-      tourStep: '{n}/3',
-      tourNext: 'Кийинки',
-      tourSkip: 'Өткөрүп жиберүү',
-      tourDone: 'Баштоо',
-      tourMapTitle: 'Картаны алдын ала жүктөп алыңыз',
-      tourMapBody: 'Тоодо көп учурда байланыш жок. Интернет бар кезде маршрутту ачып, «Оффлайн жүктөө» баскычын басыңыз: карта, трек жана сүрөттөмө тармаксыз иштейт.',
-      tourTimerTitle: '«Мен кайттым» таймери',
-      tourTimerBody: 'Жолго чыгар алдында таймерди күйгүзүп, жакыныңызга бот шилтемесин жөнөтүңүз. Убагында белги бербесеңиз, бот ага маршрут жана акыркы координаттар менен тревога жөнөтөт.',
-      tourSosTitle: 'SOS — 2 секунда басып туруңуз',
-      tourSosBody: 'Кызыл SOS баскычы шашылыш жардам экранын ачат: 112 номери, координаттар менен SMS, фонарь жана ышкырык. Кокус басылбашы үчүн аны 2 секунда басып туруңуз.'
+      introTitle: 'Тоого коопсуз чыгып, коопсуз кайтыңыз',
+      introBody: 'AlaToo Guard — Кыргызстандын тоолору үчүн акысыз тиркеме. Ал байланышсыз иштейт.',
+      introMapTitle: 'Байланышсыз карта',
+      introMapBody: 'Маршрутту үйдөн жүктөп алыңыз: карта, трек жана сүрөттөмө интернетсиз ачылат.',
+      introTimerTitle: '«Мен кайттым» таймери',
+      introTimerBody: 'Убагында белгиленбесеңиз, бот жакыныңызга маршрутуңуз жана акыркы чекитиңиз менен тревога жөнөтөт.',
+      introSosTitle: 'SOS баскычы',
+      introSosBody: 'Кызыл баскычты 2 секунд басып туруңуз: 112, координаттар менен SMS, фонарик жана ышкырык.',
+      introNext: 'Кийинки'
     },
     routes: {
       title: 'Тоо маршруттары',
@@ -1057,6 +1063,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     sosHoldLabel: 'SOS (удерживать 2с)',
     sosHoldShort: 'SOS · 2с',
     sosHolding: 'Удерживайте...',
+    theme: {
+      title: 'Вид приложения',
+      hint: 'На ярком солнце лучше читается светлая тема. Тёмная бережёт батарею.',
+      light: 'Светлая тема',
+      dark: 'Тёмная тема',
+      auto: 'Как в телефоне'
+    },
     disclaimer: {
       title: 'Важное предупреждение о безопасности',
       body1:
@@ -1067,16 +1080,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'Если портится погода или темнеет — поворачивайте назад, не рискуйте жизнью.',
       privacyLinkLabel: 'Политика конфиденциальности',
       accept: 'Понимаю, продолжить',
-      tourStep: '{n} из 3',
-      tourNext: 'Дальше',
-      tourSkip: 'Пропустить',
-      tourDone: 'Начать',
-      tourMapTitle: 'Скачайте карту заранее',
-      tourMapBody: 'В горах часто нет связи. Пока есть интернет, откройте маршрут и нажмите «Скачать оффлайн»: карта, трек и описание будут работать без сети.',
-      tourTimerTitle: 'Таймер «Я вернулся»',
-      tourTimerBody: 'Перед выходом запустите таймер и отправьте близкому ссылку на бота. Если вы не отметитесь вовремя, бот пришлёт ему тревогу с маршрутом и последними координатами.',
-      tourSosTitle: 'SOS — удерживайте 2 секунды',
-      tourSosBody: 'Красная кнопка SOS открывает экран экстренной помощи: номер 112, SMS с координатами, фонарик и свисток. Удерживайте её 2 секунды, чтобы не нажать случайно.'
+      introTitle: 'Сходите в горы и вернитесь',
+      introBody: 'AlaToo Guard — бесплатное приложение для гор Кыргызстана. Работает без связи.',
+      introMapTitle: 'Карта без связи',
+      introMapBody: 'Скачайте маршрут дома: карта, трек и описание откроются без интернета.',
+      introTimerTitle: 'Таймер «Я вернулся»',
+      introTimerBody: 'Не отметитесь вовремя — бот пришлёт близкому тревогу с маршрутом и последней точкой.',
+      introSosTitle: 'Кнопка SOS',
+      introSosBody: 'Удерживайте красную кнопку 2 секунды: 112, SMS с координатами, фонарик и свисток.',
+      introNext: 'Дальше'
     },
     routes: {
       title: 'Горные маршруты',
@@ -1601,6 +1613,13 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
     sosHoldLabel: 'SOS (Hold 2s)',
     sosHoldShort: 'SOS · 2s',
     sosHolding: 'Keep holding...',
+    theme: {
+      title: 'Appearance',
+      hint: 'The light theme is easier to read in bright sun. The dark one saves battery.',
+      light: 'Light theme',
+      dark: 'Dark theme',
+      auto: 'Same as phone'
+    },
     disclaimer: {
       title: 'Important Safety Disclaimer',
       body1:
@@ -1611,16 +1630,15 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
         'If weather worsens or daylight runs low, turn back early.',
       privacyLinkLabel: 'Privacy Policy',
       accept: 'I Understand, Continue',
-      tourStep: '{n} of 3',
-      tourNext: 'Next',
-      tourSkip: 'Skip',
-      tourDone: 'Get started',
-      tourMapTitle: 'Download the map in advance',
-      tourMapBody: 'There is often no signal in the mountains. While you have internet, open a route and tap "Download Offline": the map, track and description will work without a network.',
-      tourTimerTitle: 'The "I am back" timer',
-      tourTimerBody: 'Before you set off, start the timer and send your contact the bot link. If you do not check in on time, the bot sends them an alarm with your route and last position.',
-      tourSosTitle: 'SOS: hold for 2 seconds',
-      tourSosBody: 'The red SOS button opens the emergency screen: 112, an SMS with your coordinates, a flashlight and a whistle. Hold it for 2 seconds so it is not pressed by accident.'
+      introTitle: 'Go to the mountains and come back',
+      introBody: 'AlaToo Guard is a free app for the mountains of Kyrgyzstan. It works without a signal.',
+      introMapTitle: 'Maps without a signal',
+      introMapBody: 'Download a route at home: the map, track and description open without internet.',
+      introTimerTitle: 'The "I am back" timer',
+      introTimerBody: 'If you do not check in on time, the bot sends your contact an alarm with your route and last position.',
+      introSosTitle: 'The SOS button',
+      introSosBody: 'Hold the red button for 2 seconds: 112, an SMS with your coordinates, a flashlight and a whistle.',
+      introNext: 'Next'
     },
     routes: {
       title: 'Mountain Routes',

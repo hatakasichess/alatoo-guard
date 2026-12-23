@@ -204,6 +204,9 @@ export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHove
     for (const layer of ['overview-lit-casing', 'overview-lit', 'overview-starts-lit']) {
       map.setFilter(layer, ['in', ['get', 'id'], ['literal', ids]]);
     }
+    // With a route open, its neighbours step back.
+    map.setPaintProperty('overview-lines', 'line-opacity', openId ? 0.35 : 0.8);
+    map.setPaintProperty('overview-gaps', 'line-opacity', openId ? 0.35 : 0.8);
     popupRef.current?.remove();
     const route = routes.find((r) => r.id === hoverId);
     if (route) {

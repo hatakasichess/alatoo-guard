@@ -136,7 +136,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
       className={`surface-card p-4 space-y-2.5 ${nobody ? 'ring-1 ring-[#FF3B30]/60 bg-[#FF3B30]/[0.07]' : 'ring-1 ring-sky-400/30'}`}
     >
       <div className={`flex items-center gap-2 text-sm font-semibold ${nobody ? 'text-red-200' : 'text-sky-200'}`}>
-        {nobody ? <AlertTriangle className="w-4 h-4 shrink-0 text-[#FF3B30]" /> : <Mail className="w-4 h-4 shrink-0 text-sky-400" />}
+        {nobody ? <AlertTriangle className="w-4 h-4 shrink-0 text-danger" /> : <Mail className="w-4 h-4 shrink-0 text-sky-400" />}
         <span>{nobody ? t.alertNobodyTitle : t.alertEmailTitle}</span>
       </div>
       <p className="text-xs text-slate-200 leading-relaxed">

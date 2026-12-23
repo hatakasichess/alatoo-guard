@@ -275,7 +275,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
         role="dialog"
         aria-modal="true"
         aria-label={t.strobeStop}
-        className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6"
+        className="on-dark fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6"
       >
         <button
           type="button"
@@ -294,14 +294,14 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
       aria-modal="true"
       aria-label={t.emergencyTitle}
       onPointerDown={armExit}
-      className="fixed inset-0 z-50 bg-black text-white overflow-y-auto"
+      className="on-dark fixed inset-0 z-50 bg-black text-white overflow-y-auto"
     >
       <div className="mx-auto max-w-lg min-h-full px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#FF3B30] animate-ping shrink-0" />
-            <span className="text-sm font-bold tracking-wide text-[#FF3B30]">
+            <span className="text-sm font-bold tracking-wide text-danger">
               {t.emergencyTitle}
             </span>
             {wakeLockActive && (

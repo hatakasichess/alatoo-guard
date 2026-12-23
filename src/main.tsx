@@ -6,9 +6,11 @@ import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { installErrorReporting } from './services/errorReporting';
 import { installDailyPing } from './services/dailyPing';
+import { installTheme } from './utils/theme';
 import './index.css';
 
 installErrorReporting();
+installTheme();
 installDailyPing();
 
 if (!Capacitor.isNativePlatform()) {

@@ -63,7 +63,7 @@ export function RouteRow({ route, lang, t, month, offlineReady, open, detailsId,
       >
         <TrackThumb route={route} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-snug text-white [text-wrap:wrap]">{route.name[lang]}</span>
+          <span className="block text-[15px] font-semibold leading-snug text-white [text-wrap:pretty]">{route.name[lang]}</span>
           <span className="mt-1 block text-[13px] font-medium tabular-nums text-slate-200">
             {route.distanceKm} {km} · {route.minElevationM}–{route.maxElevationM} {m} · ~{route.estimatedHours} {h}
           </span>
@@ -78,7 +78,7 @@ export function RouteRow({ route, lang, t, month, offlineReady, open, detailsId,
             </span>
             {season?.level === 'high' && (
               <span title={SEASON_TEXT[season.kind][lang]} className="shrink-0">
-                <Snowflake className="h-3.5 w-3.5 text-[#FF6B60]" aria-hidden="true" />
+                <Snowflake className="h-3.5 w-3.5 text-danger-soft" aria-hidden="true" />
                 <span className="sr-only">{SEASON_TEXT[season.kind][lang]}</span>
               </span>
             )}
