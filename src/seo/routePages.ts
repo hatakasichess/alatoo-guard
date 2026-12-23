@@ -5,6 +5,8 @@
  * the app at /#/route/<id>. Generated at build time by the Vite plugin in vite.config.ts.
  */
 import type { MountainRoute, RegionCode } from '../data/routes';
+import { haversineMeters } from '../utils/geo';
+import { profileSvg, routeMapSvg, thumbSvg } from './routeMap';
 import { OG_HEIGHT, OG_WIDTH, ogImagePath } from './ogImage';
 
 export const SITE_ORIGIN = 'https://alatoo-guard.pages.dev';
@@ -42,6 +44,12 @@ const TEXT = {
     titleSuffix: 'маршрут, карта и высота',
     descr: (name: string, km: number, maxM: number, h: number, summary: string) =>
       `${name}: ${km} км, высота до ${maxM} м, ~${h} ч. ${summary}`,
+    start: 'Старт',
+    finish: 'Финиш',
+    dashed: 'Пунктиром показан участок без тропы на карте: линия там даёт только направление.',
+    mapOf: 'Карта маршрута',
+    profile: 'Профиль высоты',
+    nearby: 'Маршруты рядом',
     allRoutes: 'Все маршруты Кыргызстана',
     openApp: 'Открыть приложение',
     privacy: 'Конфиденциальность',
@@ -69,6 +77,12 @@ const TEXT = {
     titleSuffix: 'маршрут, карта жана бийиктик',
     descr: (name: string, km: number, maxM: number, h: number, summary: string) =>
       `${name}: ${km} км, бийиктиги ${maxM} м чейин, ~${h} саат. ${summary}`,
+    start: 'Башталышы',
+    finish: 'Аягы',
+    dashed: 'Үзүк сызык — картада жолу жок жер: сызык багытты гана көрсөтөт.',
+    mapOf: 'Маршруттун картасы',
+    profile: 'Бийиктик профили',
+    nearby: 'Жакынкы маршруттар',
     allRoutes: 'Кыргызстандын бардык маршруттары',
     openApp: 'Тиркемени ачуу',
     privacy: 'Купуялык',
@@ -96,6 +110,12 @@ const TEXT = {
     titleSuffix: 'trail map, elevation and hiking time',
     descr: (name: string, km: number, maxM: number, h: number, summary: string) =>
       `${name}: ${km} km, up to ${maxM} m, ~${h} h. ${summary}`,
+    start: 'Start',
+    finish: 'Finish',
+    dashed: 'The dashed part has no trail on the map: the line there only shows the direction.',
+    mapOf: 'Route map',
+    profile: 'Elevation profile',
+    nearby: 'Routes nearby',
     allRoutes: 'All hiking routes in Kyrgyzstan',
     openApp: 'Open the app',
     privacy: 'Privacy',
@@ -150,6 +170,28 @@ nav.lang{float:right;font-size:14px;margin-top:4px}
 ul.list{padding-left:18px}
 ul.list li{margin:4px 0}
 footer{margin-top:40px;font-size:14px}
+main.wide{max-width:1080px}
+.lead{max-width:68ch}
+.top{display:grid;gap:20px;margin:22px 0}
+.top .stats{grid-template-columns:1fr 1fr;margin:0 0 16px}
+.map{display:block;width:100%;height:auto;border-radius:16px;background:#e9e6dd}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:#94a3b8}
+.key i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%}
+.key a{color:inherit}
+.top .cta{display:block;text-align:center}
+.profile{position:relative;margin:0;padding-left:62px}
+.profile svg{display:block;width:100%;height:150px}
+.profile span{position:absolute;left:0;font-size:13px;color:#94a3b8;font-variant-numeric:tabular-nums}
+.profile .hi{top:-6px}
+.profile .lo{top:130px}
+.profile i{font-style:normal}
+.profile figcaption{display:flex;justify-content:space-between;font-size:13px;color:#94a3b8}
+.near{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;padding:0;list-style:none}
+.near a{display:flex;align-items:center;gap:12px;height:100%;padding:10px;border:1px solid #1e293b;border-radius:14px;background:#10151c;color:#fff;font-weight:600;line-height:1.35;text-decoration:none}
+.near a:hover{border-color:#38bdf8}
+.near svg{flex:none;border-radius:10px;background:#090d12}
+.near small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:#94a3b8}
+@media(min-width:860px){.top{grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr)}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}}
 `;
 
 function shell(opts: {
@@ -160,6 +202,7 @@ function shell(opts: {
   paths: Record<PageLang, string>;
   body: string;
   image?: string;
+  wide?: boolean;
   jsonLd?: object;
 }): string {
   const T = TEXT[opts.lang];
@@ -191,7 +234,7 @@ ${opts.image ? `<meta property="og:image:width" content="${OG_WIDTH}">\n<meta pr
 ${opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c')}</script>\n` : ''}<style>${STYLE}</style>
 </head>
 <body>
-<main>
+<main${opts.wide ? ' class="wide"' : ''}>
 <nav class="lang">${PAGE_LANGS.filter((l) => l !== opts.lang)
     .map((l) => `<a href="/${opts.paths[l]}" hreflang="${l}" lang="${l}">${LANG_NAMES[l]}</a>`)
     .join(' · ')}</nav>
@@ -207,7 +250,24 @@ ${opts.body}
 `;
 }
 
-export function renderRoutePage(route: MountainRoute, lang: PageLang = 'ru'): string {
+/** Closest routes to start from next, by distance between trailheads; variants of this one are left out. */
+export function nearbyRoutes(route: MountainRoute, all: MountainRoute[], limit = 6): MountainRoute[] {
+  const km = (r: MountainRoute) =>
+    haversineMeters(route.trailhead.lat, route.trailhead.lon, r.trailhead.lat, r.trailhead.lon);
+  const corridors = new Set([route.corridorId]);
+  return all
+    .filter((r) => r.id !== route.id)
+    .sort((a, b) => km(a) - km(b))
+    .filter((r) => {
+      if (!r.corridorId) return true;
+      if (corridors.has(r.corridorId)) return false;
+      corridors.add(r.corridorId);
+      return true;
+    })
+    .slice(0, limit);
+}
+
+export function renderRoutePage(route: MountainRoute, lang: PageLang = 'ru', all: MountainRoute[] = []): string {
   const T = TEXT[lang];
   const name = route.name[lang] || route.name.ru;
   const summary = route.summary[lang] || route.summary.ru;
@@ -231,10 +291,30 @@ export function renderRoutePage(route: MountainRoute, lang: PageLang = 'ru'): st
     })
     .join('');
 
+  const map = routeMapSvg(route, escapeHtml(`${T.mapOf}: ${name}`));
+  const profile = profileSvg(route.elevationProfile ?? []);
+  const nearby = nearbyRoutes(route, all)
+    .map(
+      (r) =>
+        `<li><a href="/${routePagePath(r.id, lang)}">${thumbSvg(r)}<span>${escapeHtml(r.name[lang] || r.name.ru)}<small>${r.distanceKm} ${T.km} · ${Math.round(r.minElevationM)}–${Math.round(r.maxElevationM)} ${T.m} · ${DIFFICULTY[r.difficulty][lang]}</small></span></a></li>`
+    )
+    .join('');
+
   const body = `
 <p class="muted">${escapeHtml(region)}</p>
 <h1>${escapeHtml(name)}</h1>
-<p>${escapeHtml(summary)}</p>
+<p class="lead">${escapeHtml(summary)}</p>
+<div class="top">
+<div>
+${
+  map
+    ? `<a href="${appUrl}" title="${T.openMap}">${map}</a>
+<p class="key"><span><i style="background:#059669"></i>${T.start}</span><span><i style="background:#dc2626"></i>${T.finish}</span><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM, <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)</span></p>
+${route.noTrail?.length ? `<p class="key">${T.dashed}</p>` : ''}`
+    : ''
+}
+</div>
+<div>
 <div class="stats">
 <div class="stat"><span class="muted">${T.distance}</span><b>${route.distanceKm} ${T.km}</b></div>
 <div class="stat"><span class="muted">${T.elevation}</span><b>${Math.round(route.minElevationM)}–${maxM} ${T.m}</b></div>
@@ -243,9 +323,19 @@ export function renderRoutePage(route: MountainRoute, lang: PageLang = 'ru'): st
 </div>
 <a class="cta" href="${appUrl}">${T.openMap}</a>
 <p class="muted">${T.appPitch}</p>
-${landmarks ? `<h2>${T.landmarks}</h2><ul class="list">${landmarks}</ul>` : ''}
-${hazards ? `<h2>${T.hazards}</h2><ul class="list">${hazards}</ul>` : ''}
+</div>
+</div>
+${
+  profile
+    ? `<h2>${T.profile}</h2><figure class="profile">${profile}<span class="hi">${maxM} ${T.m}</span><span class="lo">${Math.round(route.minElevationM)} ${T.m}</span><figcaption><i>0 ${T.km}</i><i>${route.distanceKm} ${T.km}</i></figcaption></figure>`
+    : ''
+}
+<div class="two">
+${landmarks ? `<section><h2>${T.landmarks}</h2><ul class="list">${landmarks}</ul></section>` : ''}
+${hazards ? `<section><h2>${T.hazards}</h2><ul class="list">${hazards}</ul></section>` : ''}
+</div>
 <p class="warn">${T.warn}</p>
+${nearby ? `<h2>${T.nearby}</h2><ul class="near">${nearby}</ul>` : ''}
 `;
 
   return shell({
@@ -254,6 +344,7 @@ ${hazards ? `<h2>${T.hazards}</h2><ul class="list">${hazards}</ul>` : ''}
     description,
     paths: { ru: routePagePath(route.id, 'ru'), ky: routePagePath(route.id, 'ky'), en: routePagePath(route.id, 'en') },
     body,
+    wide: true,
     image: ogImagePath(route.id, lang),
     jsonLd: {
       '@context': 'https://schema.org',
