@@ -89,3 +89,13 @@ test('the first Tab stop skips to the content without touching the address', asy
   await expect(page.locator('#main')).toBeFocused();
   expect(new URL(page.url()).hash).toBe('#/route/ala-archa-aksai');
 });
+
+test('the running timer fits a narrow phone, long rescue link included', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openApp(page);
+  await startTimer(page);
+  await expect(page.locator('pre')).toContainText('#/rescue/');
+  // Fonts differ from phone to phone: the wider letters stand in for a wider font.
+  await page.addStyleTag({ content: 'body { letter-spacing: 0.06em }' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
