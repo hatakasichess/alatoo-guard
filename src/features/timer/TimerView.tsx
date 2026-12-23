@@ -541,7 +541,7 @@ export function TimerView({
             </span>
           </div>
 
-          <pre className="surface-inset p-3 text-sm text-slate-200 whitespace-pre-wrap font-mono tabular-nums leading-relaxed">
+          <pre className="surface-inset p-3 text-sm text-slate-200 whitespace-pre-wrap [overflow-wrap:anywhere] font-mono tabular-nums leading-relaxed">
             {shareText}
           </pre>
 
