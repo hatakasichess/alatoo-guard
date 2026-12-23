@@ -16,6 +16,7 @@ import {
   MapPinPlus
 } from 'lucide-react';
 import { type MountainRoute, type RegionCode, type RouteCategory, withRouteTrack } from '../../data/routes';
+import { useMediaQuery, WIDE_SCREEN } from '../../hooks/useMediaQuery';
 import { type OfflinePackRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import type { LiveGpsFix } from '../../types/gps';
@@ -36,6 +37,10 @@ import {
 import { publicAppOrigin } from '../../utils/publicOrigin';
 
 // Story rendering (canvas + map tiles) loads only when someone opens the story preview.
+// The overview map (MapLibre) is only for wide screens: a phone never downloads it here.
+const RoutesOverviewMap = lazy(() =>
+  import('../map/RoutesOverviewMap').then((m) => ({ default: m.RoutesOverviewMap }))
+);
 const RouteCheckModal = lazy(() =>
   import('./RouteCheckModal').then((m) => ({ default: m.RouteCheckModal }))
 );
@@ -152,6 +157,9 @@ export function RoutesView({
   const [filtersOpen, setFiltersOpen] = useState(false);
   /** The corridor whose details are open; one at a time, so the list stays short. */
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const wide = useMediaQuery(WIDE_SCREEN);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [sortBy, setSortBy] = useState<RouteSortOption>('featured');
   const [visibleLimit, setVisibleLimit] = useState(FIRST_CARDS);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
@@ -228,6 +236,20 @@ export function RoutesView({
     tappedRowRef.current = null;
     if (tapped) window.scrollBy(0, tapped.row.getBoundingClientRect().top - tapped.top);
   }, [openKey]);
+
+  const shownRoutes = useMemo(() => filteredCorridors.flatMap((g) => g.variants), [filteredCorridors]);
+  /** A route picked on the map: open it in the list and bring it into view. */
+  const pickOnMap = (id: string) => {
+    const index = filteredCorridors.findIndex((g) => g.variants.some((v) => v.id === id));
+    if (index < 0) return;
+    const key = filteredCorridors[index].corridorKey;
+    setVisibleLimit((n) => Math.max(n, index + 1));
+    setSelectedVariants((prev) => ({ ...prev, [key]: id }));
+    setOpenKey(key);
+    requestAnimationFrame(() =>
+      listRef.current?.querySelector('.route-row[aria-expanded="true"]')?.scrollIntoView({ block: 'start' })
+    );
+  };
 
   const openRoute = visibleActiveRoutes.find(({ group }) => group.corridorKey === openKey)?.activeRoute;
 
@@ -382,7 +404,8 @@ export function RoutesView({
   ].filter(Boolean).length;
 
   return (
-    <div className="space-y-3.5 pb-6">
+    <div className="lg:grid lg:grid-cols-[minmax(24rem,28rem)_minmax(0,1fr)] lg:items-start lg:gap-5">
+    <div ref={listRef} className="space-y-3.5 pb-6">
       <div className="flex items-center justify-between gap-2.5">
         <h2 className="min-w-0 text-xl font-semibold text-white">{t.title}</h2>
 
@@ -690,8 +713,10 @@ export function RoutesView({
             return (
               <article
                 key={group.corridorKey}
+                onPointerEnter={wide ? () => setHoverId(route.id) : undefined}
+                onPointerLeave={wide ? () => setHoverId(null) : undefined}
                 className={`surface-card transition-colors ${open ? '' : 'route-card'} ${
-                  selectedRouteId === route.id ? 'ring-1 ring-sky-400/45' : ''
+                  (wide ? hoverId === route.id : selectedRouteId === route.id) ? 'ring-1 ring-sky-400/45' : ''
                 }`}
               >
                 <RouteRow
@@ -843,6 +868,22 @@ export function RoutesView({
         <Suspense fallback={null}>
           <StoryPreviewModal route={storyRoute} lang={lang} t={t} onClose={() => setStoryRoute(null)} />
         </Suspense>
+      )}
+    </div>
+      {wide && (
+        <div className="sticky top-[calc(var(--header-h)+1rem)] h-[calc(100dvh-var(--header-h)-2rem)] min-h-96 overflow-hidden rounded-2xl bg-[#090D12] ring-1 ring-white/[0.08]">
+          <Suspense fallback={null}>
+            <RoutesOverviewMap
+              routes={shownRoutes}
+              lang={lang}
+              label={t.overviewMap}
+              openId={openRoute?.id ?? null}
+              hoverId={hoverId}
+              onHover={setHoverId}
+              onPick={pickOnMap}
+            />
+          </Suspense>
+        </div>
       )}
     </div>
   );

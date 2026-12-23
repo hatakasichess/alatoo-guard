@@ -378,7 +378,7 @@ export function RouteDetails({
       )}
 
       {/* Unified Summit Weather & Turn-back Inset */}
-      <div className="surface-inset px-3.5 py-2.5 mt-3">
+      <div className="@container surface-inset px-3.5 py-2.5 mt-3">
         <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mb-2">
           <span className="flex items-center gap-1.5 font-medium text-slate-200">
             <CloudSun className="w-3.5 h-3.5 text-sky-400" />
@@ -391,14 +391,14 @@ export function RouteDetails({
 
         {weather ? (
           <div>
-            <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 sm:grid-cols-4 sm:gap-x-0 sm:gap-y-0 sm:divide-x divide-white/[0.06]">
-              <div className="sm:pr-2">
+            <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 @md:grid-cols-4 @md:gap-x-0 @md:gap-y-0 @md:divide-x divide-white/[0.06]">
+              <div className="@md:pr-2">
                 <div className="text-xs text-slate-400">{t.weatherSummit}</div>
                 <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
                   {weather.data.currentTempC}°C
                 </div>
               </div>
-              <div className="sm:px-2">
+              <div className="@md:px-2">
                 <div className="text-xs text-slate-400">{t.weatherNight}</div>
                 <div
                   className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
@@ -408,13 +408,13 @@ export function RouteDetails({
                   {weather.data.minTempTonightC}°C
                 </div>
               </div>
-              <div className="sm:px-2">
+              <div className="@md:px-2">
                 <div className="text-xs text-slate-400">{t.weatherWind}</div>
                 <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
                   {weather.data.windSpeedKmh} {t.windUnit}
                 </div>
               </div>
-              <div className="sm:pl-2">
+              <div className="@md:pl-2">
                 <div className="text-xs text-slate-400">{t.weatherSunset}</div>
                 <div className="text-[13px] font-semibold text-amber-300 tabular-nums mt-0.5">
                   {formatTimeHM(weather.data.sunsetIso)}
