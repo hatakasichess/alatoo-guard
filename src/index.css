@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@theme {
+  --color-canvas: #080b0f;
+  --color-surface: #10151c;
+  --color-inset: #090d12;
+  --color-danger: #ff3b30;
+  --color-danger-soft: #ff6b60;
+}
+
 @layer base {
   :root {
     color-scheme: dark;
@@ -14,6 +22,116 @@
     --accent-safe: #10b981;
     --accent-warn: #f59e0b;
     --accent-sos: #ff3b30;
+    --field-text: #f8fafc;
+    --field-hint: #64748b;
+    --track: #ff7a33;
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  /*
+   * Light theme. The interface is written in Tailwind's palette for a dark page, so the light one
+   * swaps the palette itself: "white" becomes ink, light tints become dark ones. Parts that stay
+   * dark in both (the SOS screen, red buttons, labels over the map) carry .on-dark.
+   */
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --bg-canvas: #eef1f5;
+    --bg-surface: #ffffff;
+    --bg-elevated: #e4e9f0;
+    --bg-inset: #f3f5f8;
+    --border-subtle: rgba(15, 23, 42, 0.12);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --accent-glacier: #0369a1;
+    --field-text: #0b1220;
+    --field-hint: #5b6b80;
+    --track: #d9480f;
+    --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    --color-canvas: #eef1f5;
+    --color-surface: #ffffff;
+    --color-inset: #f3f5f8;
+    --color-danger: #c81e1e;
+    --color-danger-soft: #c81e1e;
+    --color-white: #0b1220;
+    --color-slate-100: #0f172a;
+    --color-slate-200: #1e293b;
+    --color-slate-300: #334155;
+    --color-slate-400: #475569;
+    --color-slate-500: #64748b;
+    --color-slate-700: #cbd5e1;
+    --color-slate-950: #ffffff;
+    --color-sky-100: #0c4a6e;
+    --color-sky-200: #075985;
+    --color-sky-300: #075985;
+    --color-sky-400: #075985;
+    --color-sky-500: #0369a1;
+    --color-emerald-100: #064e3b;
+    --color-emerald-200: #065f46;
+    --color-emerald-300: #065f46;
+    --color-emerald-400: #065f46;
+    --color-emerald-500: #047857;
+    --color-amber-100: #713f12;
+    --color-amber-200: #713f12;
+    --color-amber-300: #854d0e;
+    --color-amber-400: #854d0e;
+    --color-amber-500: #a16207;
+    --color-yellow-300: #a16207;
+    --color-red-100: #7f1d1d;
+    --color-red-200: #991b1b;
+    --color-red-300: #b91c1c;
+    --color-red-400: #b91c1c;
+    --color-violet-100: #4c1d95;
+    --color-violet-300: #6d28d9;
+    --color-cyan-200: #155e75;
+    --color-pink-400: #be185d;
+    --color-rose-300: #9f1239;
+    --color-rose-400: #be123c;
+  }
+
+  :root[data-theme='light'] .on-dark {
+    color-scheme: dark;
+    --bg-surface: #10151c;
+    --bg-elevated: #161d26;
+    --bg-inset: #090d12;
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.13);
+    --field-text: #f8fafc;
+    --field-hint: #64748b;
+    --color-canvas: #080b0f;
+    --color-surface: #10151c;
+    --color-inset: #090d12;
+    --color-danger: #ff3b30;
+    --color-danger-soft: #ff6b60;
+    --color-white: #ffffff;
+    --color-slate-100: #f1f5f9;
+    --color-slate-200: #e2e8f0;
+    --color-slate-300: #cbd5e1;
+    --color-slate-400: #94a3b8;
+    --color-slate-500: #64748b;
+    --color-slate-700: #334155;
+    --color-slate-950: #020617;
+    --color-sky-100: #e0f2fe;
+    --color-sky-200: #bae6fd;
+    --color-sky-300: #7dd3fc;
+    --color-sky-400: #38bdf8;
+    --color-sky-500: #0ea5e9;
+    --color-emerald-100: #d1fae5;
+    --color-emerald-200: #a7f3d0;
+    --color-emerald-300: #6ee7b7;
+    --color-emerald-400: #34d399;
+    --color-emerald-500: #10b981;
+    --color-amber-100: #fef3c7;
+    --color-amber-200: #fde68a;
+    --color-amber-300: #fcd34d;
+    --color-amber-400: #fbbf24;
+    --color-amber-500: #f59e0b;
+    --color-red-100: #fee2e2;
+    --color-red-200: #fecaca;
+    --color-red-300: #fca5a5;
+    --color-red-400: #f87171;
+    --color-cyan-200: #a5f3fc;
+    --color-rose-300: #fda4af;
+    --color-rose-400: #fb7185;
+    --color-yellow-300: #fde047;
   }
 
   html,
@@ -21,7 +139,7 @@
   #root {
     height: 100%;
     background-color: var(--bg-canvas);
-    color: #f1f5f9;
+    color: var(--color-slate-100);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
@@ -46,9 +164,7 @@
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: var(--card-shadow);
   border-radius: 1rem;
 }
 
@@ -66,7 +182,7 @@
 
 .track-thumb {
   background-color: var(--bg-inset);
-  stroke: #ff7a33;
+  stroke: var(--track);
 }
 
 .track-thumb-start {
@@ -75,22 +191,21 @@
 }
 
 .track-thumb-end {
-  fill: #ff7a33;
+  fill: var(--track);
   stroke: none;
 }
 
 .surface-inset {
   background-color: var(--bg-inset);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
   border-radius: 0.75rem;
 }
 
 .field-input {
   background-color: var(--bg-inset);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--border-strong);
   border-radius: 0.75rem;
-  color: #f8fafc;
-  color-scheme: dark;
+  color: var(--field-text);
   font-size: 16px;
   transition:
     border-color 150ms ease,
@@ -105,7 +220,7 @@
 }
 
 .field-input::placeholder {
-  color: #64748b;
+  color: var(--field-hint);
 }
 
 .field-input:focus,

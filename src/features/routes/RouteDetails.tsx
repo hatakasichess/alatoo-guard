@@ -66,8 +66,8 @@ function ElevationSparkline({ profile }: { profile: number[] }) {
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="rgba(56, 189, 248, 0.24)" />
-          <stop offset="100%" stopColor="rgba(56, 189, 248, 0.0)" />
+          <stop offset="0%" stopColor="var(--accent-glacier)" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="var(--accent-glacier)" stopOpacity="0" />
         </linearGradient>
       </defs>
       <line
@@ -75,7 +75,7 @@ function ElevationSparkline({ profile }: { profile: number[] }) {
         y1={height * 0.28}
         x2={width}
         y2={height * 0.28}
-        stroke="rgba(255, 255, 255, 0.06)"
+        stroke="var(--border-subtle)"
         strokeDasharray="3 3"
         strokeWidth="1"
       />
@@ -84,14 +84,14 @@ function ElevationSparkline({ profile }: { profile: number[] }) {
         y1={height * 0.68}
         x2={width}
         y2={height * 0.68}
-        stroke="rgba(255, 255, 255, 0.06)"
+        stroke="var(--border-subtle)"
         strokeDasharray="3 3"
         strokeWidth="1"
       />
       <polygon points={areaPoints} fill={`url(#${gradId})`} />
       <polyline
         fill="none"
-        stroke="#38BDF8"
+        stroke="var(--accent-glacier)"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -231,7 +231,7 @@ export function RouteDetails({
               {t.variationsLabel} ({group.variants.length}):
             </span>
           </div>
-          <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar pb-0.5 lg:flex-wrap">
             {group.variants.map((variant, vIdx) => {
               const activeVar = variant.id === route.id;
               return (
@@ -243,11 +243,11 @@ export function RouteDetails({
                   className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
                     activeVar
                       ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400/60 text-sky-200 font-semibold'
-                      : 'bg-[#090D12] ring-1 ring-inset ring-white/[0.07] text-slate-400 hover:text-slate-200'
+                      : 'bg-inset ring-1 ring-inset ring-white/[0.07] text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   <span>{getVariantDisplayLabel(variant, vIdx, lang)}</span>
-                  <span className="text-xs opacity-75">
+                  <span className="text-xs font-normal">
                     ({variant.distanceKm} {lang === 'en' ? 'km' : 'км'})
                   </span>
                 </button>
@@ -328,7 +328,7 @@ export function RouteDetails({
           >
             <div className="flex items-start gap-2">
               <Snowflake
-                className={`w-4 h-4 shrink-0 mt-px ${season.level === 'high' ? 'text-[#FF6B60]' : 'text-sky-300'}`}
+                className={`w-4 h-4 shrink-0 mt-px ${season.level === 'high' ? 'text-danger-soft' : 'text-sky-300'}`}
               />
               <span className="leading-relaxed">{SEASON_TEXT[season.kind][lang]}</span>
             </div>
@@ -433,7 +433,7 @@ export function RouteDetails({
               >
                 <CloudLightning
                   className={`w-4 h-4 shrink-0 mt-px ${
-                    weather.data.thunderstorm.level === 'likely' ? 'text-[#FF6B60]' : 'text-amber-400'
+                    weather.data.thunderstorm.level === 'likely' ? 'text-danger-soft' : 'text-amber-400'
                   }`}
                 />
                 <span>

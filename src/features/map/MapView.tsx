@@ -1107,7 +1107,7 @@ export function MapView({
           <button
             type="button"
             onClick={fitToRoute}
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5 text-[#FF5500]" />
             <span>{t.fitRoute}</span>
@@ -1116,7 +1116,7 @@ export function MapView({
           <button
             type="button"
             onClick={centerOnUser}
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
           >
             <Crosshair className="w-4 h-4 text-sky-400" />
             <span>{t.centerOnMe}</span>
@@ -1143,7 +1143,7 @@ export function MapView({
                   className={`btn-tactile tap-target min-h-9 shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium tabular-nums inline-flex items-center gap-1.5 cursor-pointer ${
                     activeVar
                       ? 'bg-[#FF5500]/20 ring-1 ring-inset ring-[#FF5500]/70 text-white font-semibold'
-                      : 'bg-[#10151C] ring-1 ring-inset ring-white/[0.08] text-slate-300 hover:text-white'
+                      : 'bg-surface ring-1 ring-inset ring-white/[0.08] text-slate-300 hover:text-white'
                   }`}
                 >
                   <span
@@ -1211,7 +1211,7 @@ export function MapView({
       {showOffTrailAlert && trailMetrics && (
         <div className="rounded-xl bg-[#FF3B30]/15 ring-1 ring-[#FF3B30]/60 p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-[#FF3B30] shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
             <div>
               <div className="text-sm font-semibold text-white">{t.offTrailAlert}</div>
               <div className="text-xs text-red-200 mt-0.5">
@@ -1246,7 +1246,7 @@ export function MapView({
         <div ref={mapContainerRef} className="w-full h-full" />
 
         {/* Translucent Glass Layer Filter Chips */}
-        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[76%]">
+        <div className="on-dark absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[76%]">
           {(['signal', 'shelter', 'water', 'hazard'] as RescuePointType[]).map((type) => {
             const active = visibleLayers[type];
             return (
@@ -1257,8 +1257,8 @@ export function MapView({
                 onClick={() => setVisibleLayers((prev) => ({ ...prev, [type]: !prev[type] }))}
                 className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
                   active
-                    ? 'bg-[#080B0F]/82 text-white ring-1 ring-white/[0.14]'
-                    : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-75'
+                    ? 'bg-canvas/82 text-white ring-1 ring-white/[0.14]'
+                    : 'bg-canvas/55 text-slate-400 ring-1 ring-white/[0.05] opacity-75'
                 }`}
               >
                 <span
@@ -1277,8 +1277,8 @@ export function MapView({
             onClick={() => setShowPublicGpsTraces((v) => !v)}
             className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
               showPublicGpsTraces
-                ? 'bg-[#080B0F]/86 text-cyan-200 ring-1 ring-cyan-400/50'
-                : 'bg-[#080B0F]/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
+                ? 'bg-canvas/86 text-cyan-200 ring-1 ring-cyan-400/50'
+                : 'bg-canvas/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
             }`}
           >
             <span
@@ -1295,7 +1295,7 @@ export function MapView({
           <div
             role="group"
             aria-label="Basemap"
-            className="absolute bottom-3 left-2.5 inline-flex rounded-xl bg-[#080B0F]/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-xs font-medium shadow-lg"
+            className="on-dark absolute bottom-3 left-2.5 inline-flex rounded-xl bg-canvas/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-xs font-medium shadow-lg"
           >
             <button
               type="button"
@@ -1331,7 +1331,7 @@ export function MapView({
         )}
 
         {pickMode && (
-          <div className="absolute bottom-3 inset-x-3 rounded-xl bg-[#080B0F]/92 backdrop-blur-md ring-1 ring-sky-400/50 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xl">
+          <div className="on-dark absolute bottom-3 inset-x-3 rounded-xl bg-canvas/92 backdrop-blur-md ring-1 ring-sky-400/50 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xl">
             <span className="text-xs font-medium text-sky-100">{t.community.pickingBanner}</span>
             <button
               type="button"
@@ -1416,7 +1416,7 @@ export function MapView({
             onClick={onToggleTracking}
             className={`btn-tactile flex-1 min-h-11 rounded-xl px-4 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
               isTracking
-                ? 'bg-[#FF3B30] hover:bg-[#e5352b] text-white'
+                ? 'on-dark bg-[#FF3B30] hover:bg-[#e5352b] text-white'
                 : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
             }`}
           >
@@ -1481,7 +1481,7 @@ export function MapView({
             }`}
           >
             <span
-              className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
+              className={`on-dark inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
                 ecoMode ? 'translate-x-5' : 'translate-x-0.5'
               }`}
             />

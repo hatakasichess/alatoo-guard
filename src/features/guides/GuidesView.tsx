@@ -15,12 +15,14 @@ import {
   X
 } from 'lucide-react';
 import { SURVIVAL_GUIDES, type SurvivalGuide } from '../../data/guides';
+import { ThemePicker } from '../../components/ThemeControls';
 import type { TranslationDict } from '../../i18n/translations';
 import type { Language } from '../../utils/geo';
 
 interface GuidesViewProps {
   lang: Language;
   t: TranslationDict['guides'];
+  tTheme: TranslationDict['theme'];
   telegramPromo: TranslationDict['telegramPromo'];
   canShowPwaInstall?: boolean;
   showPwaInstallGuide?: boolean;
@@ -47,6 +49,7 @@ function GuideIcon({ icon }: { icon: SurvivalGuide['icon'] }) {
 export function GuidesView({
   lang,
   t,
+  tTheme,
   telegramPromo,
   canShowPwaInstall,
   showPwaInstallGuide,
@@ -155,6 +158,8 @@ export function GuidesView({
         })}
       </div>
 
+      <ThemePicker t={tTheme} />
+
       <div className="surface-card p-4 space-y-3 ring-1 ring-inset ring-sky-400/20">
         <div>
           <h3 className="text-sm font-semibold text-white">{telegramPromo.guidesCommunityTitle}</h3>
@@ -176,7 +181,7 @@ export function GuidesView({
             href="https://t.me/AlaTooGuardBot"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center"
           >
             <Bot className="w-4 h-4 text-sky-400 shrink-0" />
             <span>{telegramPromo.botChipLabel}</span>
@@ -185,7 +190,7 @@ export function GuidesView({
             href="https://www.instagram.com/alatooguard/"
             target="_blank"
             rel="noreferrer"
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-[#10151C] ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center sm:col-span-2"
+            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center sm:col-span-2"
           >
             <Instagram className="w-4 h-4 text-pink-400 shrink-0" />
             <span>{telegramPromo.instagramLabel}</span>

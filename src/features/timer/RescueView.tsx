@@ -166,7 +166,7 @@ export function RescueView({ groupLabel, lang, t, routes, token, onBack }: Rescu
   };
 
   return (
-    <div className="min-h-screen bg-[#080B0F] text-slate-100 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+    <div className="min-h-screen bg-canvas text-slate-100 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-lg space-y-4">
         <div className="flex items-center justify-between gap-2">
           <button
@@ -194,7 +194,7 @@ export function RescueView({ groupLabel, lang, t, routes, token, onBack }: Rescu
             <p className="text-sm text-slate-300 leading-relaxed">{unreachable ? t.noConnectionHelp : t.notFoundHelp}</p>
             <a
               href="tel:112"
-              className="btn-tactile min-h-11 rounded-xl bg-[#D70015] hover:bg-[#C00013] text-white text-sm font-semibold flex items-center justify-center gap-2"
+              className="on-dark btn-tactile min-h-11 rounded-xl bg-[#D70015] hover:bg-[#C00013] text-white text-sm font-semibold flex items-center justify-center gap-2"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
               <span>{t.callRescueBtn}</span>
@@ -228,7 +228,7 @@ export function RescueView({ groupLabel, lang, t, routes, token, onBack }: Rescu
               ) : (
                 <ShieldAlert
                   className={`w-6 h-6 shrink-0 ${
-                    isOverdue ? 'text-[#FF3B30]' : 'text-amber-400'
+                    isOverdue ? 'text-danger' : 'text-amber-400'
                   }`}
                 />
               )}
@@ -344,7 +344,7 @@ export function RescueView({ groupLabel, lang, t, routes, token, onBack }: Rescu
 
               <a
                 href="tel:112"
-                className="btn-tactile w-full min-h-14 rounded-xl bg-[#FF3B30] hover:bg-[#e5352b] text-white font-bold text-base flex items-center justify-center gap-2"
+                className="on-dark btn-tactile w-full min-h-14 rounded-xl bg-[#FF3B30] hover:bg-[#e5352b] text-white font-bold text-base flex items-center justify-center gap-2"
               >
                 <PhoneCall className="w-5 h-5" />
                 <span>{t.call112}</span>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { OFF_TRACK, ON_TRACK, grantGps, openApp, startTimer } from './helpers';
+import { OFF_TRACK, ON_TRACK, grantGps, openApp, openRoute, startTimer } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -63,6 +63,7 @@ test('no trail on the map: the app says so and does not call the hiker back to t
   await grantGps(context, beside);
   await openApp(page, '/#/route/naryn-kelsuu');
   await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Маршруты' }).click();
+  await openRoute(page, 'Кок-Кыя — Озеро Кёль-Суу (3514 м)');
   await expect(page.getByText(/Пунктир: на \d+\.\d км тропы на карте нет/)).toBeVisible();
 
   await startTimer(page, undefined, 'naryn-kelsuu');

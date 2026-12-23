@@ -90,7 +90,7 @@ export function GroupView({ lang, t, routes, token }: GroupProps) {
 
   const route = routes.find(r => r.id === session?.routeId);
   return (
-    <main className="min-h-screen bg-[#080B0F] px-4 py-12 text-slate-100">
+    <main className="min-h-screen bg-canvas px-4 py-12 text-slate-100">
       <div className="surface-card mx-auto max-w-md space-y-5 p-5">
         {!session ? <p role="status">{session === null ? t.timer.groupError : '…'}</p> : (
           <>

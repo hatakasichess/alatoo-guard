@@ -1,5 +1,9 @@
 /* Loaded with the map (MapView.tsx), after maplibre-gl.css, so the first screen does not wait for map styles. */
 
+.maplibregl-map {
+  font-family: inherit;
+}
+
 /* MapLibre controls & popup dark instrument styling */
 .maplibregl-ctrl-group {
   background: rgba(16, 21, 28, 0.9) !important;
@@ -28,9 +32,9 @@
 }
 
 .maplibregl-popup-content {
-  background: #10151c !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-surface) !important;
+  color: var(--color-slate-100) !important;
+  border: 1px solid var(--border-subtle);
   border-radius: 0.875rem !important;
   padding: 0.75rem 0.875rem !important;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
@@ -43,10 +47,10 @@
 }
 
 .maplibregl-popup-close-button:hover {
-  color: #f8fafc !important;
+  color: var(--color-white) !important;
   background: transparent !important;
 }
 
 .maplibregl-popup-tip {
-  border-top-color: #10151c !important;
+  border-top-color: var(--bg-surface) !important;
 }

@@ -98,7 +98,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
       aria-labelledby="route-check-title"
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-[24px] sm:rounded-2xl bg-[#10151C] ring-1 ring-white/[0.1] p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] space-y-4">
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-[24px] sm:rounded-2xl bg-surface ring-1 ring-white/[0.1] p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] space-y-4">
         <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-white/15 sm:hidden" aria-hidden="true" />
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
@@ -213,7 +213,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
                         ? v === 'matches'
                           ? 'ring-emerald-400/50 bg-emerald-500/12 text-white'
                           : 'ring-amber-400/50 bg-amber-500/12 text-white'
-                        : 'ring-white/[0.07] bg-[#090D12] text-slate-400 hover:text-slate-200'
+                        : 'ring-white/[0.07] bg-inset text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {v === 'matches' ? tx.verdictMatches : tx.verdictDiffers}

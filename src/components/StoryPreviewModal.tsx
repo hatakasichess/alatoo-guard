@@ -129,7 +129,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-sm max-h-[100dvh] overflow-y-auto rounded-t-[24px] sm:rounded-2xl bg-[#10151C] ring-1 ring-white/[0.1] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] space-y-3.5">
+      <div className="w-full max-w-sm max-h-[100dvh] overflow-y-auto rounded-t-[24px] sm:rounded-2xl bg-surface ring-1 ring-white/[0.1] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 shadow-[0_-12px_40px_rgba(0,0,0,0.6)] space-y-3.5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="story-modal-title" className="text-base font-semibold text-white flex items-center gap-2">
             <Instagram className="w-5 h-5 text-pink-400 shrink-0" />
@@ -181,7 +181,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
               type="button"
               onClick={() => void handleShare()}
               disabled={status !== 'ready'}
-              className="btn-tactile min-h-12 rounded-xl bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-default"
+              className="on-dark btn-tactile min-h-12 rounded-xl bg-gradient-to-r from-[#f58529] via-[#dd2a7b] to-[#8134af] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-default"
             >
               <Share2 className="w-4 h-4" />
               {t.storyShare}
@@ -234,7 +234,7 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
             rows={5}
             aria-label={t.storyCaptionTitle}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full resize-none rounded-lg bg-black/30 p-2.5 text-xs leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+            className="w-full resize-none rounded-lg bg-inset p-2.5 text-xs leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
           />
         </div>
 

@@ -45,8 +45,8 @@ const shot = async (n) => { await page.waitForTimeout(700); await page.screensho
 
 await page.goto(BASE);
 await page.waitForTimeout(1500);
-const card = page.locator('.route-card').first();
-await card.click();
+const card = page.locator('article').first();
+await card.getByRole('button').first().click();
 await page.waitForTimeout(1500);
 const scrollToText = async (re, offset) => {
   const el = page.getByText(re).first();

@@ -27,14 +27,14 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
     const saved = localStorage.getItem('alatoo_guard_lang');
     const t = TEXT[saved === 'ky' || saved === 'en' ? saved : 'ru'];
     return (
-      <div role="alert" className="min-h-dvh flex items-center justify-center bg-[#080B0F] p-6 text-center text-slate-200">
+      <div role="alert" className="min-h-dvh flex items-center justify-center bg-canvas p-6 text-center text-slate-200">
         <div className="max-w-sm space-y-4">
           <h1 className="text-lg font-bold text-white">{t.title}</h1>
           <p className="text-sm text-slate-400">{t.body}</p>
           <div className="grid gap-2.5">
             <a
               href="tel:112"
-              className="min-h-12 rounded-xl bg-[#FF3B30] text-white font-bold flex items-center justify-center"
+              className="on-dark min-h-12 rounded-xl bg-[#FF3B30] text-white font-bold flex items-center justify-center"
             >
               {t.call}
             </a>
