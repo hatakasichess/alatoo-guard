@@ -1,8 +1,10 @@
 import { buildOgSvg, wrapByWidth } from './ogImage';
+import { mapView } from './routeMap';
 import { describe, expect, it } from 'vitest';
 import { MOUNTAIN_ROUTES } from '../data/routes';
 import {
   escapeHtml,
+  nearbyRoutes,
   publicRoutes,
   renderRoutePage,
   renderRoutesHub,
@@ -34,6 +36,33 @@ describe('SEO route pages', () => {
     expect(en).toContain('<a href="/route/ala-archa-aksai/" hreflang="ru" lang="ru">Русский</a>');
     expect(en).toContain('<a href="/ky/route/ala-archa-aksai/" hreflang="ky" lang="ky">Кыргызча</a>');
     expect(en).toContain('og:locale" content="en_US"');
+  });
+
+  it('shows the track over a map, the elevation profile and routes nearby', () => {
+    const html = renderRoutePage(route, 'ru', publicRoutes(MOUNTAIN_ROUTES));
+    expect(html.match(/<image href="https:\/\/tile\.opentopomap\.org\/\d+\/\d+\/\d+\.png"/g)!.length).toBeGreaterThan(5);
+    expect(html).toContain('aria-label="Карта маршрута: Ала-Арча — Водопад Ак-Сай"');
+    expect(html).toContain('OpenTopoMap</a> (CC-BY-SA)');
+    expect(html).toContain('<h2>Профиль высоты</h2>');
+    expect(html.match(/<ul class="near">.*<\/ul>/)![0].match(/<li>/g)).toHaveLength(6);
+    expect(html).not.toContain('Пунктиром');
+    const dashed = MOUNTAIN_ROUTES.find((r) => r.noTrail?.length)!;
+    expect(renderRoutePage(dashed)).toContain('Пунктиром');
+  });
+
+  it('keeps the whole track inside the map picture', () => {
+    for (const r of MOUNTAIN_ROUTES) {
+      const { points, tiles } = mapView(r.polyline);
+      expect(points.every(([x, y]) => x > 50 && x < 670 && y > 50 && y < 490)).toBe(true);
+      expect(tiles.length).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it('offers other routes that start close by, not variants of the same one', () => {
+    const near = nearbyRoutes(route, MOUNTAIN_ROUTES);
+    expect(near).toHaveLength(6);
+    expect(near.map((r) => r.corridorId)).not.toContain(route.corridorId);
+    expect(new Set(near.map((r) => r.id)).size).toBe(6);
   });
 
   it('escapes HTML in route text', () => {

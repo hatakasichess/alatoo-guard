@@ -121,7 +121,7 @@ function seoRoutePages(): Plugin {
         this.emitFile({ type: 'asset', fileName, source });
       for (const lang of PAGE_LANGS) {
         for (const route of routes) {
-          emit(`${routePagePath(route.id, lang)}index.html`, renderRoutePage(route, lang));
+          emit(`${routePagePath(route.id, lang)}index.html`, renderRoutePage(route, lang, routes));
           emit(ogImagePath(route.id, lang), await renderOgPng(buildOgSvg(route, lang)));
         }
         emit(`${hubPagePath(lang)}index.html`, renderRoutesHub(routes, lang));
