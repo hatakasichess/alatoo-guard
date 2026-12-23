@@ -203,7 +203,7 @@ export function RescueView({ groupLabel, lang, t, routes, token, onBack }: Rescu
         ) : (
           <>
             {unreachable && (
-              <p role="status" className="rounded-xl bg-amber-500/[0.08] ring-1 ring-inset ring-amber-500/25 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed">
+              <p role="status" className="rounded-xl bg-amber-500/[0.08] ring-1 ring-inset ring-amber-500/25 px-3.5 py-2.5 text-sm text-amber-200 leading-relaxed">
                 {t.staleNote}
               </p>
             )}

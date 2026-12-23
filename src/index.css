@@ -6,6 +6,9 @@
   --color-inset: #090d12;
   --color-danger: #ff3b30;
   --color-danger-soft: #ff6b60;
+  /* The app is read outdoors and on the move: its smallest text is 13px, not Tailwind's 12px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
 }
 
 @layer base {
@@ -159,6 +162,12 @@
     outline: 2px solid var(--accent-glacier);
     outline-offset: 2px;
   }
+}
+
+/* The SOS button and the SOS screen were laid out for 12px labels and stay as they are. */
+.keep-type {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
 }
 
 .surface-card {

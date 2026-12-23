@@ -61,7 +61,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           <AlertTriangle className="w-4 h-4 shrink-0 text-red-300" />
           <span>{t.alertServerDownTitle}</span>
         </div>
-        <p className="text-xs text-red-100/90 leading-relaxed">{t.alertServerDownBody}</p>
+        <p className="text-sm text-red-100/90 leading-relaxed">{t.alertServerDownBody}</p>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           <WifiOff className="w-4 h-4 shrink-0 text-amber-300" />
           <span>{t.alertNotOnServerTitle}</span>
         </div>
-        <p className="text-xs text-amber-100/90 leading-relaxed">{t.alertNotOnServerBody}</p>
+        <p className="text-sm text-amber-100/90 leading-relaxed">{t.alertNotOnServerBody}</p>
       </div>
     );
   }
@@ -96,7 +96,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           <Bot className="w-4 h-4 shrink-0 text-emerald-400" />
           <span>{t.telegramLinkedBadge}</span>
         </div>
-        <p className="text-xs text-slate-300 leading-relaxed">
+        <p className="text-sm text-slate-300 leading-relaxed">
           <span className="font-semibold text-emerald-200">{t.watchersCount.replace('{n}', String(watchers))}</span>
           {watchers < 3 && <> · {t.addAnotherHint}</>}
         </p>
@@ -121,7 +121,7 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
           <span>{testState === 'sending' ? t.testAlertSending : t.testAlertBtn}</span>
         </button>
         {message && (
-          <p role="status" className={`text-xs leading-relaxed ${testState === 'delivered' ? 'text-emerald-200' : 'text-amber-200'}`}>
+          <p role="status" className={`text-sm leading-relaxed ${testState === 'delivered' ? 'text-emerald-200' : 'text-amber-200'}`}>
             {message}
           </p>
         )}
@@ -139,12 +139,12 @@ export function AlarmStatusCard({ timer, botUsername, botDeepLink, emailAlerts, 
         {nobody ? <AlertTriangle className="w-4 h-4 shrink-0 text-danger" /> : <Mail className="w-4 h-4 shrink-0 text-sky-400" />}
         <span>{nobody ? t.alertNobodyTitle : t.alertEmailTitle}</span>
       </div>
-      <p className="text-xs text-slate-200 leading-relaxed">
+      <p className="text-sm text-slate-200 leading-relaxed">
         {nobody
           ? t.alertNobodyBody.replace('{bot}', botUsername ?? 'AlaTooGuardBot')
           : t.alertEmailBody.replace('{email}', timer.contactPhoneOrTg.trim())}
       </p>
-      {nobody && timer.telegramInvited && <p className="text-xs text-sky-200 leading-relaxed">{t.alertInvitedNote}</p>}
+      {nobody && timer.telegramInvited && <p className="text-sm text-sky-200 leading-relaxed">{t.alertInvitedNote}</p>}
       {botDeepLink && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <a
@@ -210,7 +210,7 @@ export function HikerReminderCard({
   if (!code) return null;
   return (
     <div className="surface-card p-4 space-y-2.5">
-      <p className="text-xs text-slate-300 leading-relaxed">{t.hikerRemindHint}</p>
+      <p className="text-sm text-slate-300 leading-relaxed">{t.hikerRemindHint}</p>
       <a
         href={`https://t.me/${botUsername}?start=hk_${code}_${lang}`}
         target="_blank"

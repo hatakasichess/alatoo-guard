@@ -16,6 +16,7 @@ import {
   MapPinPlus
 } from 'lucide-react';
 import { type MountainRoute, type RegionCode, type RouteCategory, withRouteTrack } from '../../data/routes';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useMediaQuery, WIDE_SCREEN } from '../../hooks/useMediaQuery';
 import { type OfflinePackRecord } from '../../db/database';
 import { ThemeToggle } from '../../components/ThemeControls';
@@ -83,7 +84,7 @@ function FilterGroup({ label, note, children }: { label: string; note?: string; 
         {label}
       </div>
       <div className="flex flex-wrap gap-2">{children}</div>
-      {note && <p className="mt-2 text-xs leading-relaxed text-slate-400">{note}</p>}
+      {note && <p className="mt-2 text-sm leading-relaxed text-slate-400">{note}</p>}
     </div>
   );
 }
@@ -149,23 +150,22 @@ export function RoutesView({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [copiedRouteId, setCopiedRouteId] = useState<string | null>(null);
 
-  const [regionFilter, setRegionFilter] = useState<'all' | RegionCode>('all');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | RouteCategory>('all');
-  const [difficultyFilter, setDifficultyFilter] = useState<'all' | MountainRoute['difficulty']>('all');
+  const [regionFilter, setRegionFilter] = useKeptState<'all' | RegionCode>('list.region', 'all');
+  const [categoryFilter, setCategoryFilter] = useKeptState<'all' | RouteCategory>('list.category', 'all');
+  const [difficultyFilter, setDifficultyFilter] = useKeptState<'all' | MountainRoute['difficulty']>('list.difficulty', 'all');
   // Winter: hide routes above 3000 m (deep snow, avalanches). Shown only when it hides something.
-  const [inSeasonOnly, setInSeasonOnly] = useState(false);
+  const [inSeasonOnly, setInSeasonOnly] = useKeptState('list.season', false);
   const seasonMonth = useMemo(() => bishkekMonth(), []);
   const hasOffSeasonRoutes = useMemo(() => routes.some((r) => !isInSeason(r, seasonMonth)), [routes, seasonMonth]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useKeptState('list.search', '');
+  const [filtersOpen, setFiltersOpen] = useKeptState('list.filtersOpen', false);
   /** The corridor whose details are open; one at a time, so the list stays short. */
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useKeptState<string | null>('list.open', null);
   const wide = useMediaQuery(WIDE_SCREEN);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const [sortBy, setSortBy] = useState<RouteSortOption>('featured');
-  const [visibleLimit, setVisibleLimit] = useState(FIRST_CARDS);
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [sortBy, setSortBy] = useKeptState<RouteSortOption>('list.sort', 'featured');
+  const [selectedVariants, setSelectedVariants] = useKeptState<Record<string, string>>('list.variants', {});
 
   const [gpxFeedback, setGpxFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const gpxInputRef = useRef<HTMLInputElement | null>(null);
@@ -197,10 +197,10 @@ export function RoutesView({
     [filteredCorridors]
   );
 
-  // Reset pagination when filters/search change
-  useEffect(() => {
-    setVisibleLimit(FIRST_CARDS);
-  }, [inSeasonOnly, regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy]);
+  // "Show more" counts for the filters it was pressed with: another search starts from the first cards.
+  const filterKey = [inSeasonOnly, regionFilter, categoryFilter, difficultyFilter, searchQuery, sortBy].join('|');
+  const [shownMore, setShownMore] = useKeptState('list.more', { filterKey: '', limit: FIRST_CARDS });
+  const visibleLimit = shownMore.filterKey === filterKey ? shownMore.limit : FIRST_CARDS;
 
   const visibleCorridors = useMemo(
     () => filteredCorridors.slice(0, visibleLimit),
@@ -246,7 +246,7 @@ export function RoutesView({
     const index = filteredCorridors.findIndex((g) => g.variants.some((v) => v.id === id));
     if (index < 0) return;
     const key = filteredCorridors[index].corridorKey;
-    setVisibleLimit((n) => Math.max(n, index + 1));
+    setShownMore({ filterKey, limit: Math.max(visibleLimit, index + 1) });
     setSelectedVariants((prev) => ({ ...prev, [key]: id }));
     setOpenKey(key);
     requestAnimationFrame(() =>
@@ -409,8 +409,8 @@ export function RoutesView({
   return (
     <div className="lg:grid lg:grid-cols-[minmax(24rem,28rem)_minmax(0,1fr)] lg:items-start lg:gap-5">
     <div ref={listRef} className="space-y-3.5 pb-6">
-      <div className="flex items-center justify-between gap-2.5">
-        <h2 className="min-w-0 text-xl font-semibold text-white">{t.title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h1 className="min-w-0 text-xl font-semibold text-white">{t.title}</h1>
 
         <div className="flex items-center gap-2 shrink-0">
           <ThemeToggle
@@ -456,13 +456,13 @@ export function RoutesView({
               </button>
             )}
           </div>
-          <p className="text-xs text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
-          <p className="text-xs text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
+          <p className="text-sm text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
+          <p className="text-sm text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
         </div>
       )}
 
-      <div className="flex items-center gap-2">
-      <div className="relative min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-0 flex-1 basis-40">
         <Search
           aria-hidden="true"
           className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -658,7 +658,7 @@ export function RoutesView({
       )}
 
       {/* Result Counter Bar */}
-      <div className="flex min-h-9 items-center justify-between gap-2 text-xs text-slate-400 px-0.5">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-2 text-xs text-slate-400 px-0.5">
         <span className="tabular-nums">
           <strong className="text-white font-semibold">{totalMatchingRoutes}</strong>{' '}
           {t.statsRoutes} ·{' '}
@@ -770,7 +770,7 @@ export function RoutesView({
           {visibleLimit < filteredCorridors.length && (
             <button
               type="button"
-              onClick={() => setVisibleLimit((n) => n + MORE_CARDS)}
+              onClick={() => setShownMore({ filterKey, limit: visibleLimit + MORE_CARDS })}
               className="btn-tactile hover-surface w-full min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-xs font-semibold text-slate-200 cursor-pointer tabular-nums"
             >
               {t.showMoreBtn} ({filteredCorridors.length - visibleLimit})
@@ -786,7 +786,7 @@ export function RoutesView({
           <MapPinPlus className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <div className="text-sm font-semibold text-white">{rpText.cardTitle}</div>
-            <p className="text-xs text-slate-400 leading-relaxed mt-0.5">{rpText.cardText}</p>
+            <p className="text-sm text-slate-400 leading-relaxed mt-0.5">{rpText.cardText}</p>
           </div>
         </div>
         <button
@@ -808,7 +808,7 @@ export function RoutesView({
             <div className="text-xs sm:text-sm font-semibold text-white">
               {telegramPromo.channelTitle}
             </div>
-            <div className="text-xs text-slate-300 leading-relaxed mt-0.5">
+            <div className="text-sm text-slate-300 leading-relaxed mt-0.5">
               {telegramPromo.channelDesc}
             </div>
           </div>
@@ -830,7 +830,7 @@ export function RoutesView({
             className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-center gap-1.5 text-center"
           >
             <Bot className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-            <span>{telegramPromo.botChipLabel}</span>
+            <span className="min-w-0 break-words">{telegramPromo.botChipLabel}</span>
           </a>
           <a
             href="https://www.instagram.com/alatooguard/"

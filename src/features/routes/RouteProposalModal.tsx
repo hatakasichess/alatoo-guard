@@ -142,11 +142,11 @@ export function RouteProposalModal({ lang, difficultyLabels, recordBtnLabel, map
           </div>
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
-            <p className="text-xs text-slate-300 leading-relaxed">{tx.intro}</p>
+            <p className="text-sm text-slate-300 leading-relaxed">{tx.intro}</p>
 
             <div className="surface-inset p-3 space-y-1.5">
               <div className="text-xs font-medium text-slate-400">{tx.trackTitle}</div>
-              <p className={`text-xs leading-relaxed ${track ? 'text-emerald-200' : 'text-amber-200'}`}>
+              <p className={`text-sm leading-relaxed ${track ? 'text-emerald-200' : 'text-amber-200'}`}>
                 {track ? tx.trackReady(track.points.length, track.km.toFixed(1)) : tx.trackNone(recordBtnLabel, mapTabLabel)}
               </p>
             </div>

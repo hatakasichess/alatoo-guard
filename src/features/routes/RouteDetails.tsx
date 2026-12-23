@@ -204,6 +204,27 @@ export function RouteDetails({
 
   return (
     <>
+      {/* What people open a route for comes first; saving and sharing are at the end. */}
+      <div className="mb-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onOpenMap()}
+          className="btn-tactile min-h-12 flex-1 basis-36 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-semibold px-3.5 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <MapPin className="w-4 h-4 shrink-0" />
+          <span>{t.openMap}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onStartTimer()}
+          className="btn-tactile hover-surface min-h-12 flex-1 basis-36 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-slate-200 text-sm font-medium px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <span>{t.startTimer}</span>
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium">
         <span className="text-sky-400">{route.region[lang]}</span>
         <span className="text-slate-500" aria-hidden="true">
@@ -257,13 +278,13 @@ export function RouteDetails({
         </div>
       )}
 
-      <p className="text-[13px] sm:text-sm text-slate-300 mt-2 leading-relaxed">
+      <p className="text-sm text-slate-300 mt-2 leading-relaxed">
         {route.summary[lang]}
       </p>
 
       {guideCheck && (
         <div
-          className={`mt-2 rounded-lg px-2.5 py-2 text-xs ring-1 ring-inset leading-relaxed ${
+          className={`mt-2 rounded-lg px-2.5 py-2 text-sm ring-1 ring-inset leading-relaxed ${
             guideConfirmed
               ? 'bg-emerald-500/[0.07] ring-emerald-400/25 text-emerald-100'
               : 'bg-amber-500/[0.07] ring-amber-400/25 text-amber-100'
@@ -286,14 +307,14 @@ export function RouteDetails({
       )}
 
       {routeNoTrailKm >= 0.1 && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-amber-200">
+        <p className="mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-amber-200">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px text-amber-300" aria-hidden="true" />
           <span>{t.noTrailNote.replace('{km}', routeNoTrailKm.toFixed(1))}</span>
         </p>
       )}
 
       {sourceNote && (
-        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-slate-400">
+        <p className="mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-slate-400">
           <Info className="w-3.5 h-3.5 shrink-0 mt-px text-slate-500" aria-hidden="true" />
           <span>
             {sourceNote}
@@ -342,13 +363,13 @@ export function RouteDetails({
         if (!altitude) return null;
         const text = ALTITUDE_TEXT[lang];
         return (
-          <details className="group mt-2 rounded-lg bg-violet-500/[0.07] ring-1 ring-inset ring-violet-400/20 px-2.5 py-2 text-xs text-violet-100">
-            <summary className="flex items-center gap-2 cursor-pointer list-none font-medium">
+          <details className="group mt-2 rounded-lg bg-violet-500/[0.07] ring-1 ring-inset ring-violet-400/20 px-3 text-xs text-violet-100">
+            <summary className="flex min-h-11 items-center gap-2 cursor-pointer list-none font-medium">
               <HeartPulse className="w-4 h-4 shrink-0 text-violet-300" />
               <span className="flex-1">{text.title}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-violet-300 transition-transform group-open:rotate-180" />
+              <ChevronDown className="h-4 w-4 shrink-0 text-violet-300 transition-transform group-open:rotate-180" aria-hidden="true" />
             </summary>
-            <ul className="mt-1.5 pl-6 space-y-1 leading-relaxed text-slate-300 list-disc marker:text-violet-300/60">
+            <ul className="pb-2.5 pl-6 space-y-1 leading-relaxed text-slate-300 list-disc marker:text-violet-300/60">
               <li>{text.signs}</li>
               <li>{altitude.multiDay ? text.multiDay : text.dayTrip}</li>
               <li className="text-red-200">{text.danger}</li>
@@ -394,14 +415,14 @@ export function RouteDetails({
             <div className="grid grid-cols-2 gap-y-2.5 gap-x-3 @md:grid-cols-4 @md:gap-x-0 @md:gap-y-0 @md:divide-x divide-white/[0.06]">
               <div className="@md:pr-2">
                 <div className="text-xs text-slate-400">{t.weatherSummit}</div>
-                <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
+                <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
                   {weather.data.currentTempC}°C
                 </div>
               </div>
               <div className="@md:px-2">
                 <div className="text-xs text-slate-400">{t.weatherNight}</div>
                 <div
-                  className={`text-[13px] font-semibold tabular-nums mt-0.5 ${
+                  className={`text-sm font-semibold tabular-nums mt-0.5 ${
                     weather.data.minTempTonightC <= 0 ? 'text-sky-300' : 'text-white'
                   }`}
                 >
@@ -410,13 +431,13 @@ export function RouteDetails({
               </div>
               <div className="@md:px-2">
                 <div className="text-xs text-slate-400">{t.weatherWind}</div>
-                <div className="text-[13px] font-semibold text-white tabular-nums mt-0.5">
+                <div className="text-sm font-semibold text-white tabular-nums mt-0.5">
                   {weather.data.windSpeedKmh} {t.windUnit}
                 </div>
               </div>
               <div className="@md:pl-2">
                 <div className="text-xs text-slate-400">{t.weatherSunset}</div>
-                <div className="text-[13px] font-semibold text-amber-300 tabular-nums mt-0.5">
+                <div className="text-sm font-semibold text-amber-300 tabular-nums mt-0.5">
                   {formatTimeHM(weather.data.sunsetIso)}
                 </div>
               </div>
@@ -500,9 +521,7 @@ export function RouteDetails({
             <Backpack className="w-3.5 h-3.5 text-emerald-400" />
             {t.gearTitle}
           </span>
-          <span className="text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true">
-            ▾
-          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
         <ul className="px-3 pb-3 pt-0.5 grid gap-1.5 text-xs text-slate-300">
           {buildGearList(route, { nightTempC: weather?.data.minTempTonightC ?? null }).map((g) => (
@@ -514,26 +533,7 @@ export function RouteDetails({
         </ul>
       </details>
 
-      {/* Action Hierarchy: 1 Primary CTA + Quiet Secondaries */}
       <div className="mt-3.5 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => onOpenMap()}
-          className="btn-tactile flex-1 min-w-[135px] min-h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold px-3.5 flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <MapPin className="w-4 h-4 shrink-0" />
-          <span>{t.openMap}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onStartTimer()}
-          className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] text-slate-200 text-xs font-medium px-3 flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span>{t.startTimer}</span>
-        </button>
-
         <button
           type="button"
           onClick={() => onDownload()}

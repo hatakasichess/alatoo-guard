@@ -23,7 +23,7 @@ export function BackgroundGpsHint({ t }: { t: TranslationDict['safety'] }) {
   return (
     <div role="note" className="rounded-xl bg-amber-500/10 ring-1 ring-inset ring-amber-400/25 px-3.5 py-3 flex gap-2.5">
       <Smartphone className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
-      <div className="text-xs leading-relaxed text-amber-100 space-y-1">
+      <div className="text-sm leading-relaxed text-amber-100 space-y-1">
         <p className="font-semibold text-amber-200">{t.bgGpsHintTitle}</p>
         <p>{limit === 'ios' ? t.bgGpsHintIos : t.bgGpsHintWeb}</p>
         {limit === 'web' && /Android/i.test(navigator.userAgent) && (
@@ -48,7 +48,7 @@ function BatterySettingsHint({ t }: { t: TranslationDict['safety'] }) {
   return (
     <div role="note" className="rounded-xl bg-sky-500/[0.07] ring-1 ring-inset ring-sky-400/25 px-3.5 py-3 flex gap-2.5">
       <BatteryWarning className="w-4 h-4 shrink-0 mt-0.5 text-sky-300" />
-      <div className="text-xs leading-relaxed text-sky-100 space-y-1.5">
+      <div className="text-sm leading-relaxed text-sky-100 space-y-1.5">
         <p className="font-semibold text-sky-200">{t.bgBatteryHintTitle}</p>
         <p>{t.bgBatteryHintBody}</p>
         <button

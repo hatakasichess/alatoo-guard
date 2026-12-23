@@ -136,7 +136,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
           </div>
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
-            <p className="text-xs text-slate-300 leading-relaxed">{tx.intro}</p>
+            <p className="text-sm text-slate-300 leading-relaxed">{tx.intro}</p>
 
             <div>
               <label htmlFor="rc-name" className="block text-xs font-medium text-slate-300 mb-1">
@@ -256,7 +256,7 @@ export function RouteCheckModal({ route, lang, recordBtnLabel, mapTabLabel, onCl
                   </span>
                 </label>
               ) : (
-                <p className="text-xs text-slate-400 leading-relaxed">{tx.trackNone(recordBtnLabel, mapTabLabel)}</p>
+                <p className="text-sm text-slate-400 leading-relaxed">{tx.trackNone(recordBtnLabel, mapTabLabel)}</p>
               )}
             </div>
 

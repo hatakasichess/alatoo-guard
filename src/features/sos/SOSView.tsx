@@ -275,7 +275,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
         role="dialog"
         aria-modal="true"
         aria-label={t.strobeStop}
-        className="on-dark fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6"
+        className="on-dark keep-type fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6"
       >
         <button
           type="button"
@@ -294,7 +294,7 @@ export function SOSView({ lang, t, tMedical, routes, routeId, gpsFix, onExit }: 
       aria-modal="true"
       aria-label={t.emergencyTitle}
       onPointerDown={armExit}
-      className="on-dark fixed inset-0 z-50 bg-black text-white overflow-y-auto"
+      className="on-dark keep-type fixed inset-0 z-50 bg-black text-white overflow-y-auto"
     >
       <div className="mx-auto max-w-lg min-h-full px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
         {/* Top bar */}

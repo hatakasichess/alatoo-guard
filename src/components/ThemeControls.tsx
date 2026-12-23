@@ -29,11 +29,11 @@ export function ThemePicker({ t }: ThemeProps) {
   const choice = useSyncExternalStore(subscribeTheme, themeChoice);
   return (
     <section className="surface-card p-4" aria-labelledby="theme-title">
-      <h3 id="theme-title" className="text-sm font-semibold text-white">
+      <h2 id="theme-title" className="text-sm font-semibold text-white">
         {t.title}
-      </h3>
-      <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{t.hint}</p>
-      <div role="group" aria-labelledby="theme-title" className="mt-3 grid grid-cols-3 gap-2">
+      </h2>
+      <p className="mt-0.5 text-sm leading-relaxed text-slate-400">{t.hint}</p>
+      <div role="group" aria-labelledby="theme-title" className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-2">
         {CHOICES.map(({ id, Icon }) => (
           <button
             key={id}

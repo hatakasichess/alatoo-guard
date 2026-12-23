@@ -23,7 +23,7 @@ export function UpdateBanner({ t }: { t: TranslationDict['guides'] }) {
   return (
     <div role="status" className="bg-sky-500/10 border-b border-sky-400/25 px-3.5 py-2.5">
       <div className="mx-auto max-w-2xl flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs leading-relaxed">
+        <div className="text-sm leading-relaxed">
           <p className="font-semibold text-sky-100">{t.updateTitle}</p>
           <p className="text-sky-200/90">{t.updateBody}</p>
         </div>

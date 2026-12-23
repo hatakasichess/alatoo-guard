@@ -53,7 +53,7 @@ export function RouteRow({ route, lang, t, month, offlineReady, open, detailsId,
   const [km, m, h] = lang === 'en' ? ['km', 'm', 'h'] : ['км', 'м', lang === 'ky' ? 'саат' : 'ч'];
   const season = seasonWarning(route, month);
   return (
-    <h3>
+    <h2>
       <button
         type="button"
         aria-expanded={open}
@@ -64,7 +64,7 @@ export function RouteRow({ route, lang, t, month, offlineReady, open, detailsId,
         <TrackThumb route={route} />
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold leading-snug text-white [text-wrap:pretty]">{route.name[lang]}</span>
-          <span className="mt-1 block text-[13px] font-medium tabular-nums text-slate-200">
+          <span className="mt-1 block text-sm font-medium tabular-nums text-slate-200">
             {route.distanceKm} {km} · {route.minElevationM}–{route.maxElevationM} {m} · ~{route.estimatedHours} {h}
           </span>
           <span className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-400">
@@ -101,6 +101,6 @@ export function RouteRow({ route, lang, t, month, offlineReady, open, detailsId,
           className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-    </h3>
+    </h2>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BellRing, CalendarDays, CloudLightning } from 'lucide-react';
+import { BellRing, CalendarDays, ChevronDown, CloudLightning } from 'lucide-react';
 import type { DayForecast } from '../../db/database';
 import type { MountainRoute } from '../../data/routes';
 import type { TranslationDict } from '../../i18n/translations';
@@ -43,14 +43,12 @@ export function DayPlan({
 
   return (
     <details className="group border-t border-white/[0.05] mt-2.5 pt-2">
-      <summary className="list-none cursor-pointer select-none min-h-9 flex items-center justify-between gap-2 text-xs font-medium text-slate-200">
+      <summary className="list-none cursor-pointer select-none min-h-11 flex items-center justify-between gap-2 text-xs font-medium text-slate-200">
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays className="w-3.5 h-3.5 text-sky-400" />
           {t.planTitle}
         </span>
-        <span className="text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true">
-          ▾
-        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
 
       <div className="mt-1.5 space-y-2.5">
@@ -106,7 +104,7 @@ export function DayPlan({
 
         {advice && (
           <p
-            className={`text-xs leading-relaxed rounded-lg px-2.5 py-2 ring-1 ring-inset ${
+            className={`text-sm leading-relaxed rounded-lg px-2.5 py-2 ring-1 ring-inset ${
               plan?.kind === 'tooLong'
                 ? 'bg-amber-500/10 ring-amber-400/20 text-amber-100'
                 : 'bg-emerald-500/[0.07] ring-emerald-400/20 text-emerald-100'

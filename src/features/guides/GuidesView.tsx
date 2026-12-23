@@ -63,7 +63,7 @@ export function GuidesView({
     <div className="space-y-4 pb-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
         <div>
-          <h2 className="text-xl font-semibold text-white">{t.title}</h2>
+          <h1 className="text-xl font-semibold text-white">{t.title}</h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -102,8 +102,8 @@ export function GuidesView({
               </button>
             )}
           </div>
-          <p className="text-xs text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
-          <p className="text-xs text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
+          <p className="text-sm text-slate-200 leading-relaxed">{pwaInstall.iosStep}</p>
+          <p className="text-sm text-amber-300 leading-relaxed">{pwaInstall.inAppNote}</p>
         </div>
       )}
 
@@ -122,9 +122,9 @@ export function GuidesView({
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08]">
                     <GuideIcon icon={guide.icon} />
                   </div>
-                  <h3 className="text-[15px] sm:text-base font-semibold text-white leading-snug">
+                  <h2 className="text-[17px] font-semibold text-white leading-snug">
                     {guide.title[lang]}
-                  </h3>
+                  </h2>
                 </div>
                 <ChevronDown
                   className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
@@ -135,14 +135,14 @@ export function GuidesView({
 
               {isOpen && (
                 <div className="px-4 pb-4 space-y-3 border-t border-white/[0.06] pt-3.5">
-                  <div className="rounded-r-xl border-l-2 border-[#FF3B30] bg-[#FF3B30]/[0.07] px-3.5 py-2.5 text-sm font-medium text-red-100 leading-relaxed">
+                  <div className="rounded-r-xl border-l-2 border-[#FF3B30] bg-[#FF3B30]/[0.07] px-3.5 py-2.5 text-[17px] font-medium text-red-100 leading-relaxed">
                     {guide.urgentSummary[lang]}
                   </div>
                   <ol className="space-y-2.5">
                     {guide.steps[lang].map((step, index) => (
                       <li
                         key={index}
-                        className="flex gap-3 text-sm sm:text-[15px] text-slate-200 leading-relaxed"
+                        className="flex gap-3 text-[17px] text-slate-200 leading-relaxed"
                       >
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.06] font-mono tabular-nums text-xs font-semibold text-slate-300 mt-0.5">
                           {index + 1}
@@ -162,8 +162,8 @@ export function GuidesView({
 
       <div className="surface-card p-4 space-y-3 ring-1 ring-inset ring-sky-400/20">
         <div>
-          <h3 className="text-sm font-semibold text-white">{telegramPromo.guidesCommunityTitle}</h3>
-          <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+          <h2 className="text-sm font-semibold text-white">{telegramPromo.guidesCommunityTitle}</h2>
+          <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
             {telegramPromo.guidesCommunityDesc}
           </p>
         </div>
@@ -184,7 +184,7 @@ export function GuidesView({
             className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/15 px-3.5 py-2.5 text-xs font-medium text-slate-100 flex items-center justify-center gap-2 text-center"
           >
             <Bot className="w-4 h-4 text-sky-400 shrink-0" />
-            <span>{telegramPromo.botChipLabel}</span>
+            <span className="min-w-0 break-words">{telegramPromo.botChipLabel}</span>
           </a>
           <a
             href="https://www.instagram.com/alatooguard/"
