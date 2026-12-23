@@ -127,4 +127,13 @@ test('a static route page has no accessibility violations', async ({ page }) => 
   await page.goto('/route/ala-archa-aksai/');
   await expect(page.getByRole('img', { name: /Карта маршрута/ })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+
+  // It follows the theme chosen in the app.
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const dark = await background();
+  await page.evaluate(() => localStorage.setItem('alatoo_guard_theme', 'light'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await background()).not.toBe(dark);
+  expect(await violations(page)).toEqual([]);
 });

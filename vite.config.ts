@@ -19,7 +19,7 @@ import {
   renderSitemap,
   routePagePath
 } from './src/seo/routePages';
-import { buildOgSvg, ogImagePath } from './src/seo/ogImage';
+import { buildHomeOgSvg, buildOgSvg, OG_HOME_PATH, ogImagePath } from './src/seo/ogImage';
 
 const POLYLINE_CODEC = fileURLToPath(new URL('./src/utils/polylineCodec.ts', import.meta.url));
 const ATLAS_ROUTES_JSON = fileURLToPath(new URL('./src/data/atlasRoutes.json', import.meta.url));
@@ -126,6 +126,7 @@ function seoRoutePages(): Plugin {
         }
         emit(`${hubPagePath(lang)}index.html`, renderRoutesHub(routes, lang));
       }
+      emit(OG_HOME_PATH, await renderOgPng(buildHomeOgSvg(routes)));
       emit('sitemap.xml', renderSitemap(routes, new Date().toISOString().slice(0, 10)));
       emit('robots.txt', renderRobots());
     }

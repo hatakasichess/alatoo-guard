@@ -1,4 +1,4 @@
-import { buildOgSvg, wrapByWidth } from './ogImage';
+import { buildHomeOgSvg, buildOgSvg, wrapByWidth } from './ogImage';
 import { mapView } from './routeMap';
 import { describe, expect, it } from 'vitest';
 import { MOUNTAIN_ROUTES } from '../data/routes';
@@ -100,6 +100,16 @@ describe('SEO route pages', () => {
 });
 
 describe('link preview image', () => {
+  it('draws the country wider than tall on the picture of the site itself', () => {
+    const starts = [...buildHomeOgSvg(MOUNTAIN_ROUTES).matchAll(/cx="([\d.]+)" cy="([\d.]+)"/g)];
+    const size = (i: number) => {
+      const values = starts.map((m) => Number(m[i]));
+      return Math.max(...values) - Math.min(...values);
+    };
+    expect(starts.length).toBeGreaterThan(100);
+    expect(size(1)).toBeGreaterThan(size(2) * 1.5);
+  });
+
   it('wraps long names and escapes text', () => {
     expect(wrapByWidth('Каракольское ущелье — Ала-Куль — Алтын-Арашан — с. Ак-Суу', 46, 560, 3).length).toBeLessThanOrEqual(3);
     expect(wrapByWidth('Short', 54, 560, 3)).toEqual(['Short']);
