@@ -3,6 +3,7 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --header-h: 65px;
     --bg-canvas: #080b0f;
     --bg-surface: #10151c;
     --bg-elevated: #161d26;
@@ -59,6 +60,7 @@
 }
 
 .route-row {
+  scroll-margin-top: calc(var(--header-h) + 1rem);
   transition: background-color 150ms ease;
 }
 

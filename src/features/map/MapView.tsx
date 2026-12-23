@@ -1242,7 +1242,7 @@ export function MapView({
       )}
 
       {/* Map container */}
-      <div className="relative h-[430px] sm:h-[500px] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#0B1219]">
+      <div className="relative h-[430px] sm:h-[500px] lg:h-[calc(100dvh-14rem)] lg:min-h-[500px] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#0B1219]">
         <div ref={mapContainerRef} className="w-full h-full" />
 
         {/* Translucent Glass Layer Filter Chips */}

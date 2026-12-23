@@ -796,7 +796,7 @@ export function App() {
 
       {/* Sticky Liquid Glass Header */}
       <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#080B0F]/82 backdrop-blur-xl border-b border-white/[0.07]">
-        <div className="mx-auto max-w-2xl px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="mx-auto max-w-2xl lg:max-w-[110rem] px-3 sm:px-3.5 lg:px-5 py-2.5 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <span className="font-semibold text-sm sm:text-[15px] tracking-tight text-white truncate">
@@ -937,7 +937,11 @@ export function App() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <main
+        className={`flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-4 ${
+          activeTab === 'routes' ? 'lg:max-w-[110rem] lg:px-5' : activeTab === 'map' ? 'lg:max-w-6xl' : ''
+        }`}
+      >
         {activeTab === 'routes' && (
           <RoutesView
             gpsFix={effectiveFix}
@@ -1049,9 +1053,9 @@ export function App() {
       {/* Fixed Liquid Glass Bottom Navigation */}
       <nav
         aria-label="Primary"
-        className="fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] bg-[#080B0F]/86 backdrop-blur-xl border-t border-white/[0.07]"
+        className="fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] bg-[#080B0F]/86 backdrop-blur-xl border-t border-white/[0.07] lg:inset-x-auto lg:left-1/2 lg:bottom-auto lg:top-0 lg:-translate-x-1/2 lg:border-0 lg:bg-transparent lg:pb-0 lg:backdrop-blur-none"
       >
-        <div className="mx-auto max-w-2xl grid grid-cols-4">
+        <div className="mx-auto max-w-2xl grid grid-cols-4 lg:w-[26rem]">
           {(
             [
               { id: 'routes', label: t.tabs.routes, Icon: Mountain },
@@ -1067,7 +1071,7 @@ export function App() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveTab(id)}
-                className={`btn-tactile relative min-h-[56px] flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer ${
+                className={`btn-tactile relative min-h-[56px] lg:min-h-[65px] flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer ${
                   active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >

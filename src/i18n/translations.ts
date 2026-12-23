@@ -131,6 +131,7 @@ export interface TranslationDict {
     showRoutes: string;
     baselineShort: string;
     noTrailFlag: string;
+    overviewMap: string;
     searchPlaceholder: string;
     clearFilters: string;
     noResults: string;
@@ -642,6 +643,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       showRoutes: 'Маршруттарды көрсөтүү: {n}',
       baselineShort: 'Маршруттар болжолдуу: чыгаар алдында гидден тактаңыз',
       noTrailFlag: 'Жолу жок жерлери бар',
+      overviewMap: 'Тизмедеги маршруттардын картасы',
       searchPlaceholder: 'Маршрут, көл же ашуу издөө',
       clearFilters: 'Чыпканы тазалоо',
       noResults: 'Сиздин сурам боюнча маршрут табылган жок.',
@@ -1185,6 +1187,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       showRoutes: 'Показать маршруты: {n}',
       baselineShort: 'Маршруты примерные: уточните тропу у гида',
       noTrailFlag: 'Есть участки без тропы',
+      overviewMap: 'Карта маршрутов из списка',
       searchPlaceholder: 'Поиск: тропа, озеро, перевал',
       clearFilters: 'Сбросить фильтры',
       noResults: 'По вашему запросу маршрутов не найдено.',
@@ -1728,6 +1731,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       showRoutes: 'Show routes: {n}',
       baselineShort: 'Routes are approximate: check the trail with a guide',
       noTrailFlag: 'Has stretches without a trail',
+      overviewMap: 'Map of the routes in the list',
       searchPlaceholder: 'Search trails, lakes, passes',
       clearFilters: 'Reset Filters',
       noResults: 'No matching routes found.',
