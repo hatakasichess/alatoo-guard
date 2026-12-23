@@ -7,7 +7,7 @@
 import type { MountainRoute, RegionCode } from '../data/routes';
 import { haversineMeters } from '../utils/geo';
 import { profileSvg, routeMapSvg, thumbSvg } from './routeMap';
-import { OG_HEIGHT, OG_WIDTH, ogImagePath } from './ogImage';
+import { OG_HEIGHT, OG_HOME_PATH, OG_WIDTH, ogImagePath } from './ogImage';
 
 export const SITE_ORIGIN = 'https://alatoo-guard.pages.dev';
 
@@ -152,19 +152,20 @@ function clip(text: string, max: number): string {
 }
 
 const STYLE = `
-:root{color-scheme:dark}
+:root{color-scheme:dark;--page:#080b0f;--text:#e2e8f0;--strong:#fff;--link:#38bdf8;--muted:#94a3b8;--card:#10151c;--line:#1e293b;--inset:#090d12;--track:#ff7a33;--cta:#0ea5e9;--on-cta:#020617}
+:root[data-theme=light]{color-scheme:light;--page:#eef1f5;--text:#1e293b;--strong:#0b1220;--link:#075985;--muted:#475569;--card:#fff;--line:#ccd4de;--inset:#f3f5f8;--track:#d9480f;--cta:#0369a1;--on-cta:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:#080b0f;color:#e2e8f0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:720px;margin:0 auto;padding:32px 20px 64px}
-a{color:#38bdf8}
-.brand{font-weight:700;color:#38bdf8;text-decoration:none}
-h1{font-size:30px;line-height:1.2;margin:18px 0 6px;color:#fff}
-h2{font-size:20px;margin:32px 0 8px;color:#fff}
-.muted{color:#94a3b8}
+a{color:var(--link)}
+.brand{font-weight:700;color:var(--link);text-decoration:none}
+h1{font-size:30px;line-height:1.2;margin:18px 0 6px;color:var(--strong)}
+h2{font-size:20px;margin:32px 0 8px;color:var(--strong)}
+.muted{color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:22px 0}
-.stat{background:#10151c;border:1px solid #1e293b;border-radius:14px;padding:12px 14px}
-.stat b{display:block;font-size:20px;color:#fff}
-.cta{display:inline-block;margin:8px 0;padding:14px 22px;border-radius:14px;background:#0ea5e9;color:#020617;font-weight:700;text-decoration:none}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:20px;color:var(--strong)}
+.cta{display:inline-block;margin:8px 0;padding:14px 22px;border-radius:14px;background:var(--cta);color:var(--on-cta);font-weight:700;text-decoration:none}
 nav.lang{float:right;font-size:14px;margin-top:4px}
 .warn{background:#f59e0b14;border:1px solid #f59e0b40;border-radius:12px;padding:12px 14px;font-size:14px}
 ul.list{padding-left:18px}
@@ -175,22 +176,24 @@ main.wide{max-width:1080px}
 .top{display:grid;gap:20px;margin:22px 0}
 .top .stats{grid-template-columns:1fr 1fr;margin:0 0 16px}
 .map{display:block;width:100%;height:auto;border-radius:16px;background:#e9e6dd}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:#94a3b8}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:var(--muted)}
 .key i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%}
 .key a{color:inherit}
 .top .cta{display:block;text-align:center}
 .profile{position:relative;margin:0;padding-left:62px}
 .profile svg{display:block;width:100%;height:150px}
-.profile span{position:absolute;left:0;font-size:13px;color:#94a3b8;font-variant-numeric:tabular-nums}
+.profile span{position:absolute;left:0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.profile path[stroke]{stroke:var(--link)}
+.near svg g{stroke:var(--track)}
 .profile .hi{top:-6px}
 .profile .lo{top:130px}
 .profile i{font-style:normal}
-.profile figcaption{display:flex;justify-content:space-between;font-size:13px;color:#94a3b8}
+.profile figcaption{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .near{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;padding:0;list-style:none}
-.near a{display:flex;align-items:center;gap:12px;height:100%;padding:10px;border:1px solid #1e293b;border-radius:14px;background:#10151c;color:#fff;font-weight:600;line-height:1.35;text-decoration:none}
-.near a:hover{border-color:#38bdf8}
-.near svg{flex:none;border-radius:10px;background:#090d12}
-.near small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:#94a3b8}
+.near a{display:flex;align-items:center;gap:12px;height:100%;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--strong);font-weight:600;line-height:1.35;text-decoration:none}
+.near a:hover{border-color:var(--link)}
+.near svg{flex:none;border-radius:10px;background:var(--inset)}
+.near small{display:block;margin-top:2px;font-weight:400;font-size:13px;color:var(--muted)}
 @media(min-width:860px){.top{grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr)}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}}
 `;
 
@@ -207,7 +210,7 @@ function shell(opts: {
 }): string {
   const T = TEXT[opts.lang];
   const url = `${SITE_ORIGIN}/${opts.paths[opts.lang]}`;
-  const image = opts.image ? `${SITE_ORIGIN}/${opts.image}` : `${SITE_ORIGIN}/pwa-512x512.png`;
+  const image = `${SITE_ORIGIN}/${opts.image ?? OG_HOME_PATH}`;
   const alternates = PAGE_LANGS.map(
     (l) => `<link rel="alternate" hreflang="${l}" href="${SITE_ORIGIN}/${opts.paths[l]}">`
   ).join('\n');
@@ -223,6 +226,7 @@ ${alternates}
 <link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/${opts.paths.ru}">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <meta name="theme-color" content="#080B0F">
+<script src="/theme.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AlaToo Guard">
 <meta property="og:locale" content="${OG_LOCALES[opts.lang]}">
@@ -230,7 +234,9 @@ ${alternates}
 <meta property="og:description" content="${escapeHtml(opts.description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${image}">
-${opts.image ? `<meta property="og:image:width" content="${OG_WIDTH}">\n<meta property="og:image:height" content="${OG_HEIGHT}">\n<meta name="twitter:card" content="summary_large_image">` : '<meta name="twitter:card" content="summary">'}
+<meta property="og:image:width" content="${OG_WIDTH}">
+<meta property="og:image:height" content="${OG_HEIGHT}">
+<meta name="twitter:card" content="summary_large_image">
 ${opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c')}</script>\n` : ''}<style>${STYLE}</style>
 </head>
 <body>

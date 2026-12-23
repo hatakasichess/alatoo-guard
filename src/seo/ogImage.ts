@@ -15,6 +15,9 @@ export const OG_HEIGHT = 630;
 export const ogImagePath = (id: string, lang: OgLang = 'ru') =>
   `og/${lang === 'ru' ? '' : `${lang}/`}${encodeURIComponent(id)}.png`;
 
+/** Link preview of the site itself; index.html and the route lists point to it. */
+export const OG_HOME_PATH = 'og/home.png';
+
 const DIFF_COLOR = { easy: '#34d399', moderate: '#f59e0b', hard: '#f43f5e' } as const;
 
 const LABELS: Record<OgLang, { distance: string; elevation: string; time: string; km: string; m: string; h: string; difficulty: Record<MountainRoute['difficulty'], string> }> = {
@@ -142,5 +145,41 @@ ${path ? `<path d="${path}" fill="none" stroke="#f97316" stroke-opacity="0.25" s
 ${dot(pts[0], '#22c55e')}
 ${dot(pts[pts.length - 1], '#ef4444')}
 ${profile}
+</svg>`;
+}
+
+/** The whole country as the app sees it: every track in its place, no base map. */
+export function buildHomeOgSvg(routes: MountainRoute[]): string {
+  const box = { x: 90, y: 236, w: 1020, h: 330 };
+  const all = routes.flatMap((r) => r.polyline);
+  const lons = all.map(([lon]) => lon);
+  const lats = all.map(([, lat]) => lat);
+  const [west, east, south, north] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
+  // A degree of longitude is shorter than one of latitude this far from the equator.
+  const squeeze = Math.cos((((south + north) / 2) * Math.PI) / 180);
+  const scale = Math.min(box.w / ((east - west) * squeeze), box.h / (north - south));
+  const left = box.x + (box.w - (east - west) * squeeze * scale) / 2;
+  const top = box.y + (box.h - (north - south) * scale) / 2;
+  const at = ([lon, lat]: [number, number]) =>
+    [(left + (lon - west) * squeeze * scale).toFixed(1), (top + (north - lat) * scale).toFixed(1)] as const;
+  const tracks = routes
+    .map((r) => r.polyline.map((p, i) => `${i ? 'L' : 'M'}${at(p).join(' ')}`).join(''))
+    .join('');
+  const starts = routes
+    .filter((r) => r.polyline.length > 0)
+    .map((r) => {
+      const [x, y] = at(r.polyline[0]);
+      return `<circle cx="${x}" cy="${y}" r="5.5" fill="#f97316" stroke="#fff" stroke-width="1.5"/>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1520"/><stop offset="1" stop-color="#06090d"/></linearGradient></defs>
+<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#bg)"/>
+<text x="64" y="92" font-family="Noto Sans" font-weight="700" font-size="32" fill="#38bdf8">AlaToo Guard</text>
+<text x="64" y="164" font-family="Noto Sans" font-weight="700" font-size="56" fill="#ffffff">Сходите в горы и вернитесь</text>
+<text x="64" y="212" font-family="Noto Sans" font-size="27" fill="#cbd5e1">Карта без связи, таймер «Я вернулся» и SOS. ${routes.length} маршрутов по Кыргызстану</text>
+<path d="${tracks}" fill="none" stroke="#f97316" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+${starts}
+<text x="64" y="600" font-family="Noto Sans" font-size="22" fill="#94a3b8">alatoo-guard.pages.dev</text>
 </svg>`;
 }
