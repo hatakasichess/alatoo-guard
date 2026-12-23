@@ -123,7 +123,14 @@ export interface TranslationDict {
     gpxInvalid: string;
     deleteCustom: string;
     elevationProfile: string;
-    osmPointsBadge: string;
+    filtersBtn: string;
+    filterKind: string;
+    filterDifficulty: string;
+    filterSort: string;
+    filterSeason: string;
+    showRoutes: string;
+    baselineShort: string;
+    noTrailFlag: string;
     searchPlaceholder: string;
     clearFilters: string;
     noResults: string;
@@ -627,7 +634,14 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpxInvalid: 'GPX файл туура эмес же бош.',
       deleteCustom: 'Өчүрүү',
       elevationProfile: 'Бийиктик профили',
-      osmPointsBadge: 'тчк',
+      filtersBtn: 'Чыпкалар',
+      filterKind: 'Жүрүштүн түрү',
+      filterDifficulty: 'Татаалдыгы',
+      filterSort: 'Иреттөө',
+      filterSeason: 'Мезгил',
+      showRoutes: 'Маршруттарды көрсөтүү: {n}',
+      baselineShort: 'Маршруттар болжолдуу: чыгаар алдында гидден тактаңыз',
+      noTrailFlag: 'Жолу жок жерлери бар',
       searchPlaceholder: 'Маршрут, көл же ашуу издөө',
       clearFilters: 'Чыпканы тазалоо',
       noResults: 'Сиздин сурам боюнча маршрут табылган жок.',
@@ -1163,7 +1177,14 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpxInvalid: 'Файл .GPX повреждён или не содержит координат.',
       deleteCustom: 'Удалить',
       elevationProfile: 'Профиль высот',
-      osmPointsBadge: 'тчк',
+      filtersBtn: 'Фильтры',
+      filterKind: 'Тип похода',
+      filterDifficulty: 'Сложность',
+      filterSort: 'Сортировка',
+      filterSeason: 'Сезон',
+      showRoutes: 'Показать маршруты: {n}',
+      baselineShort: 'Маршруты примерные: уточните тропу у гида',
+      noTrailFlag: 'Есть участки без тропы',
       searchPlaceholder: 'Поиск: тропа, озеро, перевал',
       clearFilters: 'Сбросить фильтры',
       noResults: 'По вашему запросу маршрутов не найдено.',
@@ -1699,7 +1720,14 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       gpxInvalid: 'Invalid or empty .GPX file.',
       deleteCustom: 'Delete',
       elevationProfile: 'Elevation Profile',
-      osmPointsBadge: 'pts',
+      filtersBtn: 'Filters',
+      filterKind: 'Type of hike',
+      filterDifficulty: 'Difficulty',
+      filterSort: 'Sort by',
+      filterSeason: 'Season',
+      showRoutes: 'Show routes: {n}',
+      baselineShort: 'Routes are approximate: check the trail with a guide',
+      noTrailFlag: 'Has stretches without a trail',
       searchPlaceholder: 'Search trails, lakes, passes',
       clearFilters: 'Reset Filters',
       noResults: 'No matching routes found.',

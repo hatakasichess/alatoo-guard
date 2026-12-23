@@ -5,7 +5,7 @@
  * real card instead of the app icon. No map tiles: builds must not bulk-download them.
  */
 import type { MountainRoute } from '../data/routes';
-import { projectTrack } from '../utils/storyImage';
+import { projectTrack } from '../utils/trackShape';
 
 export type OgLang = 'ru' | 'ky' | 'en';
 

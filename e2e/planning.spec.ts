@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ON_TRACK, grantGps, openApp } from './helpers';
+import { ON_TRACK, grantGps, openApp, openRoute } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -35,6 +35,7 @@ async function mockWeather(page: Page) {
 test('plan for tomorrow shows the forecast and when to set off', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-07-10T03:00:00Z') }); // 09:00 in Bishkek
   await openApp(page, '/', () => mockWeather(page));
+  await openRoute(page);
   const plan = page.locator('details').filter({ hasText: 'План на завтра' }).first();
   await plan.locator('summary').click();
   await expect(plan).toContainText('16° / 3°C');
@@ -79,6 +80,7 @@ test('fresh snow and wind: an avalanche warning today and tomorrow, from an answ
       });
     })
   );
+  await openRoute(page);
   const warning = 'Повышен риск лавин: 15 см свежего снега, на гребнях ветер до 62 км/ч.';
   const card = page.locator('.surface-inset').filter({ hasText: 'План на завтра' }).first();
   await expect(card.getByRole('note').first()).toContainText(warning);
@@ -166,6 +168,7 @@ test('a recorded track can be shared as a GPX file from the map', async ({ page,
 test('readiness checks GPS, refreshes weather and opens the timer for this route', async ({ page, context }) => {
   await grantGps(context);
   await openApp(page, '/', () => mockWeather(page));
+  await openRoute(page);
   const list = page.locator('details').filter({ hasText: 'Готовность к походу' }).first();
   await list.locator('summary').click();
   await expect(list).toContainText('Погода · 0 мин назад');
@@ -204,6 +207,7 @@ test('area estimate and partial downloads are available without a forecast', asy
   await page.getByRole('button', { name: 'Скачать все', exact: true }).click();
   await expect(page.getByText('Карта загружена не полностью.').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Продолжить', exact: true }).first()).toBeVisible();
+  await page.locator('.route-row').first().click();
   const list = page.locator('details').filter({ hasText: 'Готовность к походу' }).first();
   await list.locator('summary').click();
   await expect(list).toContainText(/Офлайн-карта · [1-9]\d?%/);

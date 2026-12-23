@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openApp } from './helpers';
+import { openApp, openRoute } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -32,7 +32,7 @@ test('a guide sends a route check, and an approved check marks the route as chec
     });
   });
 
-  const card = page.locator('article', { hasText: 'Ала-Арча — Водопад Ак-Сай' }).first();
+  const card = await openRoute(page);
   await expect(card.getByText('Проверен гидом', { exact: true })).toBeVisible();
   await expect(card.getByText('Гид Бакыт Асанов (Альпклуб) прошёл маршрут 10.12.2026')).toBeVisible();
   await expect(card.getByText('На местности никто не проверял', { exact: false })).toHaveCount(0);

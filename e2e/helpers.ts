@@ -24,6 +24,13 @@ export async function openApp(page: Page, path = '/', setup?: () => Promise<void
   await page.goto(path);
 }
 
+/** Opens a route in the list (its details are hidden until it is tapped) and returns its card. */
+export async function openRoute(page: Page, name = 'Ала-Арча — Водопад Ак-Сай') {
+  const card = page.locator('article').filter({ has: page.getByRole('heading', { name }) }).first();
+  await card.getByRole('button', { expanded: false }).first().click();
+  return card;
+}
+
 export async function grantGps(context: BrowserContext, position = ON_TRACK) {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation(position);
