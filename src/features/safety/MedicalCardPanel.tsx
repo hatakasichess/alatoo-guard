@@ -80,9 +80,9 @@ export function MedicalCardPanel({ t, lang }: { t: TranslationDict['medical']; l
         <div className="flex items-start gap-2.5 min-w-0">
           <HeartPulse className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <h3 id="medical-card-title" className="text-sm font-semibold text-white">
+            <h2 id="medical-card-title" className="text-sm font-semibold text-white">
               {t.title}
-            </h3>
+            </h2>
             <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{t.hint}</p>
           </div>
         </div>

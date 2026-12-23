@@ -38,6 +38,14 @@ export function normalizeSearchText(input: string): string {
     .trim();
 }
 
+/** Names people write in many ways: «Ала-Куль», «алакуль», «Сон-Кёль», «сонкуль», "Issykkul". */
+function foldName(input: string): string {
+  return normalizeSearchText(input)
+    .replace(/[\sьъ]/g, '')
+    .replace(/к[уое]л/g, 'кул')
+    .replace(/k[uoöe]l/g, 'kul');
+}
+
 export function matchesRouteQuery(route: MountainRoute, query: string): boolean {
   const normQuery = normalizeSearchText(query);
   if (!normQuery) return true;
@@ -65,7 +73,15 @@ export function matchesRouteQuery(route: MountainRoute, query: string): boolean 
     ].join(' ')
   );
 
-  return tokens.every((tok) => haystack.includes(tok));
+  if (tokens.every((tok) => haystack.includes(tok))) return true;
+
+  // Then the names without spaces and hyphens. Short words are left out: joined names contain them by chance.
+  const names = [route.name.ky, route.name.ru, route.name.en].map(foldName);
+  const inNames = (text: string) => {
+    const folded = foldName(text);
+    return folded.length >= 5 && names.some((name) => name.includes(folded));
+  };
+  return inNames(query) || tokens.every((tok) => haystack.includes(tok) || inNames(tok));
 }
 
 function areEndpointsClose(

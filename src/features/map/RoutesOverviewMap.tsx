@@ -7,6 +7,7 @@ import { buildKgGazetteerGeoJSON } from '../../data/kgMapLabels';
 import type { MountainRoute } from '../../data/routes';
 import { computeTightRouteBounds, type Language } from '../../utils/geo';
 import { splitByTrail } from '../../utils/noTrail';
+import { mapLocale, relabelMap } from './mapLabels';
 import { applyMapLanguage, buildMapStyle } from './mapStyle';
 
 interface RoutesOverviewMapProps {
@@ -142,6 +143,7 @@ export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHove
 
     const map = new maplibregl.Map({
       container,
+      locale: mapLocale(lang),
       style,
       bounds: routes.length ? boundsOf(routes) : [69.2, 39.1, 80.3, 43.3],
       fitBoundsOptions: { padding: PADDING },
@@ -186,7 +188,9 @@ export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHove
   }, []);
 
   useEffect(() => {
-    if (ready && mapRef.current) applyMapLanguage(mapRef.current, lang);
+    if (!ready || !mapRef.current) return;
+    applyMapLanguage(mapRef.current, lang);
+    relabelMap(mapRef.current.getContainer(), lang);
   }, [ready, lang]);
 
   useEffect(() => {

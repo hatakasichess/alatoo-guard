@@ -49,6 +49,19 @@ describe('routeGrouping search, filtering, and variation clustering', () => {
     expect(matchesRouteQuery(alaKul, 'Сары-Челек')).toBe(false);
   });
 
+  it('finds a name written as one word or with another vowel, and nothing by chance', () => {
+    const alaKul = makeRoute({ name: { ky: 'Ала-Көл', ru: 'Озеро Ала-Куль', en: 'Ala-Kul Lake' } });
+    for (const query of ['алакуль', 'Алакуль', 'алакол', 'алакөл', 'alakul', 'Ala-Köl', 'озеро алакуль']) {
+      expect(matchesRouteQuery(alaKul, query), query).toBe(true);
+    }
+    const sonKul = makeRoute({ name: { ky: 'Соң-Көл', ru: 'Сон-Куль', en: 'Son-Kul' } });
+    expect(matchesRouteQuery(sonKul, 'сонкель')).toBe(true);
+    expect(matchesRouteQuery(sonKul, 'Сон-Кёль')).toBe(true);
+    expect(matchesRouteQuery(sonKul, 'алакуль')).toBe(false);
+    // «роал» is hidden inside «Озеро Ала-Куль» once the spaces are gone.
+    expect(matchesRouteQuery(alaKul, 'роал')).toBe(false);
+  });
+
   it('groups explicit corridorIds and auto-clusters reverse/forward matching GPX & OSM variations', () => {
     const main = makeRoute({
       id: 'ala-archa-aksai',

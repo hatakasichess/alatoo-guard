@@ -5,6 +5,9 @@ import type { RouteSortOption } from '../utils/routeGrouping';
 export interface TranslationDict {
   appName: string;
   appSubtitle: string;
+  /** After the app's name in the browser tab and in search results. */
+  pageTitle: string;
+  skipToContent: string;
   online: string;
   offline: string;
   tabs: {
@@ -194,6 +197,7 @@ export interface TranslationDict {
     centerOnMe: string;
     fitRoute: string;
     basemapTopo: string;
+    basemapLabel: string;
     basemapClean: string;
     startMarker: string;
     finishMarker: string;
@@ -502,6 +506,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
   ky: {
     appName: 'AlaToo Guard',
     appSubtitle: 'Тоо коопсуздугу • Оффлайн',
+    pageTitle: 'Кыргызстандын тоолорундагы коопсуздук',
+    skipToContent: 'Негизги бөлүккө өтүү',
     online: 'Онлайн',
     offline: 'Оффлайн режим',
     tabs: {
@@ -732,6 +738,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       centerOnMe: 'Менин ордум',
       fitRoute: 'Маршрут',
       basemapTopo: 'Топо',
+      basemapLabel: 'Картанын түрү',
       basemapClean: 'Так карта',
       startMarker: 'Старт',
       finishMarker: 'Финиш',
@@ -1052,6 +1059,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
   ru: {
     appName: 'AlaToo Guard',
     appSubtitle: 'Безопасность в горах • Оффлайн',
+    pageTitle: 'безопасность в горах Кыргызстана',
+    skipToContent: 'Перейти к содержимому',
     online: 'Онлайн',
     offline: 'Оффлайн режим',
     tabs: {
@@ -1282,6 +1291,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       centerOnMe: 'Где я',
       fitRoute: 'Весь маршрут',
       basemapTopo: 'Топо',
+      basemapLabel: 'Вид карты',
       basemapClean: 'Чёткая',
       startMarker: 'Старт',
       finishMarker: 'Финиш',
@@ -1602,6 +1612,8 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
   en: {
     appName: 'AlaToo Guard',
     appSubtitle: 'Mountain Safety • Offline-First',
+    pageTitle: 'mountain safety in Kyrgyzstan',
+    skipToContent: 'Skip to content',
     online: 'Online',
     offline: 'Offline Mode',
     tabs: {
@@ -1832,6 +1844,7 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       centerOnMe: 'Center',
       fitRoute: 'Fit Route',
       basemapTopo: 'Topo',
+      basemapLabel: 'Map style',
       basemapClean: 'Crisp',
       startMarker: 'Start',
       finishMarker: 'Summit',

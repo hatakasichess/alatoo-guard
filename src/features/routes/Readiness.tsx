@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { liveQuery } from 'dexie';
 import type { MountainRoute } from '../../data/routes';
@@ -24,8 +25,11 @@ interface Props {
 export function Readiness(props: Props) {
   const [open, setOpen] = useState(false);
   return (
-    <details className="mt-3 rounded-xl bg-white/[0.04] text-xs" onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer p-3 font-semibold text-emerald-200">{props.t.readyTitle}</summary>
+    <details className="group mt-3 rounded-xl bg-white/[0.04] text-sm" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-xs font-semibold text-emerald-200">
+        {props.t.readyTitle}
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
       {open && <Checklist {...props} />}
     </details>
   );

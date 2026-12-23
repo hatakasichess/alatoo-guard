@@ -234,11 +234,11 @@ export function StoryPreviewModal({ route, lang, t, onClose }: StoryPreviewModal
             rows={5}
             aria-label={t.storyCaptionTitle}
             onFocus={(e) => e.currentTarget.select()}
-            className="w-full resize-none rounded-lg bg-inset p-2.5 text-xs leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+            className="w-full resize-none rounded-lg bg-inset p-2.5 text-sm leading-relaxed text-slate-300 font-mono focus:outline-none focus:ring-1 focus:ring-sky-400/40"
           />
         </div>
 
-        <p className="text-xs text-slate-400 leading-relaxed" aria-live="polite">
+        <p className="text-sm text-slate-400 leading-relaxed" aria-live="polite">
           {feedback === 'shareFailed'
             ? t.storyShareFailed
             : feedback === 'saveFailed'

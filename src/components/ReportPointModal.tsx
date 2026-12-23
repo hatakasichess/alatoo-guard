@@ -142,7 +142,7 @@ export function ReportPointModal({
           </button>
         </div>
 
-        <div className="border-l-2 border-sky-400/70 pl-3 py-0.5 flex items-start gap-2 text-xs text-slate-300 leading-relaxed">
+        <div className="border-l-2 border-sky-400/70 pl-3 py-0.5 flex items-start gap-2 text-sm text-slate-300 leading-relaxed">
           <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
           <span>{c.modalSafetyNote}</span>
         </div>

@@ -99,7 +99,12 @@ if (statsSent) {
   process.exit(1);
 }
 
-await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Карта' }).click();
+const tab = (name) => page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name });
+await tab('Карта').click();
+// The phone's Back button returns to the previous tab (MainActivity.java), it does not close the app.
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+await page.locator('nav button[aria-current="page"]').filter({ hasText: 'Маршруты' }).waitFor({ timeout: 15_000 });
+await tab('Карта').click();
 // The saver's text in the Android app names both paces (src/i18n/translations.ts ecoDescNative).
 await page.getByText('GPS не чаще раза в 10 с').waitFor({ timeout: 30_000 });
 await page.getByRole('button', { name: 'Писать трек' }).click();

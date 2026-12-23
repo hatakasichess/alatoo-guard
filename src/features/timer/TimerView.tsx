@@ -17,6 +17,7 @@ import {
   XCircle
 } from 'lucide-react';
 import { type MountainRoute } from '../../data/routes';
+import { useKeptState } from '../../hooks/useKeptState';
 import { db, type SafetyTimerRecord } from '../../db/database';
 import type { TranslationDict } from '../../i18n/translations';
 import {
@@ -165,13 +166,17 @@ export function TimerView({
   onTimerStateChange
 }: TimerViewProps) {
   const findRoute = (id: string) => routes.find((r) => r.id === id) ?? null;
-  const [groupSize, setGroupSize] = useState('1');
-  const [hikerName, setHikerName] = useState('');
-  const [deadlineStr, setDeadlineStr] = useState(defaultDeadlineInput);
-  const [contactName, setContactName] = useState('');
-  const [contactChannel, setContactChannel] = useState('');
-  const [clothingDesc, setClothingDesc] = useState('');
-  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
+  const [groupSize, setGroupSize] = useKeptState('timer.groupSize', '1');
+  const [hikerName, setHikerName] = useKeptState('timer.hikerName', '');
+  // Kept only once changed, and restored only while still ahead: an untouched deadline counts from now.
+  const [deadlineDraft, setDeadlineDraft] = useKeptState<string | null>('timer.deadline', null);
+  const [deadlineStr, setDeadlineStr] = useState(() =>
+    deadlineDraft && new Date(deadlineDraft).getTime() > Date.now() ? deadlineDraft : defaultDeadlineInput()
+  );
+  const [contactName, setContactName] = useKeptState('timer.contactName', '');
+  const [contactChannel, setContactChannel] = useKeptState('timer.contactChannel', '');
+  const [clothingDesc, setClothingDesc] = useKeptState('timer.clothingDesc', '');
+  const [photoDataUrl, setPhotoDataUrl] = useKeptState<string | undefined>('timer.photo', undefined);
 
   const [activeTimer, setActiveTimer] = useState<SafetyTimerRecord | null>(null);
   const [history, setHistory] = useState<SafetyTimerRecord[]>([]);
@@ -295,6 +300,7 @@ export function TimerView({
     record.telegramInvited = Boolean(cloudRes.invited);
 
     await db.safetyTimers.put(record);
+    setDeadlineDraft(null);
     if ('Notification' in window && Notification.permission === 'default') {
       void Notification.requestPermission().catch(() => {});
     }
@@ -412,7 +418,7 @@ export function TimerView({
               <WifiOff className="w-4 h-4 shrink-0 text-amber-300" />
               <span>{t.changeNotSentTitle}</span>
             </div>
-            <p className="text-xs text-amber-100/90 leading-relaxed">{t.changeNotSentBody}</p>
+            <p className="text-sm text-amber-100/90 leading-relaxed">{t.changeNotSentBody}</p>
           </div>
         )}
         {/* Hero Countdown Card */}
@@ -535,7 +541,7 @@ export function TimerView({
             </span>
           </div>
 
-          <pre className="surface-inset p-3 text-xs text-slate-200 whitespace-pre-wrap font-mono tabular-nums leading-relaxed">
+          <pre className="surface-inset p-3 text-sm text-slate-200 whitespace-pre-wrap font-mono tabular-nums leading-relaxed">
             {shareText}
           </pre>
 
@@ -611,18 +617,18 @@ export function TimerView({
             <WifiOff className="w-4 h-4 shrink-0 text-amber-300" />
             <span>{t.changeNotSentTitle}</span>
           </div>
-          <p className="text-xs text-amber-100/90 leading-relaxed">{t.changeNotSentBody}</p>
+          <p className="text-sm text-amber-100/90 leading-relaxed">{t.changeNotSentBody}</p>
         </div>
       )}
       <div>
-        <h2 className="text-xl font-semibold text-white">{t.title}</h2>
+        <h1 className="text-xl font-semibold text-white">{t.title}</h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{t.subtitle}</p>
       </div>
 
       <div className="rounded-xl bg-sky-500/[0.07] ring-1 ring-inset ring-sky-400/25 p-3.5 space-y-3">
         <div className="flex items-start gap-2.5">
           <Bot className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-slate-200 leading-relaxed break-words">{telegramPromo.timerBotHint}</p>
+          <p className="text-sm text-slate-200 leading-relaxed break-words">{telegramPromo.timerBotHint}</p>
         </div>
         <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:items-center gap-2">
           <a
@@ -711,7 +717,10 @@ export function TimerView({
               type="datetime-local"
               required
               value={deadlineStr}
-              onChange={(e) => setDeadlineStr(e.target.value)}
+              onChange={(e) => {
+                setDeadlineStr(e.target.value);
+                setDeadlineDraft(e.target.value);
+              }}
               aria-describedby={isNightDeadline(new Date(deadlineStr).getTime()) ? 'timer-night-hint' : undefined}
               className="field-input tabular-nums w-full min-h-11 px-3"
             />
@@ -721,7 +730,7 @@ export function TimerView({
               </div>
             )}
             {isNightDeadline(new Date(deadlineStr).getTime()) && (
-              <p id="timer-night-hint" className="mt-1.5 text-xs text-amber-200 leading-relaxed">
+              <p id="timer-night-hint" className="mt-1.5 text-sm text-amber-200 leading-relaxed">
                 {t.nightDeadlineHint}
               </p>
             )}
@@ -758,7 +767,7 @@ export function TimerView({
               aria-describedby={looksLikePhone(contactChannel) ? 'timer-channel-phone-hint' : undefined}
             />
             {looksLikePhone(contactChannel) && (
-              <p id="timer-channel-phone-hint" className="mt-1.5 text-xs text-amber-200 leading-relaxed">
+              <p id="timer-channel-phone-hint" className="mt-1.5 text-sm text-amber-200 leading-relaxed">
                 {t.contactPhoneHint}
               </p>
             )}
@@ -814,7 +823,7 @@ export function TimerView({
 
       {history.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-medium text-slate-400 px-0.5">{t.historyTitle}</h3>
+          <h2 className="text-xs font-medium text-slate-400 px-0.5">{t.historyTitle}</h2>
           <div className="surface-card divide-y divide-white/[0.06] overflow-hidden">
             {history.map((item) => {
               const route = findRoute(item.routeId);

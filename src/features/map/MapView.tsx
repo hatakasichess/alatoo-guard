@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { mapLocale, relabelMap } from './mapLabels';
 import './mapControls.css';
 import {
   AlertTriangle,
@@ -81,7 +82,8 @@ import { filterUnsyncedOrUnverifiedPending, isReportNearRoute } from '../../util
 const CONFIRMED_REPORTS_KEY = 'alatoo_confirmed_reports_v1';
 const BASEMAP_STORAGE_KEY = 'alatoo_map_basemap_v1';
 
-const FIT_BOUNDS_PADDING = { top: 68, bottom: 48, left: 72, right: 68 };
+// Room on the right for half of the "Finish" label beside the map buttons.
+const FIT_BOUNDS_PADDING = { top: 68, bottom: 48, left: 72, right: 104 };
 
 function getConfirmedSet(): Set<string> {
   try {
@@ -346,6 +348,10 @@ export function MapView({
     };
   }, [isTracking, gpsFix?.timestamp]);
 
+  useEffect(() => {
+    if (mapContainerRef.current) relabelMap(mapContainerRef.current, lang);
+  }, [lang]);
+
   // Clear cached/offline vector fallback flag when device regains connectivity
   useEffect(() => {
     const handleOnline = () => {
@@ -368,6 +374,7 @@ export function MapView({
 
     const map = new maplibregl.Map({
       container: containerEl,
+      locale: mapLocale(langRef.current),
       bounds: initialBounds,
       fitBoundsOptions: {
         padding: FIT_BOUNDS_PADDING,
@@ -1053,7 +1060,11 @@ export function MapView({
         />
       )}
 
-      {/* Quick Search + Grouped Route Selector + Action Buttons */}
+      <h1 className="sr-only">
+        {t.selectRoute}: {route.name[lang]}
+      </h1>
+
+      {/* Quick Search + Grouped Route Selector */}
       <div className="space-y-2">
         <div className="grid grid-cols-[125px_minmax(0,1fr)] sm:grid-cols-[170px_minmax(0,1fr)] gap-2">
           <div className="relative min-w-0">
@@ -1087,40 +1098,6 @@ export function MapView({
               </optgroup>
             ))}
           </select>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={openReportModal}
-            className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
-          >
-            <MapPinPlus className="w-4 h-4 text-sky-400" />
-            <span>{t.community.addPointBtn}</span>
-            {communityCount > 0 && (
-              <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-sky-200">
-                {communityCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={fitToRoute}
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Maximize2 className="w-3.5 h-3.5 text-[#FF5500]" />
-            <span>{t.fitRoute}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={centerOnUser}
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-surface ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Crosshair className="w-4 h-4 text-sky-400" />
-            <span>{t.centerOnMe}</span>
-          </button>
         </div>
 
         {/* Corridor Variations Bar on Map */}
@@ -1166,7 +1143,7 @@ export function MapView({
           <button
             type="button"
             onClick={() => setReportToast(null)}
-            aria-label="Close"
+            aria-label={tSafety.dismiss}
             className="text-emerald-300 hover:text-white cursor-pointer p-1"
           >
             <X className="w-4 h-4" />
@@ -1180,7 +1157,7 @@ export function MapView({
           <button
             type="button"
             onClick={() => setFallbackNotice(null)}
-            aria-label="Close"
+            aria-label={tSafety.dismiss}
             className="text-amber-300 hover:text-white cursor-pointer p-1"
           >
             <X className="w-4 h-4" />
@@ -1242,8 +1219,29 @@ export function MapView({
       )}
 
       {/* Map container */}
-      <div className="relative h-[430px] sm:h-[500px] lg:h-[calc(100dvh-14rem)] lg:min-h-[500px] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#0B1219]">
+      <div className="relative h-[max(20rem,calc(100svh-19.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] lg:h-[max(31rem,calc(100svh-18rem))] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#0B1219]">
         <div ref={mapContainerRef} className="w-full h-full" />
+
+        <div className="on-dark absolute right-2.5 top-[142px] flex flex-col overflow-hidden rounded bg-surface/90 ring-1 ring-white/[0.1] shadow-lg">
+          <button
+            type="button"
+            onClick={centerOnUser}
+            aria-label={t.centerOnMe}
+            title={t.centerOnMe}
+            className="grid h-11 w-10 cursor-pointer place-items-center text-sky-400 hover:bg-white/10"
+          >
+            <Crosshair className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={fitToRoute}
+            aria-label={t.fitRoute}
+            title={t.fitRoute}
+            className="grid h-11 w-10 cursor-pointer place-items-center border-t border-white/[0.1] text-[#ff7a33] hover:bg-white/10"
+          >
+            <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
+          </button>
+        </div>
 
         {/* Translucent Glass Layer Filter Chips */}
         <div className="on-dark absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[76%]">
@@ -1294,7 +1292,7 @@ export function MapView({
         {!pickMode && (
           <div
             role="group"
-            aria-label="Basemap"
+            aria-label={t.basemapLabel}
             className="on-dark absolute bottom-3 left-2.5 inline-flex rounded-xl bg-canvas/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-xs font-medium shadow-lg"
           >
             <button
@@ -1348,7 +1346,73 @@ export function MapView({
       </div>
 
       {/* GPS & Backtrack Deck */}
-      <div className="surface-card p-4 space-y-3">
+      <div className="surface-card p-3 sm:p-4 space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={onToggleTracking}
+            className={`btn-tactile flex-1 sm:flex-none sm:min-w-56 min-h-11 rounded-xl px-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+              isTracking
+                ? 'on-dark bg-[#FF3B30] hover:bg-[#e5352b] text-white'
+                : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+            }`}
+          >
+            {isTracking ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isTracking ? t.stopTracking : t.startTracking}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openReportModal}
+            className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
+          >
+            <MapPinPlus className="w-4 h-4 text-sky-400" aria-hidden="true" />
+            <span>{t.community.addPointBtn}</span>
+            {communityCount > 0 && (
+              <span className="rounded-full bg-sky-400/20 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-sky-200">
+                {communityCount}
+              </span>
+            )}
+          </button>
+
+          {breadcrumbs.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void clearTrack()}
+              className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-slate-400" />
+              <span>{t.clearTrack}</span>
+            </button>
+          )}
+
+          {breadcrumbs.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => void handleExportGpx()}
+              className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              {gpxSaved ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-sky-400" />
+              )}
+              <span>{gpxSaved ? t.gpxSaved : t.exportGpx}</span>
+            </button>
+          )}
+
+          {canShareTrack && (
+            <button
+              type="button"
+              onClick={handleShareTrack}
+              className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-sky-400" />
+              <span>{t.shareTrack}</span>
+            </button>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="text-slate-300">
             {gpsFix ? (
@@ -1409,56 +1473,6 @@ export function MapView({
             </div>
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onToggleTracking}
-            className={`btn-tactile flex-1 min-h-11 rounded-xl px-4 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
-              isTracking
-                ? 'on-dark bg-[#FF3B30] hover:bg-[#e5352b] text-white'
-                : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-            }`}
-          >
-            {isTracking ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isTracking ? t.stopTracking : t.startTracking}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void clearTrack()}
-            className="btn-tactile hover-surface min-h-11 rounded-xl bg-white/[0.05] ring-1 ring-inset ring-white/[0.09] px-3 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>{t.clearTrack}</span>
-          </button>
-
-          {breadcrumbs.length >= 2 && (
-            <button
-              type="button"
-              onClick={() => void handleExportGpx()}
-              className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
-            >
-              {gpxSaved ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <Download className="w-3.5 h-3.5 text-sky-400" />
-              )}
-              <span>{gpxSaved ? t.gpxSaved : t.exportGpx}</span>
-            </button>
-          )}
-
-          {canShareTrack && (
-            <button
-              type="button"
-              onClick={handleShareTrack}
-              className="btn-tactile min-h-11 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 ring-1 ring-inset ring-sky-400/30 px-3 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Share2 className="w-3.5 h-3.5 text-sky-400" />
-              <span>{t.shareTrack}</span>
-            </button>
-          )}
-        </div>
 
         <button
           type="button"

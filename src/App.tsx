@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useS
 import { BatteryLow, BookOpen, Footprints, Clock, Map as MapIcon, Mountain, Navigation, Share, ShieldAlert, Sunset, X } from 'lucide-react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { DisclaimerModal } from './components/DisclaimerModal';
+import { useTabHistory } from './hooks/useTabHistory';
 import { LanguageSwitch } from './components/LanguageSwitch';
 import { HoldSosButton } from './components/HoldSosButton';
 import {
@@ -74,8 +75,6 @@ import {
 } from './utils/reports';
 import { installHintKind, type InstallHintKind } from './utils/platform';
 
-type ActiveTab = 'routes' | 'map' | 'timer' | 'guides';
-
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -114,7 +113,7 @@ export function App() {
   const [disclaimerAccepted, setDisclaimerAccepted] = useState<boolean>(
     () => localStorage.getItem(DISCLAIMER_KEY) === '1'
   );
-  const [activeTab, setActiveTab] = useState<ActiveTab>('routes');
+  const { tab: activeTab, openTab, replaceTab } = useTabHistory();
   const [customRoutes, setCustomRoutes] = useState<MountainRoute[]>([]);
   const [verifiedReports, setVerifiedReports] = useState<CommunityReportRecord[]>([]);
   const [pendingReports, setPendingReports] = useState<PendingReportRecord[]>([]);
@@ -460,7 +459,12 @@ export function App() {
 
   useEffect(() => {
     localStorage.setItem(LANG_KEY, lang);
+    document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    document.title = activeTab === 'routes' ? `${t.appName} — ${t.pageTitle}` : `${t.tabs[activeTab]} — ${t.appName}`;
+  }, [activeTab, t]);
 
   useEffect(() => {
     const requestedRouteId = extractRouteIdFromUrl(window.location.hash, window.location.search);
@@ -469,8 +473,8 @@ export function App() {
     if (!match) return;
     handledDeepLinkRef.current = routeDeepLinkUrl;
     setSelectedRouteId(match.id);
-    setActiveTab('map');
-  }, [allRoutes, routeDeepLinkUrl]);
+    replaceTab('map');
+  }, [allRoutes, routeDeepLinkUrl, replaceTab]);
 
   const refreshActiveTimerFlag = useCallback(async () => {
     const count = await db.safetyTimers.where('status').equals('active').count();
@@ -800,32 +804,46 @@ export function App() {
       {/* Sticky Liquid Glass Header */}
       {/* The phone draws its clock in white over the page: keep a dark strip behind it. */}
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-[#080b0f]" />
+      <a
+        href="#main"
+        onClick={(e) => {
+          // The address keeps its hash: rescue and route links live there.
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-sky-500 focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-slate-950"
+      >
+        {t.skipToContent}
+      </a>
       <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-canvas/82 backdrop-blur-xl border-b border-white/[0.07]">
-        <div className="mx-auto max-w-2xl lg:max-w-[110rem] px-3 sm:px-3.5 lg:px-5 py-2.5 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="font-semibold text-sm sm:text-[15px] tracking-tight text-white truncate">
-                {t.appName}
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 shrink-0">
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isOnline ? 'bg-emerald-400' : 'bg-amber-400'
-                  }`}
-                />
-                <span className="hidden sm:inline">{isOnline ? t.online : t.offline}</span>
-              </span>
+        <div className="mx-auto max-w-2xl lg:max-w-[110rem] px-[12px] sm:px-3.5 lg:px-5 py-[10px] flex items-center justify-between gap-[8px]">
+          {/* With a large system font the name and the languages wrap; the SOS button always keeps its place. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-[8px] gap-y-[6px]">
+            <div className="min-w-[56px] flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="font-semibold text-sm sm:text-[15px] tracking-tight text-white truncate">
+                  {t.appName}
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isOnline ? 'bg-emerald-400' : 'bg-amber-400'
+                    }`}
+                  />
+                  <span className="hidden sm:inline">{isOnline ? t.online : t.offline}</span>
+                </span>
+              </div>
+              <div className="text-xs text-slate-400 truncate">
+                <span className="sm:hidden">{isOnline ? t.online : t.offline}</span>
+                <span className="hidden sm:inline">{t.appSubtitle}</span>
+              </div>
             </div>
-            <div className="text-xs text-slate-400 truncate">
-              <span className="sm:hidden">{isOnline ? t.online : t.offline}</span>
-              <span className="hidden sm:inline">{t.appSubtitle}</span>
-            </div>
+
+            <LanguageSwitch lang={lang} onChange={setLang} />
           </div>
 
-          <div className="flex items-center gap-1.5 max-[359px]:gap-1 sm:gap-2 shrink-0">
-            <LanguageSwitch lang={lang} onChange={setLang} />
-
+          <div className="shrink-0">
             <HoldSosButton
               label={t.sosHoldLabel}
               shortLabel={t.sosHoldShort}
@@ -901,7 +919,7 @@ export function App() {
               {safetyBanner.key === 'off-trail' && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab('map')}
+                  onClick={() => openTab('map')}
                   className="btn-tactile min-h-9 rounded-lg bg-white/10 hover:bg-white/15 px-2.5 text-xs font-semibold text-white cursor-pointer"
                 >
                   {t.safety.openMap}
@@ -922,6 +940,8 @@ export function App() {
 
       {/* Main Content */}
       <main
+        id="main"
+        tabIndex={-1}
         className={`flex-1 mx-auto w-full max-w-2xl px-3.5 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-4 ${
           activeTab === 'routes' ? 'lg:max-w-[110rem] lg:px-5' : activeTab === 'map' ? 'lg:max-w-6xl' : ''
         }`}
@@ -938,11 +958,11 @@ export function App() {
             selectedRouteId={selectedRouteId}
             onSelectRouteAndOpenMap={(id) => {
               setSelectedRouteId(id);
-              setActiveTab('map');
+              openTab('map');
             }}
             onSelectRouteAndStartTimer={(id) => {
               setSelectedRouteId(id);
-              setActiveTab('timer');
+              openTab('timer');
             }}
             onImportCustomRoutes={handleImportCustomRoutes}
             onDeleteCustomRoute={handleDeleteCustomRoute}
@@ -1056,8 +1076,8 @@ export function App() {
                 key={id}
                 type="button"
                 aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveTab(id)}
-                className={`btn-tactile relative min-h-[56px] lg:min-h-[65px] flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer ${
+                onClick={() => openTab(id)}
+                className={`btn-tactile relative min-h-[56px] lg:min-h-[65px] flex flex-col items-center justify-center gap-1 text-[length:min(0.8125rem,15px)] font-medium cursor-pointer ${
                   active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
