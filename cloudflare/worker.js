@@ -1733,13 +1733,17 @@ async function handlePatchSession(request, env, ctx, sessionId) {
   const nextAlt =
     typeof body.lastAlt === 'number' && Number.isFinite(body.lastAlt) ? body.lastAlt : row.last_alt;
   const now = Date.now();
+  // Only what the phone sent is written: the cron or the bot may have changed the status since the row
+  // was read, and a position update must not put 'active' back over 'overdue' or 'checked_in'.
+  const sentStatus = allowedStatuses.has(body.status) ? body.status : null;
+  const sentDeadline = Number.isFinite(body.deadlineAt) ? body.deadlineAt : null;
 
   await env.DB.prepare(
     `UPDATE safety_sessions
-     SET status = ?, deadline_at = ?, last_lat = ?, last_lon = ?, last_alt = ?, last_updated_at = ?
+     SET status = COALESCE(?, status), deadline_at = COALESCE(?, deadline_at), last_lat = ?, last_lon = ?, last_alt = ?, last_updated_at = ?
      WHERE id = ?`
   )
-    .bind(nextStatus, nextDeadline, nextLat, nextLon, nextAlt, now, sessionId)
+    .bind(sentStatus, sentDeadline, nextLat, nextLon, nextAlt, now, sessionId)
     .run();
   if (nextStatus === 'checked_in' && row.status !== 'checked_in') await bumpCount(env.DB, 'timer_checked_in', now);
 
@@ -3000,16 +3004,20 @@ export const ALARM_RETRY_WINDOW_MS = 6 * 3600 * 1000;
 /**
  * Alarms Telegram refused or never answered: sent again to each chat that has not got one yet.
  * Without this, a short Telegram outage at the deadline meant nobody was ever told.
+ * Only the current alarm counts (created_at >= alert_sent_at): a chat that got the alarm before the
+ * hiker extended the deadline still has to get the next one.
  */
 async function retryFailedAlarms(env, now, appBaseUrl) {
   if (!env.TELEGRAM_BOT_TOKEN) return 0;
   const { results } = await env.DB.prepare(
     `SELECT DISTINCT s.* FROM safety_sessions s
      JOIN rescue_alerts f ON f.session_id = s.id AND f.channel = 'telegram' AND f.status = 'telegram_failed'
+       AND f.created_at >= s.alert_sent_at
      WHERE s.status = 'overdue' AND s.alert_sent_at > ?
        AND NOT EXISTS (
          SELECT 1 FROM rescue_alerts ok
          WHERE ok.session_id = s.id AND ok.channel = 'telegram' AND ok.status = 'sent' AND ok.recipient = f.recipient
+           AND ok.created_at >= s.alert_sent_at
        )
      LIMIT 25`
   )
@@ -3020,17 +3028,19 @@ async function retryFailedAlarms(env, now, appBaseUrl) {
   for (const row of results ?? []) {
     const { results: failed } = await env.DB.prepare(
       `SELECT DISTINCT recipient FROM rescue_alerts
-       WHERE session_id = ? AND channel = 'telegram' AND status = 'telegram_failed'
+       WHERE session_id = ? AND channel = 'telegram' AND status = 'telegram_failed' AND created_at >= ?
          AND recipient NOT IN (
-           SELECT recipient FROM rescue_alerts WHERE session_id = ? AND channel = 'telegram' AND status = 'sent'
+           SELECT recipient FROM rescue_alerts
+           WHERE session_id = ? AND channel = 'telegram' AND status = 'sent' AND created_at >= ?
          )`
     )
-      .bind(row.id, row.id)
+      .bind(row.id, row.alert_sent_at, row.id, row.alert_sent_at)
       .all();
     const { results: earlier } = await env.DB.prepare(
-      `SELECT 1 FROM rescue_alerts WHERE session_id = ? AND channel = 'telegram' AND status = 'sent' LIMIT 1`
+      `SELECT 1 FROM rescue_alerts
+       WHERE session_id = ? AND channel = 'telegram' AND status = 'sent' AND created_at >= ? LIMIT 1`
     )
-      .bind(row.id)
+      .bind(row.id, row.alert_sent_at)
       .all();
     const firstDelivery = !earlier?.length;
 
