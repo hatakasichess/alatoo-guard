@@ -2,6 +2,10 @@
 // someone does, the alarm is repeated every 30 minutes, at most 3 times (people asleep, sound off).
 // Only chats that actually received the alarm (rescue_alerts, status 'sent') get repeats and can
 // press the button.
+//
+// A session can raise more than one alarm: the hiker extends the deadline after the first one and is
+// late again. safety_sessions.alert_sent_at is when the current alarm fired. Everything recorded
+// before it (rescue_alerts, the follow-up row) belongs to an earlier alarm and must not affect this one.
 
 export const REPEAT_EVERY_MS = 30 * 60 * 1000;
 export const MAX_REPEATS = 3;
@@ -62,21 +66,32 @@ export async function ensureFollowupTable(db) {
     .run();
 }
 
-/** Called right after the alarm went out to at least one chat. */
+/**
+ * Called when the alarm has reached at least one chat. Does nothing if the current alarm already has
+ * its follow-up (a late delivery to one more chat keeps the answer and the repeat count); a row left
+ * by an earlier alarm starts over.
+ */
 export async function startFollowup(db, sessionId, nowMs) {
   await ensureFollowupTable(db);
   await db
-    .prepare('INSERT OR IGNORE INTO alarm_followups (session_id, repeats, last_sent_at) VALUES (?, 0, ?)')
+    .prepare(
+      `INSERT INTO alarm_followups (session_id, repeats, last_sent_at) VALUES (?, 0, ?)
+       ON CONFLICT(session_id) DO UPDATE SET
+         repeats = 0, last_sent_at = excluded.last_sent_at, acked_by = NULL, acked_name = NULL, acked_at = NULL
+       WHERE alarm_followups.last_sent_at <
+         (SELECT COALESCE(s.alert_sent_at, 0) FROM safety_sessions s WHERE s.id = alarm_followups.session_id)`
+    )
     .bind(sessionId, nowMs)
     .run();
 }
 
-/** Chats that received the alarm for this session. */
+/** Chats that received the session's current alarm. */
 export async function alarmRecipients(db, sessionId) {
   const { results } = await db
     .prepare(
-      `SELECT DISTINCT recipient FROM rescue_alerts
-       WHERE session_id = ? AND channel = 'telegram' AND status = 'sent'`
+      `SELECT DISTINCT a.recipient FROM rescue_alerts a JOIN safety_sessions s ON s.id = a.session_id
+       WHERE a.session_id = ? AND a.channel = 'telegram' AND a.status = 'sent'
+         AND a.created_at >= COALESCE(s.alert_sent_at, 0)`
     )
     .bind(sessionId)
     .all();
@@ -97,6 +112,8 @@ export async function acknowledgeAlarm(db, rescueToken, chatId, name, nowMs) {
   const recipients = await alarmRecipients(db, session.id);
   if (!recipients.includes(String(chatId))) return { result: 'not_recipient' };
   if (session.status !== 'overdue') return { result: 'not_active' };
+  // The tap can come before the cron run that sent the alarm has recorded its follow-up.
+  await startFollowup(db, session.id, nowMs);
   const res = await db
     .prepare(
       `UPDATE alarm_followups SET acked_by = ?, acked_name = ?, acked_at = ?
@@ -118,6 +135,7 @@ export async function sendAlarmRepeats(db, nowMs, send) {
     .prepare(
       `SELECT s.*, f.repeats FROM alarm_followups f JOIN safety_sessions s ON s.id = f.session_id
        WHERE f.acked_by IS NULL AND f.repeats < ? AND f.last_sent_at <= ? AND s.status = 'overdue'
+         AND f.last_sent_at >= COALESCE(s.alert_sent_at, 0)
        LIMIT 25`
     )
     .bind(MAX_REPEATS, nowMs - REPEAT_EVERY_MS)
