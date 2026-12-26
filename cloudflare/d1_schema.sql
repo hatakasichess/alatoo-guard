@@ -152,6 +152,17 @@ CREATE TABLE IF NOT EXISTS alarm_followups (
   acked_at INTEGER
 );
 
+-- "I am back" / "cancelled" messages Telegram did not take; the cron sends them again (cloudflare/endNotices.js).
+CREATE TABLE IF NOT EXISTS end_notices (
+  session_id TEXT NOT NULL,
+  chat_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  via_group INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  last_try_at INTEGER NOT NULL,
+  PRIMARY KEY (session_id, chat_id)
+);
+
 -- Guide checks of routes (cloudflare/routeChecks.js). The contact is erased once the check is decided.
 CREATE TABLE IF NOT EXISTS route_checks (
   id TEXT PRIMARY KEY,
