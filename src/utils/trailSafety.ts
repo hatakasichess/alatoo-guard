@@ -62,10 +62,18 @@ export function nextOffTrailState(
 export interface TrackProgress {
   /** Metres along the track from its start to the point nearest to the user. */
   alongM: number;
+  /**
+   * The same place on the LAST pass of the track. Differs from alongM where a recorded track comes
+   * back along the trail it went out on. Missing: the track passes here once.
+   */
+  lastPassM?: number;
   totalM: number;
   /** Straight-line distance from the user to the track. */
   offsetM: number;
 }
+
+/** Two passes of the same trail differ by GPS error; different trails lie further apart than this. */
+const SAME_TRAIL_M = 40;
 
 /** Where along the track the user is (nearest segment, measured from the start). */
 export function trackProgress(point: { lat: number; lon: number }, polyline: [number, number][]): TrackProgress {
@@ -101,14 +109,43 @@ export function trackProgress(point: { lat: number; lon: number }, polyline: [nu
     if (distSq < best.distSq) best = { distSq, index: i, t };
   }
   const segLen = cumulative[best.index + 1] - cumulative[best.index];
+  const alongM = cumulative[best.index] + segLen * best.t;
+
+  // Other passes are looked for around the nearest point of the track, not around the user: someone
+  // standing between the two sides of a loop is still on one side only.
+  const [aLon, aLat] = polyline[best.index];
+  const [bLon, bLat] = polyline[best.index + 1];
+  const [hx, hy] = toXY(aLon + (bLon - aLon) * best.t, aLat + (bLat - aLat) * best.t);
+  let lastPassM = alongM;
+  let passDist = Infinity; // closest approach within the current pass; Infinity between passes
+  for (let i = best.index + 1; i < polyline.length - 1; i++) {
+    const [ax, ay] = toXY(polyline[i][0], polyline[i][1]);
+    const [bx, by] = toXY(polyline[i + 1][0], polyline[i + 1][1]);
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    const t = lenSq > 0 ? Math.max(0, Math.min(1, ((hx - ax) * dx + (hy - ay) * dy) / lenSq)) : 0;
+    const dist = Math.hypot(ax + t * dx - hx, ay + t * dy - hy);
+    if (dist > SAME_TRAIL_M) {
+      passDist = Infinity;
+    } else if (dist < passDist) {
+      passDist = dist;
+      lastPassM = cumulative[i] + (cumulative[i + 1] - cumulative[i]) * t;
+    }
+  }
+
   return {
-    alongM: cumulative[best.index] + segLen * best.t,
+    alongM,
+    lastPassM,
     totalM,
     offsetM: Math.sqrt(best.distSq)
   };
 }
 
-/** Start and finish within 300 m: a loop, so the way back is "forward to the finish". */
+/**
+ * Start and finish within 300 m: the track ends where it began, so the way back is "forward to the
+ * finish". True for real loops and for recorded out-and-back hikes.
+ */
 export function isLoopTrack(polyline: [number, number][]): boolean {
   if (polyline.length < 3) return false;
   const [lonA, latA] = polyline[0];
@@ -119,7 +156,9 @@ export function isLoopTrack(polyline: [number, number][]): boolean {
 /**
  * Hours needed to get back to the trailhead from the current position.
  * Out-and-back: the descent takes ~45% of the route time (same rule as the route card's
- * turn-back time), scaled by how far along the track the user is. Loop: the rest of the loop.
+ * turn-back time), scaled by how far along the track the user is. Loop: the rest of the loop, counted
+ * from the last time the track passes here, so a trail walked both ways is not walked to the far end
+ * and back again.
  */
 export function estimateReturnHours(
   progress: TrackProgress,
@@ -127,7 +166,8 @@ export function estimateReturnHours(
   loop: boolean
 ): number {
   if (progress.totalM <= 0) return 0;
-  const fraction = Math.min(1, Math.max(0, progress.alongM / progress.totalM));
+  const alongM = loop ? (progress.lastPassM ?? progress.alongM) : progress.alongM;
+  const fraction = Math.min(1, Math.max(0, alongM / progress.totalM));
   const hours = loop ? (1 - fraction) * estimatedHours : fraction * Math.max(1.5, estimatedHours * 0.45);
   // getting back onto the track from where the user is: ~3 km/h on rough ground
   return hours + progress.offsetM / 3000;
