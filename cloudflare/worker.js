@@ -44,6 +44,7 @@ import {
   sendHikerReminders,
   watchedSessionsWhere
 } from './timerPeople.js';
+import { retryEndNotices, sendOrQueueEndNotice } from './endNotices.js';
 import {
   FOLLOWUP_I18N,
   acknowledgeAlarm,
@@ -1643,6 +1644,23 @@ async function handleHikerLink(request, env, sessionId) {
   return jsonResponse(request, { ok: true, code: await hikerLinkCode(env.DB, sessionId) });
 }
 
+/** "I am back" or "hike cancelled" to one chat; resolves to { ok, blocked }. */
+async function sendEndNotice(env, row, { chatId, viaGroup, status }) {
+  const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
+  const loc = BOT_I18N[await getSubscriberLang(env.DB, chatId, row.lang)];
+  // A group member's relatives know the organizer by first name only and get no rescue page.
+  const name = viaGroup ? firstName(row.hiker_name) : row.hiker_name;
+  const back = status === 'checked_in';
+  const msg = [
+    back ? loc.sessionCheckedInTitle : loc.sessionCancelledTitle,
+    back ? loc.sessionCheckedInBody(name) : loc.sessionCancelledBody(name),
+    `${loc.routeLabel} ${escapeHtml(resolveRouteLabel(row.route_id, row.route_name))}`,
+    '',
+    loc.planOwnHikeInvite(`${appBaseUrl.replace(/\/+$/, '')}/?ref=contact`)
+  ].join('\n');
+  return sendTelegramMessageResult(env.TELEGRAM_BOT_TOKEN, chatId, msg);
+}
+
 /**
  * Tells everyone watching a timer that the hiker checked in, cancelled or extended the deadline.
  * Used by the app (PATCH) and by the hiker's buttons in the bot.
@@ -1650,32 +1668,19 @@ async function handleHikerLink(request, env, sessionId) {
 async function notifySessionChange(env, ctx, row, nextStatus, nextDeadline) {
   if (!env.TELEGRAM_BOT_TOKEN) return;
   const appBaseUrl = env.APP_BASE_URL || 'https://alatoo-guard.pages.dev';
-  const contactUrl = `${appBaseUrl.replace(/\/+$/, '')}/?ref=contact`;
   const routeLabel = resolveRouteLabel(row.route_id, row.route_name);
+  const ended = (nextStatus === 'checked_in' || nextStatus === 'cancelled') && row.status !== nextStatus;
   for (const { chatId, viaGroup } of await listWatcherEntries(env.DB, row)) {
+    if (ended) {
+      const notice = { sessionId: row.id, chatId, viaGroup, status: nextStatus };
+      ctx.waitUntil(sendOrQueueEndNotice(env.DB, notice, Date.now(), () => sendEndNotice(env, row, notice)));
+      continue;
+    }
     const recipientLang = await getSubscriberLang(env.DB, chatId, row.lang);
     const loc = BOT_I18N[recipientLang];
     // A group member's relatives know the organizer by first name only and get no rescue page.
     const name = viaGroup ? firstName(row.hiker_name) : row.hiker_name;
-    if (nextStatus === 'checked_in' && row.status !== 'checked_in') {
-      const msg = [
-        loc.sessionCheckedInTitle,
-        loc.sessionCheckedInBody(name),
-        `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
-        '',
-        loc.planOwnHikeInvite(contactUrl)
-      ].join('\n');
-      ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, msg));
-    } else if (nextStatus === 'cancelled' && row.status !== 'cancelled') {
-      const msg = [
-        loc.sessionCancelledTitle,
-        loc.sessionCancelledBody(name),
-        `${loc.routeLabel} ${escapeHtml(routeLabel)}`,
-        '',
-        loc.planOwnHikeInvite(contactUrl)
-      ].join('\n');
-      ctx.waitUntil(sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, msg));
-    } else if (nextStatus === 'active' && nextDeadline > Number(row.deadline_at) + 60000) {
+    if (nextStatus === 'active' && nextDeadline > Number(row.deadline_at) + 60000) {
       const msg = [
         loc.sessionExtendedTitle,
         `${viaGroup ? loc.organizerLabel : loc.hikerLabel} ${escapeHtml(name)}`,
@@ -3339,9 +3344,12 @@ export default {
     );
     ctx.waitUntil(
       sendHikerReminders(env, Date.now(), (chatId, html, markup) =>
-        sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html, markup)
+        sendTelegramMessageResult(env.TELEGRAM_BOT_TOKEN, chatId, html, markup)
       ).catch(() => 0)
     );
+    if (env.TELEGRAM_BOT_TOKEN) {
+      ctx.waitUntil(retryEndNotices(env.DB, Date.now(), (row, notice) => sendEndNotice(env, row, notice)).catch(() => 0));
+    }
     ctx.waitUntil(
       maybeSendWeeklySummary(env, Date.now(), (chatId, html) =>
         sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, chatId, html)

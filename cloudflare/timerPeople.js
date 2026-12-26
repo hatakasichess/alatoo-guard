@@ -166,14 +166,27 @@ export function extendedDeadline(deadlineAt, nowMs) {
 const hhmm = (ms) =>
   new Date(ms + 6 * 3600 * 1000).toISOString().slice(11, 16);
 
+/** 1 минута, 2 минуты, 5 минут, 11 минут, 21 минута */
+function ruMinutes(n) {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 14) return 'минут';
+  return n % 10 === 1 ? 'минута' : n % 10 >= 2 && n % 10 <= 4 ? 'минуты' : 'минут';
+}
+
+/** A reminder sent on time says 30 (the cron runs every 2 minutes); one delayed by an outage says what is left. */
+function minutesLeft(deadlineAt, nowMs) {
+  const left = Math.max(1, Math.floor((Number(deadlineAt) - nowMs) / 60_000));
+  return left >= 28 ? 30 : left;
+}
+
 export const HIKER_I18N = {
   ky: {
     btnBack: '✅ Мен кайттым',
     btnExtend: '⏱ +1 саат',
     linked: (route, deadline) =>
       `✅ <b>Туташты.</b> «${route}» таймери: мөөнөт ${hhmm(deadline)}. Мөөнөткө 30 мүнөт калганда эскертем, ошондо ушул жерден белги берсеңиз же убакытты узартсаңыз болот.`,
-    reminder: (deadline) =>
-      `⏰ <b>Мөөнөткө 30 мүнөт калды.</b> ${hhmm(deadline)} чейин белги бербесеңиз, жакындарыңызга тревога кетет.`,
+    reminder: (deadline, minutes) =>
+      `⏰ <b>Мөөнөткө ${minutes} мүнөт калды.</b> ${hhmm(deadline)} чейин белги бербесеңиз, жакындарыңызга тревога кетет.`,
     overdueSent: '🚨 <b>Мөөнөт өттү, жакындарыңызга тревога жөнөтүлдү.</b> Баары жакшы болсо, «Мен кайттым» баскычын басыңыз: аларга кабар барат.',
     overdueNobody: '🚨 <b>Мөөнөт өттү, бирок тревоганы алчу эч ким жок</b>: жакыныңыз ботту туташтырган эмес. Жардам керек болсо, 112ге чалыңыз.',
     doneBack: '✅ Белгиленди: сиз кайттыңыз. Жакындарыңызга кабар жөнөтүлдү.',
@@ -187,8 +200,8 @@ export const HIKER_I18N = {
     btnExtend: '⏱ +1 час',
     linked: (route, deadline) =>
       `✅ <b>Подключено.</b> Таймер «${route}», срок ${hhmm(deadline)}. За 30 минут до срока я напомню, и отсюда можно будет отметиться или продлить время.`,
-    reminder: (deadline) =>
-      `⏰ <b>До срока 30 минут.</b> Если не отметитесь до ${hhmm(deadline)}, близким уйдёт тревога.`,
+    reminder: (deadline, minutes) =>
+      `⏰ <b>До срока ${minutes} ${ruMinutes(minutes)}.</b> Если не отметитесь до ${hhmm(deadline)}, близким уйдёт тревога.`,
     overdueSent: '🚨 <b>Срок прошёл, близким отправлена тревога.</b> Если всё хорошо, нажмите «Я вернулся»: им придёт отбой.',
     overdueNobody: '🚨 <b>Срок прошёл, но тревогу получить некому</b>: близкий не подключил бота. Если нужна помощь, звоните 112.',
     doneBack: '✅ Отмечено: вы вернулись. Близким отправлено сообщение.',
@@ -202,8 +215,8 @@ export const HIKER_I18N = {
     btnExtend: '⏱ +1 hour',
     linked: (route, deadline) =>
       `✅ <b>Connected.</b> Timer "${route}", deadline ${hhmm(deadline)}. I will remind you 30 minutes before, and you can check in or extend from here.`,
-    reminder: (deadline) =>
-      `⏰ <b>30 minutes to your deadline.</b> If you do not check in by ${hhmm(deadline)}, your contacts get an alarm.`,
+    reminder: (deadline, minutes) =>
+      `⏰ <b>${minutes} ${minutes === 1 ? 'minute' : 'minutes'} to your deadline.</b> If you do not check in by ${hhmm(deadline)}, your contacts get an alarm.`,
     overdueSent: '🚨 <b>Your deadline passed and your contacts got an alarm.</b> If you are fine, tap "I am back" and they will be told.',
     overdueNobody: '🚨 <b>Your deadline passed, but nobody can receive the alarm</b>: your contact has not connected the bot. If you need help, call 112.',
     doneBack: '✅ Done: you are back. Your contacts have been told.',
@@ -223,7 +236,8 @@ export function hikerKeyboard(lang, code, withExtend = true) {
 
 /**
  * Cron: reminds each connected hiker once per deadline, 30 minutes before it. Extending the
- * deadline makes a new reminder due.
+ * deadline makes a new reminder due. If Telegram fails, the next runs try again until the deadline.
+ * `send(chatId, html, markup)` resolves to { ok, blocked }.
  */
 export async function sendHikerReminders(env, nowMs, send) {
   await ensurePeopleTables(env.DB);
@@ -239,11 +253,26 @@ export async function sendHikerReminders(env, nowMs, send) {
     .all();
   let sent = 0;
   for (const r of results ?? []) {
-    await env.DB.prepare('UPDATE session_hikers SET reminded_deadline = ? WHERE session_id = ?')
-      .bind(r.deadline_at, r.session_id)
+    // Claimed before sending, so two overlapping cron runs do not both send it.
+    const claim = await env.DB.prepare(
+      `UPDATE session_hikers SET reminded_deadline = ?
+       WHERE session_id = ? AND (reminded_deadline IS NULL OR reminded_deadline != ?)`
+    )
+      .bind(r.deadline_at, r.session_id, r.deadline_at)
       .run();
+    if (!claim.meta?.changes) continue;
     const lang = HIKER_I18N[r.lang] ? r.lang : 'ru';
-    if (await send(r.chat_id, HIKER_I18N[lang].reminder(Number(r.deadline_at)), hikerKeyboard(lang, r.link_code))) sent++;
+    const res = await send(
+      r.chat_id,
+      HIKER_I18N[lang].reminder(Number(r.deadline_at), minutesLeft(r.deadline_at, nowMs)),
+      hikerKeyboard(lang, r.link_code)
+    );
+    if (res.ok) sent++;
+    else if (!res.blocked) {
+      await env.DB.prepare('UPDATE session_hikers SET reminded_deadline = NULL WHERE session_id = ? AND reminded_deadline = ?')
+        .bind(r.session_id, r.deadline_at)
+        .run();
+    }
   }
   return sent;
 }
