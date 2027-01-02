@@ -31,6 +31,16 @@ export async function openRoute(page: Page, name = 'Ала-Арча — Водо
   return card;
 }
 
+/**
+ * 9:00 in Bishkek today, for tests that run into the "time to turn back" banner: after sunset it is
+ * the one shown, so they would fail every evening. Call before opening the app.
+ */
+export async function morning(page: Page) {
+  const time = new Date(Date.now() + 6 * 3600_000);
+  time.setUTCHours(3, 0, 0, 0);
+  await page.clock.install({ time });
+}
+
 export async function grantGps(context: BrowserContext, position = ON_TRACK) {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation(position);

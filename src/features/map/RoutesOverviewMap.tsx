@@ -7,13 +7,17 @@ import { buildKgGazetteerGeoJSON } from '../../data/kgMapLabels';
 import type { MountainRoute } from '../../data/routes';
 import { computeTightRouteBounds, type Language } from '../../utils/geo';
 import { splitByTrail } from '../../utils/noTrail';
+import { createMap } from './createMap';
 import { mapLocale, relabelMap } from './mapLabels';
+import { MapUnavailable } from './MapUnavailable';
 import { applyMapLanguage, buildMapStyle } from './mapStyle';
 
 interface RoutesOverviewMapProps {
   routes: MountainRoute[];
   lang: Language;
   label: string;
+  /** Shown in place of the map on a device that cannot draw it. */
+  noMap: { title: string; body: string };
   /** The route whose details are open in the list: the map flies to it. */
   openId: string | null;
   hoverId: string | null;
@@ -55,11 +59,12 @@ function boundsOf(routes: MountainRoute[]): [number, number, number, number] {
 }
 
 /** All routes of the list on one map, beside it on a wide screen. The list gives the same choice by keyboard. */
-export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHover, onPick }: RoutesOverviewMapProps) {
+export function RoutesOverviewMap({ routes, lang, label, noMap, openId, hoverId, onHover, onPick }: RoutesOverviewMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const data = useMemo(() => toGeoJSON(routes), [routes]);
   const callbacks = useRef({ onHover, onPick });
   useEffect(() => {
@@ -141,7 +146,7 @@ export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHove
       }
     );
 
-    const map = new maplibregl.Map({
+    const map = createMap({
       container,
       locale: mapLocale(lang),
       style,
@@ -151,6 +156,10 @@ export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHove
       maxZoom: 17,
       attributionControl: false
     });
+    if (!map) {
+      setFailed(true);
+      return;
+    }
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 
@@ -237,5 +246,10 @@ export function RoutesOverviewMap({ routes, lang, label, openId, hoverId, onHove
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, viewKey]);
 
-  return <div ref={containerRef} role="region" aria-label={label} className="h-full w-full" />;
+  return (
+    <>
+      <div ref={containerRef} role="region" aria-label={label} className={failed ? 'hidden' : 'h-full w-full'} />
+      {failed && <MapUnavailable {...noMap} />}
+    </>
+  );
 }
