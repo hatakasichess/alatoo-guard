@@ -30,7 +30,8 @@ interface ReportPointModalProps {
   t: TranslationDict['map'];
   initialCoords: { lat: number; lon: number; elevationM: number };
   initialDraft?: Partial<ReportDraftPayload>;
-  onRequestPickOnMap: (currentDraft: Partial<ReportDraftPayload>) => void;
+  /** null: there is no map to pick on. */
+  onRequestPickOnMap: ((currentDraft: Partial<ReportDraftPayload>) => void) | null;
   onUseGps: (() => { lat: number; lon: number; elevationM: number } | null) | null;
   onSubmit: (draft: ReportDraftPayload) => Promise<void>;
   onClose: () => void;
@@ -198,23 +199,25 @@ export function ReportPointModal({
                     <span>{c.useMyGpsBtn}</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    onRequestPickOnMap({
-                      type,
-                      elevationM: Number(elevationM) || initialCoords.elevationM,
-                      title,
-                      note,
-                      operatorInfo,
-                      authorName
-                    })
-                  }
-                  className="btn-tactile min-h-9 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 ring-1 ring-inset ring-sky-400/35 px-2.5 text-xs font-medium text-sky-200 flex items-center gap-1 cursor-pointer"
-                >
-                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                  <span>{c.pickOnMapBtn}</span>
-                </button>
+                {onRequestPickOnMap && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRequestPickOnMap({
+                        type,
+                        elevationM: Number(elevationM) || initialCoords.elevationM,
+                        title,
+                        note,
+                        operatorInfo,
+                        authorName
+                      })
+                    }
+                    className="btn-tactile min-h-9 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 ring-1 ring-inset ring-sky-400/35 px-2.5 text-xs font-medium text-sky-200 flex items-center gap-1 cursor-pointer"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-sky-400" />
+                    <span>{c.pickOnMapBtn}</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

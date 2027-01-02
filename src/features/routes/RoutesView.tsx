@@ -881,6 +881,7 @@ export function RoutesView({
               routes={shownRoutes}
               lang={lang}
               label={t.overviewMap}
+              noMap={{ title: TRANSLATIONS[lang].map.noMapTitle, body: TRANSLATIONS[lang].map.noMapBody }}
               openId={openRoute?.id ?? null}
               hoverId={hoverId}
               onHover={setHoverId}

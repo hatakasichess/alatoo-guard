@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { createMap } from './createMap';
 import { mapLocale, relabelMap } from './mapLabels';
+import { MapUnavailable, TrackSketch } from './MapUnavailable';
 import './mapControls.css';
 import {
   AlertTriangle,
@@ -226,6 +228,7 @@ export function MapView({
   const startMarkerRef = useRef<maplibregl.Marker | null>(null);
   const finishMarkerRef = useRef<maplibregl.Marker | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
 
   const [basemap, setBasemap] = useState<BasemapMode>(() => {
     try {
@@ -372,7 +375,7 @@ export function MapView({
     const initialBasemap = basemapRef.current;
     const gazetteerData = buildKgGazetteerGeoJSON(MOUNTAIN_ROUTES);
 
-    const map = new maplibregl.Map({
+    const map = createMap({
       container: containerEl,
       locale: mapLocale(langRef.current),
       bounds: initialBounds,
@@ -393,6 +396,10 @@ export function MapView({
         gazetteerData
       })
     });
+    if (!map) {
+      setMapFailed(true);
+      return;
+    }
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -1037,11 +1044,15 @@ export function MapView({
           t={t}
           initialCoords={draftCoords}
           initialDraft={modalDraft}
-          onRequestPickOnMap={(currentDraft) => {
-            setModalDraft(currentDraft);
-            setReportModalOpen(false);
-            setPickMode(true);
-          }}
+          onRequestPickOnMap={
+            mapFailed
+              ? null
+              : (currentDraft) => {
+                  setModalDraft(currentDraft);
+                  setReportModalOpen(false);
+                  setPickMode(true);
+                }
+          }
           onUseGps={
             gpsFix
               ? () => ({
@@ -1220,128 +1231,148 @@ export function MapView({
 
       {/* Map container */}
       <div className="relative h-[max(20rem,calc(100svh-19.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] lg:h-[max(31rem,calc(100svh-18rem))] w-full rounded-2xl overflow-hidden ring-1 ring-white/[0.08] bg-[#0B1219]">
-        <div ref={mapContainerRef} className="w-full h-full" />
+        <div ref={mapContainerRef} className={mapFailed ? 'hidden' : 'w-full h-full'} />
+        {mapFailed && (
+          <div className="on-dark h-full">
+            <MapUnavailable title={t.noMapTitle} body={`${t.noMapBody} ${t.noMapSketch}`}>
+              <TrackSketch
+                route={route}
+                user={
+                  gpsFix && trailMetrics && trailMetrics.distanceMeters <= MONITOR_RADIUS_M
+                    ? [gpsFix.lon, gpsFix.lat]
+                    : null
+                }
+                label={t.sketchLabel}
+              />
+            </MapUnavailable>
+          </div>
+        )}
 
-        <div className="on-dark absolute right-2.5 top-[142px] flex flex-col overflow-hidden rounded bg-surface/90 ring-1 ring-white/[0.1] shadow-lg">
-          <button
-            type="button"
-            onClick={centerOnUser}
-            aria-label={t.centerOnMe}
-            title={t.centerOnMe}
-            className="grid h-11 w-10 cursor-pointer place-items-center text-sky-400 hover:bg-white/10"
-          >
-            <Crosshair className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={fitToRoute}
-            aria-label={t.fitRoute}
-            title={t.fitRoute}
-            className="grid h-11 w-10 cursor-pointer place-items-center border-t border-white/[0.1] text-[#ff7a33] hover:bg-white/10"
-          >
-            <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Translucent Glass Layer Filter Chips */}
-        <div className="on-dark absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[76%]">
-          {(['signal', 'shelter', 'water', 'hazard'] as RescuePointType[]).map((type) => {
-            const active = visibleLayers[type];
-            return (
+        {/* Controls of the map: nothing to control without it */}
+        {!mapFailed && (
+          <>
+            <div className="on-dark absolute right-2.5 top-[142px] flex flex-col overflow-hidden rounded bg-surface/90 ring-1 ring-white/[0.1] shadow-lg">
               <button
-                key={type}
                 type="button"
-                aria-pressed={active}
-                onClick={() => setVisibleLayers((prev) => ({ ...prev, [type]: !prev[type] }))}
+                onClick={centerOnUser}
+                aria-label={t.centerOnMe}
+                title={t.centerOnMe}
+                className="grid h-11 w-10 cursor-pointer place-items-center text-sky-400 hover:bg-white/10"
+              >
+                <Crosshair className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={fitToRoute}
+                aria-label={t.fitRoute}
+                title={t.fitRoute}
+                className="grid h-11 w-10 cursor-pointer place-items-center border-t border-white/[0.1] text-[#ff7a33] hover:bg-white/10"
+              >
+                <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Translucent Glass Layer Filter Chips */}
+            <div className="on-dark absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 max-w-[76%]">
+              {(['signal', 'shelter', 'water', 'hazard'] as RescuePointType[]).map((type) => {
+                const active = visibleLayers[type];
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setVisibleLayers((prev) => ({ ...prev, [type]: !prev[type] }))}
+                    className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
+                      active
+                        ? 'bg-canvas/82 text-white ring-1 ring-white/[0.14]'
+                        : 'bg-canvas/55 text-slate-400 ring-1 ring-white/[0.05] opacity-75'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: LAYER_COLORS[type] }}
+                    />
+                    <span>{t.layers[type]}</span>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                aria-pressed={showPublicGpsTraces}
+                onClick={() => setShowPublicGpsTraces((v) => !v)}
                 className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
-                  active
-                    ? 'bg-canvas/82 text-white ring-1 ring-white/[0.14]'
-                    : 'bg-canvas/55 text-slate-400 ring-1 ring-white/[0.05] opacity-75'
+                  showPublicGpsTraces
+                    ? 'bg-canvas/86 text-cyan-200 ring-1 ring-cyan-400/50'
+                    : 'bg-canvas/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
                 }`}
               >
                 <span
                   aria-hidden="true"
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: LAYER_COLORS[type] }}
+                  style={{ backgroundColor: '#22D3EE' }}
                 />
-                <span>{t.layers[type]}</span>
+                <span>{t.publicGpsTracesChip}</span>
               </button>
-            );
-          })}
+            </div>
 
-          <button
-            type="button"
-            aria-pressed={showPublicGpsTraces}
-            onClick={() => setShowPublicGpsTraces((v) => !v)}
-            className={`btn-tactile tap-target min-h-8 rounded-full px-2.5 py-1 text-xs font-medium backdrop-blur-md flex items-center gap-1.5 cursor-pointer ${
-              showPublicGpsTraces
-                ? 'bg-canvas/86 text-cyan-200 ring-1 ring-cyan-400/50'
-                : 'bg-canvas/55 text-slate-400 ring-1 ring-white/[0.05] opacity-80'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: '#22D3EE' }}
-            />
-            <span>{t.publicGpsTracesChip}</span>
-          </button>
-        </div>
+            {/* Basemap segmented pill (Crisp / Topo) */}
+            {!pickMode && (
+              <div
+                role="group"
+                aria-label={t.basemapLabel}
+                className="on-dark absolute bottom-3 left-2.5 inline-flex rounded-xl bg-canvas/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-xs font-medium shadow-lg"
+              >
+                <button
+                  type="button"
+                  aria-pressed={basemap === 'clean'}
+                  onClick={() => {
+                    vectorErrorsRef.current = 0;
+                    if (typeof navigator === 'undefined' || navigator.onLine) {
+                      setVectorFallback(false);
+                    }
+                    setBasemap('clean');
+                  }}
+                  className={`btn-tactile tap-target min-h-8 px-3 rounded-lg cursor-pointer ${
+                    basemap === 'clean'
+                      ? 'bg-white text-slate-950 font-semibold'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {t.basemapClean}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={basemap === 'topo'}
+                  onClick={() => setBasemap('topo')}
+                  className={`btn-tactile tap-target min-h-8 px-3 rounded-lg cursor-pointer ${
+                    basemap === 'topo'
+                      ? 'bg-white text-slate-950 font-semibold'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {t.basemapTopo}
+                </button>
+              </div>
+            )}
 
-        {/* Basemap segmented pill (Crisp / Topo) */}
-        {!pickMode && (
-          <div
-            role="group"
-            aria-label={t.basemapLabel}
-            className="on-dark absolute bottom-3 left-2.5 inline-flex rounded-xl bg-canvas/85 backdrop-blur-md ring-1 ring-white/[0.12] p-0.5 text-xs font-medium shadow-lg"
-          >
-            <button
-              type="button"
-              aria-pressed={basemap === 'clean'}
-              onClick={() => {
-                vectorErrorsRef.current = 0;
-                if (typeof navigator === 'undefined' || navigator.onLine) {
-                  setVectorFallback(false);
-                }
-                setBasemap('clean');
-              }}
-              className={`btn-tactile tap-target min-h-8 px-3 rounded-lg cursor-pointer ${
-                basemap === 'clean'
-                  ? 'bg-white text-slate-950 font-semibold'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {t.basemapClean}
-            </button>
-            <button
-              type="button"
-              aria-pressed={basemap === 'topo'}
-              onClick={() => setBasemap('topo')}
-              className={`btn-tactile tap-target min-h-8 px-3 rounded-lg cursor-pointer ${
-                basemap === 'topo'
-                  ? 'bg-white text-slate-950 font-semibold'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {t.basemapTopo}
-            </button>
-          </div>
-        )}
-
-        {pickMode && (
-          <div className="on-dark absolute bottom-3 inset-x-3 rounded-xl bg-canvas/92 backdrop-blur-md ring-1 ring-sky-400/50 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xl">
-            <span className="text-xs font-medium text-sky-100">{t.community.pickingBanner}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setPickMode(false);
-                setReportModalOpen(true);
-              }}
-              className="btn-tactile rounded-lg bg-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
-            >
-              {t.community.cancelPick}
-            </button>
-          </div>
+            {pickMode && (
+              <div className="on-dark absolute bottom-3 inset-x-3 rounded-xl bg-canvas/92 backdrop-blur-md ring-1 ring-sky-400/50 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-xl">
+                <span className="text-xs font-medium text-sky-100">{t.community.pickingBanner}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickMode(false);
+                    setReportModalOpen(true);
+                  }}
+                  className="btn-tactile rounded-lg bg-white/[0.1] px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
+                >
+                  {t.community.cancelPick}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 

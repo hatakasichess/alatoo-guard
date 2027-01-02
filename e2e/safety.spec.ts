@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { OFF_TRACK, ON_TRACK, grantGps, openApp, openRoute, startTimer } from './helpers';
+import { OFF_TRACK, ON_TRACK, grantGps, morning, openApp, openRoute, startTimer } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -60,6 +60,7 @@ test('off-trail alert shows on any tab while the timer runs and clears back on t
 test('no trail on the map: the app says so and does not call the hiker back to the dashed line', async ({ page, context }) => {
   // Kel-Suu: past 40.7010 the line runs straight over the lake. This is ~250 m beside it.
   const beside = { latitude: 40.68, longitude: 76.392, accuracy: 10 };
+  await morning(page);
   await grantGps(context, beside);
   await openApp(page, '/#/route/naryn-kelsuu');
   await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Маршруты' }).click();

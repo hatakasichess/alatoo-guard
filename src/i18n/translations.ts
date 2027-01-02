@@ -202,6 +202,10 @@ export interface TranslationDict {
     startMarker: string;
     finishMarker: string;
     tileFallbackNotice: string;
+    noMapTitle: string;
+    noMapBody: string;
+    noMapSketch: string;
+    sketchLabel: string;
     bgGpsActiveBadge: string;
     community: {
       addPointBtn: string;
@@ -743,6 +747,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       startMarker: 'Старт',
       finishMarker: 'Финиш',
       tileFallbackNotice: 'Топо-сервер жай иштеп жатат — так картага которулду',
+      noMapTitle: 'Бул түзмөктө карта ачылган жок',
+      noMapBody: 'Картага WebGL графикасы керек, ал бул жерде иштеген жок. Баракты кайра жүктөңүз же башка браузерди колдонуңуз. Таймер, SOS жана GPS иштейт.',
+      noMapSketch: 'Картанын ордуна жолдун схемасы: түндүк жогоруда, жашыл чекит — башталышы, көк чекит — сиз.',
+      sketchLabel: 'Жолдун схемасы',
       bgGpsActiveBadge: 'Фондук GPS иштеп жатат (экранды өчүрсө болот)',
       community: {
         addPointBtn: '+ Чекит / Коркунуч',
@@ -1296,6 +1304,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       startMarker: 'Старт',
       finishMarker: 'Финиш',
       tileFallbackNotice: 'Топо-тайлы перегружены — включена чёткая карта троп',
+      noMapTitle: 'Карта на этом устройстве не открылась',
+      noMapBody: 'Карте нужна графика WebGL, а здесь она не включилась. Перезагрузите страницу или попробуйте другой браузер. Таймер, SOS и GPS работают.',
+      noMapSketch: 'Вместо карты схема тропы: север вверху, зелёная точка — старт, синяя — вы.',
+      sketchLabel: 'Схема тропы',
       bgGpsActiveBadge: 'Фоновый GPS (экран можно выключить)',
       community: {
         addPointBtn: '+ Точка / Опасность',
@@ -1849,6 +1861,10 @@ export const TRANSLATIONS: Record<Language, TranslationDict> = {
       startMarker: 'Start',
       finishMarker: 'Summit',
       tileFallbackNotice: 'Topo server slow — switched to crisp trail map',
+      noMapTitle: 'The map could not open on this device',
+      noMapBody: 'It needs WebGL graphics, which did not start here. Reload the page or try another browser. The timer, SOS and GPS work.',
+      noMapSketch: 'Instead of the map, a sketch of the trail: north is up, green is the start, blue is you.',
+      sketchLabel: 'Sketch of the trail',
       bgGpsActiveBadge: 'Background GPS (safe to lock screen)',
       community: {
         addPointBtn: '+ Signal / Hazard',
